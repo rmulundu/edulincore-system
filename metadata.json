@@ -1,0 +1,6 @@
+{
+  "name": "EduLinCore",
+  "description": "Student Results Management System for primary and secondary schools, featuring multi-role portals for admins, headteachers, IT officers, teachers, parents, and students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

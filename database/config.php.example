@@ -1,0 +1,47 @@
+<?php
+/**
+ * EduLinCore PHP PDO Database Connection Template
+ * Works with:
+ *   1. Local XAMPP (MySQL / MariaDB)
+ *   2. Live PHP Hosting (e.g. edulincore.site)
+ *
+ * Rename/copy this file to config.php (keep outside public_html when possible)
+ * and fill in your database credentials.
+ */
+
+declare(strict_types=1);
+
+// Local XAMPP defaults (or set via server environment variables)
+$dbHost = getenv('EDULIN_DB_HOST') ?: '127.0.0.1';
+$dbPort = getenv('EDULIN_DB_PORT') ?: '3306';
+$dbName = getenv('EDULIN_DB_NAME') ?: 'edulincore_db';
+$dbUser = getenv('EDULIN_DB_USER') ?: 'root';
+$dbPass = getenv('EDULIN_DB_PASS') ?: '';
+
+$dsn = "mysql:host={$dbHost};port={$dbPort};dbname={$dbName};charset=utf8mb4";
+
+$options = [
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES   => false,
+];
+
+try {
+    $pdo = new PDO($dsn, $dbUser, $dbPass, $options);
+} catch (PDOException $e) {
+    http_response_code(500);
+    exit('Database connection failed.');
+}
+
+/*
+ * Example password verification against `admins`, `peo_officers`,
+ * `district_admins`, `debs_officers`, `headteachers`, `school_it`,
+ * `teachers`, or `parents`:
+ *
+ *   $stmt = $pdo->prepare('SELECT id, full_name, email, password_hash FROM admins WHERE email = ? LIMIT 1');
+ *   $stmt->execute([$email]);
+ *   $user = $stmt->fetch();
+ *   if ($user && password_verify($password, $user['password_hash'])) {
+ *       // Authenticated
+ *   }
+ */

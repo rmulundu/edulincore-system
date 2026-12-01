@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #1e3a8a;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.edulin-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 38s linear infinite;
+}
+
+.edulin-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes yellowRowBlinkUltra {
+  0% {
+    background-color: #fef3c7 !important;
+    box-shadow: inset 0 0 0 2px #f59e0b;
+  }
+  50% {
+    background-color: #fde68a !important;
+    box-shadow: inset 0 0 0 2px #d97706;
+  }
+  100% {
+    background-color: #fef3c7 !important;
+    box-shadow: inset 0 0 0 2px #f59e0b;
+  }
+}
+
+.blink-highlight {
+  animation: yellowRowBlinkUltra 0.6s ease-in-out infinite !important;
+}
+
+@keyframes pulseRedAlert {
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(1.015); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.blink-alert {
+  animation: pulseRedAlert 1s infinite;
+}
+
+.report-times-paper,
+.report-times-paper * {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  color: #000000;
+}
+
+@layer utilities {
+  .edulin-interactive {
+    transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .edulin-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px -6px rgba(30, 58, 138, 0.14);
+  }
+  .edulin-btn {
+    transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .edulin-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.edulin-fade-in {
+  animation: fadeSlideIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edulin-marquee-track,
+  .blink-highlight,
+  .blink-alert,
+  .edulin-fade-in {
+    animation: none !important;
+  }
+  .edulin-interactive,
+  .edulin-btn {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only-block {
+    display: block !important;
+  }
+  .print-only-flex {
+    display: flex !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  main,
+  main * {
+    transform: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+    animation: none !important;
+  }
+  .print-card {
+    box-shadow: none !important;
+    border: 1px solid #000000 !important;
+    page-break-after: always;
+    page-break-inside: avoid;
+    break-after: page;
+    break-inside: avoid;
+  }
+  body.print-single .print-card:not(.target-print) {
+    display: none !important;
+  }
+  .report-times-paper {
+    box-shadow: none !important;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 6mm;
+  }
+}
+
+
