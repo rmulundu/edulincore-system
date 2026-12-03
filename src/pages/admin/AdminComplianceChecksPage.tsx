@@ -35,8 +35,6 @@ interface ComplianceCheckRow {
   complianceNotes: string | null;
   lastCheckedAt: string | null;
   recommendedStatus: 'compliant' | 'warning' | 'non_compliant';
-  outstandingBalance: number;
-  pendingSubmissions: number;
   headteachersCount: number;
   schoolItCount: number;
   teachersCount: number;
@@ -160,8 +158,8 @@ export function AdminComplianceChecksPage({ onChanged }: AdminComplianceChecksPa
             Compliance &amp; System Checks
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Inspect billing balances, leadership provisioning, academic setup, and security posture;
-            suspend, remove, or delete non-compliant schools.
+            Inspect leadership provisioning, academic setup, and security posture; suspend,
+            remove, or delete non-compliant schools.
           </p>
         </div>
 
@@ -345,7 +343,6 @@ export function AdminComplianceChecksPage({ onChanged }: AdminComplianceChecksPa
                   />
                 </th>
                 <th className="px-4 py-3">Institution</th>
-                <th className="px-4 py-3">Billing</th>
                 <th className="px-4 py-3">Leadership</th>
                 <th className="px-4 py-3">Setup &amp; Data</th>
                 <th className="px-4 py-3">Check Findings</th>
@@ -356,13 +353,13 @@ export function AdminComplianceChecksPage({ onChanged }: AdminComplianceChecksPa
             <tbody className="divide-y divide-slate-100">
               {loading && checks.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                     Running live compliance checks...
                   </td>
                 </tr>
               ) : filteredChecks.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                     No schools match this compliance filter.
                   </td>
                 </tr>
@@ -385,22 +382,6 @@ export function AdminComplianceChecksPage({ onChanged }: AdminComplianceChecksPa
                       {c.lastCheckedAt && (
                         <div className="text-[10px] text-slate-400 mt-0.5">
                           Checked {new Date(c.lastCheckedAt).toLocaleString()}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div
-                        className={`font-bold ${
-                          c.outstandingBalance > 0 ? 'text-red-700' : 'text-emerald-700'
-                        }`}
-                      >
-                        {c.outstandingBalance > 0
-                          ? `Owes ZMW ${c.outstandingBalance.toLocaleString()}`
-                          : 'Paid / Clear'}
-                      </div>
-                      {c.pendingSubmissions > 0 && (
-                        <div className="text-[11px] text-amber-700">
-                          {c.pendingSubmissions} pending proof(s)
                         </div>
                       )}
                     </td>

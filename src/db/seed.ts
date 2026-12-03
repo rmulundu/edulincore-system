@@ -2008,50 +2008,6 @@ async function runSeed(): Promise<void> {
     },
   ]);
 
-  // Seed Payments & Submissions
-  const insertedPayments = await insertReturning(db, schoolPayments, [
-    {
-      schoolId: secSchool.id,
-      pricingPlanId: planSecondaryId,
-      billingPeriod: 'Term 1 2026',
-      academicYear: '2026',
-      termName: 'Term 1',
-      amountDue: 850,
-      amountPaid: 500,
-      paymentStatus: 'partial',
-      paymentDate: '2026-02-10',
-      paymentMethod: 'Mobile Money (MTN)',
-      paymentReference: 'MM-994821',
-      notes: 'Initial deposit for Term 1 license',
-    },
-    {
-      schoolId: priSchool.id,
-      pricingPlanId: planPrimaryId,
-      billingPeriod: 'Term 1 2026',
-      academicYear: '2026',
-      termName: 'Term 1',
-      amountDue: 450,
-      amountPaid: 450,
-      paymentStatus: 'paid',
-      paymentDate: '2026-01-25',
-      paymentMethod: 'Bank Transfer',
-      paymentReference: 'ZAN-2026-114',
-      notes: 'Paid in full',
-    },
-  ]);
-
-  await db.insert(schoolPaymentSubmissions).values({
-    schoolId: secSchool.id,
-    schoolPaymentId: insertedPayments[0]?.id ?? null,
-    amount: 350,
-    transactionReference: 'AIRTEL-7748291',
-    paymentMessage: 'Balance settlement for Term 1 2026.',
-    paymentDate: '2026-03-02',
-    submittedBy: 1,
-    submittedRole: 'headteacher',
-    verificationStatus: 'pending',
-  });
-
   // Seed Sample Parent linked to students
   const [sampleParent] = await insertReturning(db, parents, {
     schoolId: secSchool.id,

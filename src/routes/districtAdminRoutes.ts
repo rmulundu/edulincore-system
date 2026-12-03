@@ -167,13 +167,6 @@ async function evaluateDistrictCompliance(district: string, targetSchoolId?: num
 
     const issues: Array<{ severity: 'critical' | 'warning'; area: string; message: string }> = [];
 
-    if (!s.pricingPlanId) {
-      issues.push({
-        severity: 'warning',
-        area: 'Licensing',
-        message: 'No active pricing plan assigned',
-      });
-    }
     if (hts.length === 0) {
       issues.push({
         severity: 'critical',
@@ -394,13 +387,13 @@ districtAdminRouter.post('/schools', requireAuth, async (req: AuthRequest, res) 
     const schoolName = String(req.body?.schoolName ?? '').trim();
     const schoolCode = String(req.body?.schoolCode ?? '').trim().toUpperCase();
     const schoolLevel = String(req.body?.schoolLevel ?? 'secondary').trim();
-    const pricingPlanId = parsePositiveInt(req.body?.pricingPlanId);
+    const pricingPlanId = parsePositiveInt(req.body?.pricingPlanId) ?? null;
     const complianceNotes = String(req.body?.complianceNotes ?? '').trim() || null;
 
-    if (!schoolName || !schoolCode || !pricingPlanId) {
+    if (!schoolName || !schoolCode) {
       return res
         .status(400)
-        .json({ error: 'School name, school center code, and pricing plan are required.' });
+        .json({ error: 'School name and school center code are required.' });
     }
     if (!['primary', 'secondary', 'both', 'combined'].includes(schoolLevel)) {
       return res.status(400).json({ error: 'Invalid school level.' });
@@ -417,13 +410,15 @@ districtAdminRouter.post('/schools', requireAuth, async (req: AuthRequest, res) 
       });
     }
 
-    const [plan] = await db
-      .select({ id: pricingPlans.id })
-      .from(pricingPlans)
-      .where(and(eq(pricingPlans.id, pricingPlanId), eq(pricingPlans.isActive, 1)))
-      .limit(1);
-    if (!plan) {
-      return res.status(400).json({ error: 'Selected pricing plan is not active.' });
+    if (pricingPlanId) {
+      const [plan] = await db
+        .select({ id: pricingPlans.id })
+        .from(pricingPlans)
+        .where(and(eq(pricingPlans.id, pricingPlanId), eq(pricingPlans.isActive, 1)))
+        .limit(1);
+      if (!plan) {
+        return res.status(400).json({ error: 'Selected pricing plan is not active.' });
+      }
     }
 
     const [created] = await insertReturning(db, schools, {

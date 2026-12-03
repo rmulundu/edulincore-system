@@ -287,12 +287,8 @@ async function evaluateSchoolsCompliance(targetSchoolId?: number): Promise<Compl
 
   return schoolRows.map((s) => {
     const sp = allPayments.filter((p) => p.schoolId === s.id);
-    const totalDue = sp.reduce((acc, p) => acc + Number(p.amountDue || 0), 0);
-    const totalPaid = sp.reduce((acc, p) => acc + Number(p.amountPaid || 0), 0);
-    const outstandingBalance = Math.max(0, totalDue - totalPaid);
-    const pendingSubmissions = allSubs.filter(
-      (sub) => sub.schoolId === s.id && sub.verificationStatus === 'pending'
-    ).length;
+    const outstandingBalance = 0;
+    const pendingSubmissions = 0;
 
     const hts = allHt.filter((h) => h.schoolId === s.id);
     const its = allIt.filter((i) => i.schoolId === s.id);
@@ -310,20 +306,6 @@ async function evaluateSchoolsCompliance(targetSchoolId?: number): Promise<Compl
 
     const issues: Array<{ severity: 'critical' | 'warning'; area: string; message: string }> = [];
 
-    if (outstandingBalance > 0) {
-      issues.push({
-        severity: 'critical',
-        area: 'Billing',
-        message: `Outstanding platform balance of ZMW ${outstandingBalance.toLocaleString()}`,
-      });
-    }
-    if (!s.pricingPlanId) {
-      issues.push({
-        severity: 'warning',
-        area: 'Licensing',
-        message: 'No active pricing plan assigned',
-      });
-    }
     if (hts.length === 0) {
       issues.push({
         severity: 'critical',
@@ -481,19 +463,6 @@ adminRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
     ).length;
     const warningSchools = liveSchools.filter((s) => s.complianceStatus === 'warning').length;
 
-    const livePayments = allPayments.filter((p) => liveSchoolIdSet.has(p.schoolId));
-    const totalDue = livePayments.reduce((acc, p) => acc + Number(p.amountDue || 0), 0);
-    const totalPaid = livePayments.reduce((acc, p) => acc + Number(p.amountPaid || 0), 0);
-    const pendingSubmissions = allSubmissions.filter(
-      (s) => s.verificationStatus === 'pending' && liveSchoolIdSet.has(s.schoolId)
-    );
-
-    const schoolMap = new Map(allSchools.map((s) => [s.id, s.schoolName]));
-    const enrichedSubmissions = allSubmissions.slice(0, 20).map((sub) => ({
-      ...sub,
-      schoolName: schoolMap.get(sub.schoolId) ?? 'Unknown School',
-    }));
-
     res.json({
       stats: {
         activeSchools,
@@ -502,10 +471,10 @@ adminRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
         nonCompliantSchools,
         warningSchools,
         totalSchools: liveSchools.length,
-        totalDue,
-        totalPaid,
-        outstandingBalance: Math.max(0, totalDue - totalPaid),
-        pendingSubmissionsCount: pendingSubmissions.length,
+        totalDue: 0,
+        totalPaid: 0,
+        outstandingBalance: 0,
+        pendingSubmissionsCount: 0,
         teachersCount: Number(teachersCount),
         studentsCount: Number(studentsCount),
         parentsCount: Number(parentsCount),
@@ -517,7 +486,7 @@ adminRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
         debsCount: Number(debsCount),
         pendingResets: Number(htResets) + Number(itResets) + Number(tResets) + Number(pResets),
       },
-      submissions: enrichedSubmissions,
+      submissions: [],
       recentLogs,
     });
   } catch (err) {
@@ -581,16 +550,16 @@ adminRouter.post('/schools', requireAuth, async (req: AuthRequest, res) => {
     const schoolName = String(req.body?.schoolName ?? '').trim();
     const schoolCode = String(req.body?.schoolCode ?? '').trim().toUpperCase();
     const schoolLevel = String(req.body?.schoolLevel ?? 'secondary').trim();
-    const pricingPlanId = Number(req.body?.pricingPlanId || 0);
+    const pricingPlanId = parsePositiveInt(req.body?.pricingPlanId) ?? null;
     const district = String(req.body?.district ?? '').trim();
     const province = String(req.body?.province ?? '').trim();
     const complianceStatus = String(req.body?.complianceStatus ?? 'compliant').trim();
     const complianceNotes = String(req.body?.complianceNotes ?? '').trim() || null;
 
-    if (!schoolName || !schoolCode || !province || !district || !pricingPlanId) {
+    if (!schoolName || !schoolCode || !province || !district) {
       return res.status(400).json({
         error:
-          'Province, district, school name, school center code, and pricing plan are all required.',
+          'Province, district, school name, and school center code are required.',
       });
     }
     if (!['primary', 'secondary', 'both', 'combined'].includes(schoolLevel)) {
@@ -694,7 +663,7 @@ adminRouter.put('/schools/:id', requireAuth, async (req: AuthRequest, res) => {
         schoolName,
         schoolCode,
         schoolLevel,
-        pricingPlanId: pricingPlanId || null,
+        pricingPlanId: pricingPlanId || existing.pricingPlanId || null,
         district,
         province,
         complianceStatus: ['compliant', 'warning', 'non_compliant'].includes(complianceStatus)

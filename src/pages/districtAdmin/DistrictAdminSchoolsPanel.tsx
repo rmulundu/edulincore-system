@@ -3,21 +3,18 @@ import { Building2, CheckCircle2, PauseCircle, Pencil, PlusCircle, Search } from
 import { AlertBanner } from '../../components/MotionPrimitives.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
-import { PricingPlan } from '../../types/edulincore.ts';
 
 interface DistrictSchoolItem {
   id: number;
   schoolName: string;
   schoolCode: string | null;
   schoolLevel: string;
-  pricingPlanId: number | null;
   district: string | null;
   province: string | null;
   isSuspended: number;
   suspensionReason: string | null;
   complianceStatus: string;
   complianceNotes: string | null;
-  pricingPlan: PricingPlan | null;
   headteachersCount: number;
   schoolItCount: number;
   teachersCount: number;
@@ -32,7 +29,6 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
   const { idToken } = useAuth();
   const [district, setDistrict] = useState('');
   const [schools, setSchools] = useState<DistrictSchoolItem[]>([]);
-  const [plans, setPlans] = useState<PricingPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
@@ -44,7 +40,6 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
   const [schoolName, setSchoolName] = useState('');
   const [schoolCode, setSchoolCode] = useState('');
   const [schoolLevel, setSchoolLevel] = useState<'primary' | 'secondary' | 'combined'>('secondary');
-  const [pricingPlanId, setPricingPlanId] = useState('');
   const [complianceStatus, setComplianceStatus] = useState<'compliant' | 'warning' | 'non_compliant'>(
     'compliant'
   );
@@ -61,14 +56,9 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
       const res = await apiRequest<{
         district: string;
         schools: DistrictSchoolItem[];
-        pricingPlans: PricingPlan[];
       }>('/api/district-admin/schools', { token: idToken });
       setDistrict(res.district);
       setSchools(res.schools || []);
-      setPlans(res.pricingPlans || []);
-      if (res.pricingPlans?.length) {
-        setPricingPlanId((prev) => prev || String(res.pricingPlans[0].id));
-      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Unable to load district schools.');
     } finally {
@@ -85,7 +75,6 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
     setSchoolName('');
     setSchoolCode('');
     setSchoolLevel('secondary');
-    if (plans.length) setPricingPlanId(String(plans[0].id));
     setComplianceStatus('compliant');
     setComplianceNotes('');
   };
@@ -99,7 +88,6 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
         schoolName,
         schoolCode,
         schoolLevel,
-        pricingPlanId: Number(pricingPlanId),
         complianceStatus,
         complianceNotes,
       };
@@ -285,25 +273,6 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
               </div>
             </div>
 
-            <div>
-              <label htmlFor="da-school-plan" className="block text-xs font-semibold text-slate-700 mb-1">
-                Assigned License Tier
-              </label>
-              <select
-                id="da-school-plan"
-                required
-                value={pricingPlanId}
-                onChange={(e) => setPricingPlanId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
-              >
-                {plans.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.planName} (ZMW {p.price}/{p.billingPeriod})
-                  </option>
-                ))}
-              </select>
-            </div>
-
             {editingId && (
               <div>
                 <label htmlFor="da-school-comp" className="block text-xs font-semibold text-slate-700 mb-1">
@@ -390,8 +359,6 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
                       {' · '}
                       Code {s.schoolCode || '—'}
                       {' · '}
-                      {s.pricingPlan ? s.pricingPlan.planName : 'No plan'}
-                      {' · '}
                       <span
                         className={
                           s.isSuspended === 1
@@ -430,7 +397,6 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
                             ? 'combined'
                             : 'secondary'
                         );
-                        setPricingPlanId(s.pricingPlanId ? String(s.pricingPlanId) : plans[0] ? String(plans[0].id) : '');
                         setComplianceStatus(
                           s.complianceStatus === 'non_compliant'
                             ? 'non_compliant'

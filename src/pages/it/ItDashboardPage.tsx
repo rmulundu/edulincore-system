@@ -4,7 +4,6 @@ import {
   BookOpen,
   CheckCircle2,
   Circle,
-  CreditCard,
   FileSpreadsheet,
   GraduationCap,
   LayoutDashboard,
@@ -17,7 +16,7 @@ import { AlertBanner, StaggerGroup, StaggerItem } from '../../components/MotionP
 import { PortalShell } from '../../components/PortalShell.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
-import { PortalSession, PricingPlan } from '../../types/edulincore.ts';
+import { PortalSession } from '../../types/edulincore.ts';
 import { ItAssistantsPanel } from './ItAssistantsPanel.tsx';
 import { ItPeoplePanel } from './ItPeoplePanel.tsx';
 import { ItAnalysisPage } from './reports/ItAnalysisPage.tsx';
@@ -33,23 +32,6 @@ interface ItDashboardPageProps {
 interface ItDashboardData {
   school: { schoolName: string; schoolCode: string | null; schoolLevel: string; gradeSetupDone: number };
   currentOfficer?: { id: number; fullName: string; roleType: string } | null;
-  pricingPlan: PricingPlan | null;
-  billing: { totalDue: number; totalPaid: number; balance: number; pendingSubmissions: number };
-  payments: Array<{
-    id: number;
-    billingPeriod: string;
-    academicYear: string;
-    amountDue: number;
-    amountPaid: number;
-    paymentStatus: string;
-  }>;
-  submissions: Array<{
-    id: number;
-    amount: number;
-    transactionReference: string;
-    verificationStatus: string;
-    paymentDate: string | null;
-  }>;
   counts: {
     grades: number;
     classes: number;
@@ -67,8 +49,6 @@ export function ItDashboardPage({ session, onLogout }: ItDashboardPageProps) {
   const [activeTab, setActiveTab] = useState('overview');
   const [data, setData] = useState<ItDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [amount, setAmount] = useState('');
-  const [txRef, setTxRef] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -90,29 +70,6 @@ export function ItDashboardPage({ session, onLogout }: ItDashboardPageProps) {
     load();
   }, [load]);
 
-  const handlePaymentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setMsg('');
-    setErr('');
-    try {
-      await apiRequest('/api/it/payment-submissions', {
-        method: 'POST',
-        token: idToken,
-        body: {
-          amount: Number(amount),
-          transactionReference: txRef,
-          paymentDate: new Date().toISOString().slice(0, 10),
-        },
-      });
-      setMsg('Payment proof submitted for verification.');
-      setAmount('');
-      setTxRef('');
-      await load();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Submission failed.');
-    }
-  };
-
   const isAssistantIt =
     (data?.currentOfficer?.roleType ?? session.profile.roleType) === 'assistant';
 
@@ -124,7 +81,7 @@ export function ItDashboardPage({ session, onLogout }: ItDashboardPageProps) {
         (isAssistantIt ? 'Assistant IT' : 'Senior School IT')
       }
       navItems={[
-        { id: 'overview', label: 'IT Overview & Billing', icon: <LayoutDashboard className="w-4 h-4" /> },
+        { id: 'overview', label: 'IT Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
         { id: 'students', label: 'Students & Enrollment', icon: <GraduationCap className="w-4 h-4" /> },
         { id: 'teachers', label: 'Teachers & Assignments', icon: <UserCheck className="w-4 h-4" /> },
         { id: 'parents', label: 'Parents & Linking', icon: <Users className="w-4 h-4" /> },
@@ -178,7 +135,7 @@ export function ItDashboardPage({ session, onLogout }: ItDashboardPageProps) {
               <p className="text-xs text-slate-500 mt-1">
                 {isAssistantIt ? 'Assistant IT Workspace' : 'Senior School IT Administration Hub'}
                 {' \u00b7 '}
-                Plan: {data?.pricingPlan?.planName || 'Standard'}
+                Code: {data?.school.schoolCode || 'N/A'} &middot; Free School Access
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -223,142 +180,39 @@ export function ItDashboardPage({ session, onLogout }: ItDashboardPageProps) {
             ))}
           </StaggerGroup>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
-              <div className="flex items-center gap-2 mb-3">
-                <CreditCard className="w-5 h-5 text-[#1e3a8a]" />
-                <h2 className="font-bold text-slate-900">School Billing Status</h2>
-              </div>
-              <div className="grid grid-cols-3 gap-3 text-xs mb-4">
-                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 block">Billed</span>
-                  <span className="font-extrabold text-sm">ZMW {data?.billing.totalDue ?? 0}</span>
-                </div>
-                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 block">Paid</span>
-                  <span className="font-extrabold text-sm text-emerald-700">
-                    ZMW {data?.billing.totalPaid ?? 0}
-                  </span>
-                </div>
-                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 block">Balance</span>
-                  <span className="font-extrabold text-sm text-red-600">
-                    ZMW {data?.billing.balance ?? 0}
-                  </span>
-                </div>
-              </div>
-              {session.isDemo ? (
-                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                  Billing payment proof submissions are disabled in the Client Demo Sandbox. Contact
-                  the Super Admin to activate a live school account.
-                </div>
-              ) : (
-                <form onSubmit={handlePaymentSubmit} className="space-y-3 pt-3 border-t border-slate-100">
-                  <div className="text-xs font-bold text-slate-700">Submit Payment Verification</div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label htmlFor="it-pay-amount" className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        Amount (ZMW)
-                      </label>
-                      <input
-                        id="it-pay-amount"
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        required
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        placeholder="Amount (ZMW)"
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="it-pay-ref" className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        Transaction Reference
-                      </label>
-                      <input
-                        id="it-pay-ref"
-                        type="text"
-                        required
-                        value={txRef}
-                        onChange={(e) => setTxRef(e.target.value)}
-                        placeholder="Transaction Ref"
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                      />
-                    </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+            <h2 className="font-bold text-slate-900 mb-3">Quick Launch Checklist</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-sm">
+              {[
+                { label: 'Configure Grade Levels', done: (data?.counts.grades ?? 0) > 0, tab: 'setup' },
+                { label: 'Configure Class Streams', done: (data?.counts.classes ?? 0) > 0, tab: 'setup' },
+                { label: 'Register Academic Subjects', done: (data?.counts.subjects ?? 0) > 0, tab: 'setup' },
+                { label: 'Register & Assign Teachers', done: (data?.counts.assignments ?? 0) > 0, tab: 'teachers' },
+                { label: 'Enroll Students', done: (data?.counts.students ?? 0) > 0, tab: 'students' },
+                { label: 'Link Parents & Guardians', done: (data?.counts.parents ?? 0) > 0, tab: 'parents' },
+                { label: 'Add Assistant IT (Optional)', done: (data?.counts.assistants ?? 0) > 0, tab: 'assistants' },
+              ].map((step) => (
+                <div
+                  key={step.label}
+                  className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200"
+                >
+                  <div className="flex items-center gap-2.5">
+                    {step.done ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-amber-500 shrink-0" />
+                    )}
+                    <span className="font-medium text-slate-800">{step.label}</span>
                   </div>
                   <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-[#1e3a8a] text-white text-xs font-semibold hover:bg-blue-950 cursor-pointer whitespace-nowrap"
+                    type="button"
+                    onClick={() => setActiveTab(step.tab)}
+                    className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer whitespace-nowrap"
                   >
-                    Submit Payment Proof
+                    {step.done ? 'Manage' : 'Set Up'} &rarr;
                   </button>
-                </form>
-              )}
-              {(data?.submissions?.length ?? 0) > 0 && (
-                <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase text-slate-500">
-                    Recent Payment Submissions
-                  </div>
-                  {data!.submissions.slice(0, 4).map((sub) => (
-                    <div
-                      key={sub.id}
-                      className="flex items-center justify-between text-xs py-1 border-b border-slate-100 last:border-b-0"
-                    >
-                      <span className="text-slate-700 font-medium tabular-nums">
-                        ZMW {sub.amount} &middot; {sub.transactionReference}
-                      </span>
-                      <span
-                        className={`text-[11px] font-bold uppercase ${
-                          sub.verificationStatus === 'approved'
-                            ? 'text-emerald-700'
-                            : sub.verificationStatus === 'rejected'
-                              ? 'text-red-700'
-                              : 'text-amber-700'
-                        }`}
-                      >
-                        {sub.verificationStatus}
-                      </span>
-                    </div>
-                  ))}
                 </div>
-              )}
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
-              <h2 className="font-bold text-slate-900 mb-3">Quick Launch Checklist</h2>
-              <div className="space-y-2.5 text-sm">
-                {[
-                  { label: 'Configure Grade Levels', done: (data?.counts.grades ?? 0) > 0, tab: 'setup' },
-                  { label: 'Configure Class Streams', done: (data?.counts.classes ?? 0) > 0, tab: 'setup' },
-                  { label: 'Register Academic Subjects', done: (data?.counts.subjects ?? 0) > 0, tab: 'setup' },
-                  { label: 'Register & Assign Teachers', done: (data?.counts.assignments ?? 0) > 0, tab: 'teachers' },
-                  { label: 'Enroll Students', done: (data?.counts.students ?? 0) > 0, tab: 'students' },
-                  { label: 'Link Parents & Guardians', done: (data?.counts.parents ?? 0) > 0, tab: 'parents' },
-                  { label: 'Add Assistant IT (Optional)', done: (data?.counts.assistants ?? 0) > 0, tab: 'assistants' },
-                ].map((step) => (
-                  <div
-                    key={step.label}
-                    className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      {step.done ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-amber-500 shrink-0" />
-                      )}
-                      <span className="font-medium text-slate-800">{step.label}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab(step.tab)}
-                      className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer whitespace-nowrap"
-                    >
-                      {step.done ? 'Manage' : 'Set Up'} &rarr;
-                    </button>
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
         </div>

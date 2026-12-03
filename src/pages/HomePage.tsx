@@ -22,7 +22,7 @@ import {
   StaggerItem,
 } from '../components/MotionPrimitives.tsx';
 import { apiRequest } from '../lib/api.ts';
-import { PartnerSchool, PricingPlan } from '../types/edulincore.ts';
+import { PartnerSchool } from '../types/edulincore.ts';
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
@@ -41,12 +41,11 @@ const DEFAULT_PARTNERS = [
 ];
 
 export function HomePage({ onNavigate }: HomePageProps) {
-  const [activeSection, setActiveSection] = useState<'home' | 'features' | 'pricing' | 'about' | 'contact'>('home');
+  const [activeSection, setActiveSection] = useState<'home' | 'features' | 'about' | 'contact'>('home');
   const [partners, setPartners] = useState<Array<{ schoolName: string; district: string | null; province: string | null }>>(DEFAULT_PARTNERS);
-  const [plans, setPlans] = useState<PricingPlan[]>([]);
 
   useEffect(() => {
-    apiRequest<{ partnerSchools: PartnerSchool[]; pricingPlans: PricingPlan[] }>('/api/public/landing')
+    apiRequest<{ partnerSchools: PartnerSchool[] }>('/api/public/landing')
       .then((res) => {
         if (res.partnerSchools?.length) {
           const merged = [
@@ -61,7 +60,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
           ];
           setPartners(merged);
         }
-        if (res.pricingPlans?.length) setPlans(res.pricingPlans);
       })
       .catch(() => {
         // Keep defaults gracefully
@@ -86,7 +84,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </button>
 
           <nav className="flex flex-wrap items-center gap-4 sm:gap-6 text-sm font-semibold text-slate-600">
-            {(['home', 'features', 'pricing', 'about', 'contact'] as const).map((tab) => {
+            {(['home', 'features', 'about', 'contact'] as const).map((tab) => {
               const active = activeSection === tab;
               return (
                 <button
@@ -148,9 +146,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 Student Results Management System
               </h2>
               <p className="mt-3 text-slate-600 max-w-2xl mx-auto leading-relaxed">
-                Make school results management effortless. Built for Zambian primary and secondary
-                schools with instant report cards, parent &amp; student access, score sheets, and
-                comprehensive academic analytics.
+                Make school results management effortless &mdash; completely free for Zambian
+                primary and secondary schools, with instant report cards, parent &amp; student
+                access, score sheets, and comprehensive academic analytics.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -267,7 +265,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     title: 'Headteacher Portal',
                     audience: 'For Headteachers',
                     path: '/headteacher',
-                    desc: 'Executive oversight of school results, term progress, mark completeness, promotions, DEBS follow-ups, and billing.',
+                    desc: 'Executive oversight of school results, term progress, mark completeness, promotions, and DEBS follow-ups.',
                   },
                   {
                     icon: <Building2 className="w-5 h-5 text-[#1e3a8a]" />,
@@ -295,7 +293,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     title: 'Super Admin',
                     audience: 'Highest National Governance',
                     path: '/admin',
-                    desc: 'Highest-level governance over pricing plans, licensing & billing, PEO & District System Admins, demos, and national audit logs.',
+                    desc: 'Highest-level governance over school registration, PEO & District System Admins, demos, compliance, and national audit logs.',
                   },
                 ].map((card) => (
                   <StaggerItem key={card.title}>
@@ -394,77 +392,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       </li>
                     ))}
                   </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeSection === 'pricing' && (
-          <div className="space-y-6">
-            <div className="text-center">
-              <h2 className="text-2xl font-extrabold text-[#1e3a8a]">Simple Institutional Licensing</h2>
-              <p className="text-sm text-slate-600 mt-1">
-                Transparent plans for primary, secondary, and combined schools across Zambia.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {(plans.length > 0
-                ? plans
-                : [
-                    {
-                      id: 1,
-                      planName: 'Primary School Termly',
-                      planCode: 'PRI-TERM',
-                      price: 450,
-                      billingPeriod: 'term',
-                      extraMonths: 0,
-                      description: 'Full primary school marks, report cards, and class analytics.',
-                    },
-                    {
-                      id: 2,
-                      planName: 'Secondary School Termly',
-                      planCode: 'SEC-TERM',
-                      price: 850,
-                      billingPeriod: 'term',
-                      extraMonths: 0,
-                      description: 'Complete secondary grading, Best-6 aggregate, score sheets & analytics.',
-                    },
-                    {
-                      id: 3,
-                      planName: 'Combined Institution Annual',
-                      planCode: 'COMB-ANNUAL',
-                      price: 2800,
-                      billingPeriod: 'annual',
-                      extraMonths: 1,
-                      description: 'Unified primary + secondary campus license with priority support.',
-                    },
-                  ]
-              ).map((plan) => (
-                <div
-                  key={plan.id}
-                  className="edulin-interactive bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between shadow-xs"
-                >
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                      {plan.planCode}
-                    </div>
-                    <h3 className="text-lg font-extrabold text-slate-900 mt-1">{plan.planName}</h3>
-                    <div className="mt-3 flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-[#1e3a8a] tabular-nums">
-                        ZMW {plan.price.toLocaleString()}
-                      </span>
-                      <span className="text-xs text-slate-500">/ {plan.billingPeriod}</span>
-                    </div>
-                    <p className="mt-3 text-sm text-slate-600 leading-relaxed">{plan.description}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('contact')}
-                    className="edulin-btn mt-6 w-full py-2.5 rounded-lg bg-[#1e3a8a] text-white text-sm font-semibold hover:bg-blue-950 cursor-pointer"
-                  >
-                    Onboard Your School
-                  </button>
                 </div>
               ))}
             </div>

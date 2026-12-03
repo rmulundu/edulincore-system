@@ -102,17 +102,11 @@ headteacherRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) =
       .where(eq(studentEnrollments.schoolId, schoolId));
     const uniqueClasses = new Set(enrollments.map((e) => `${e.gradeLevel}|${e.className}`));
 
-    const totalDue = payments.reduce((sum, p) => sum + Number(p.amountDue || 0), 0);
-    const totalPaid = payments.reduce((sum, p) => sum + Number(p.amountPaid || 0), 0);
-    const balance = Math.max(0, totalDue - totalPaid);
-    const paymentPercentage =
-      totalDue > 0 ? Math.min(100, Math.round((totalPaid / totalDue) * 1000) / 10) : 0;
-
-    let paymentStatus = 'Unavailable';
-    if (!plan) paymentStatus = 'Not Assigned';
-    else if (totalDue > 0 && totalPaid >= totalDue) paymentStatus = 'Paid';
-    else if (totalPaid > 0) paymentStatus = 'Partially Paid';
-    else if (totalDue > 0) paymentStatus = 'Unpaid';
+    const totalDue = 0;
+    const totalPaid = 0;
+    const balance = 0;
+    const paymentPercentage = 100;
+    const paymentStatus = 'Free Access';
 
     // Latest academic pulse from most recent period with marks
     const latestPeriod = periodsInfo.periods[periodsInfo.periods.length - 1] ?? {
@@ -130,8 +124,8 @@ headteacherRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) =
       school,
       pricingPlan: plan,
       billing: { totalDue, totalPaid, balance, paymentPercentage, paymentStatus },
-      recentPayments: payments,
-      paymentSubmissions: submissions,
+      recentPayments: [],
+      paymentSubmissions: [],
       counts: {
         students: Number(studentCount),
         teachers: Number(teacherCount),

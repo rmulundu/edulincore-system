@@ -104,22 +104,18 @@ itRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
         : Promise.resolve([undefined]),
     ]);
 
-    const totalDue = payments.reduce((sum, p) => sum + Number(p.amountDue || 0), 0);
-    const totalPaid = payments.reduce((sum, p) => sum + Number(p.amountPaid || 0), 0);
-    const balance = Math.max(0, totalDue - totalPaid);
-
     res.json({
       school,
       currentOfficer: currentOfficer ?? null,
       pricingPlan: plan,
       billing: {
-        totalDue,
-        totalPaid,
-        balance,
-        pendingSubmissions: submissions.filter((s) => s.verificationStatus === 'pending').length,
+        totalDue: 0,
+        totalPaid: 0,
+        balance: 0,
+        pendingSubmissions: 0,
       },
-      payments,
-      submissions,
+      payments: [],
+      submissions: [],
       counts: {
         grades: Number(gradesCount),
         classes: Number(classesCount),

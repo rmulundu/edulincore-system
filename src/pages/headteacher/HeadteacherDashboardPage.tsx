@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   Award,
   BookOpen,
-  CreditCard,
   FileSpreadsheet,
   GraduationCap,
   LayoutDashboard,
@@ -15,13 +14,8 @@ import { AlertBanner, StaggerGroup, StaggerItem } from '../../components/MotionP
 import { PortalShell } from '../../components/PortalShell.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
-import { PortalSession, PricingPlan } from '../../types/edulincore.ts';
+import { PortalSession } from '../../types/edulincore.ts';
 import { HeadteacherAnalyticsPage } from './HeadteacherAnalyticsPage.tsx';
-import {
-  BillingInvoice,
-  HeadteacherBillingPanel,
-  PaymentSubmissionItem,
-} from './HeadteacherBillingPanel.tsx';
 import { HeadteacherOperationsPage, OpsSubTab } from './HeadteacherOperationsPage.tsx';
 import { HeadteacherResultsPage } from './HeadteacherResultsPage.tsx';
 
@@ -32,16 +26,6 @@ interface HeadteacherDashboardPageProps {
 
 interface HeadteacherData {
   school: { schoolName: string; schoolCode: string | null; schoolLevel: string; district: string | null };
-  pricingPlan: PricingPlan | null;
-  billing: {
-    totalDue: number;
-    totalPaid: number;
-    balance: number;
-    paymentPercentage: number;
-    paymentStatus: string;
-  };
-  recentPayments: BillingInvoice[];
-  paymentSubmissions: PaymentSubmissionItem[];
   counts: {
     students: number;
     teachers: number;
@@ -140,7 +124,6 @@ export function HeadteacherDashboardPage({ session, onLogout }: HeadteacherDashb
         { id: 'analytics', label: 'Term Progress & Comparison', icon: <TrendingUp className="w-4 h-4" /> },
         { id: 'results', label: 'Consolidated Results', icon: <FileSpreadsheet className="w-4 h-4" /> },
         { id: 'operations', label: 'Students, Staff & IT', icon: <UserCog className="w-4 h-4" /> },
-        { id: 'payments', label: 'School Billing', icon: <CreditCard className="w-4 h-4" /> },
       ]}
       activeTab={activeTab}
       onSelectTab={setActiveTab}
@@ -187,11 +170,9 @@ export function HeadteacherDashboardPage({ session, onLogout }: HeadteacherDashb
                   {data?.latestPeriod.term || 'Term 1'} {data?.latestPeriod.academicYear || '2026'}
                 </span>
               </div>
-              <div className="px-4 py-2 rounded-lg bg-blue-50 border border-blue-200 text-xs">
-                <span className="text-slate-500 block">Account Status</span>
-                <span className="font-bold text-[#1e3a8a]">
-                  {data?.billing.paymentStatus || 'Checking...'}
-                </span>
+              <div className="px-4 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs">
+                <span className="text-slate-500 block">Platform Access</span>
+                <span className="font-bold text-emerald-700">Free Access</span>
               </div>
             </div>
           </div>
@@ -442,39 +423,6 @@ export function HeadteacherDashboardPage({ session, onLogout }: HeadteacherDashb
             </div>
           </div>
 
-          {/* Subscription Summary Strip */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-bold text-slate-900 text-sm">Subscription Balance Summary</h2>
-              <button
-                type="button"
-                onClick={() => setActiveTab('payments')}
-                className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
-              >
-                Manage Billing &rarr;
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span className="text-xs text-slate-500 block">Total Billed</span>
-                <span className="text-lg font-extrabold text-slate-900 tabular-nums">
-                  ZMW {(data?.billing.totalDue ?? 0).toLocaleString()}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span className="text-xs text-slate-500 block">Total Paid</span>
-                <span className="text-lg font-extrabold text-emerald-700 tabular-nums">
-                  ZMW {(data?.billing.totalPaid ?? 0).toLocaleString()}
-                </span>
-              </div>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span className="text-xs text-slate-500 block">Outstanding Balance</span>
-                <span className="text-lg font-extrabold text-red-600 tabular-nums">
-                  ZMW {(data?.billing.balance ?? 0).toLocaleString()}
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 
@@ -486,17 +434,6 @@ export function HeadteacherDashboardPage({ session, onLogout }: HeadteacherDashb
         <HeadteacherOperationsPage
           initialSubTab={operationsSubTab}
           onRefreshDashboard={load}
-        />
-      )}
-
-      {activeTab === 'payments' && data && (
-        <HeadteacherBillingPanel
-          isDemo={Boolean(session.isDemo)}
-          pricingPlan={data.pricingPlan}
-          billing={data.billing}
-          recentPayments={data.recentPayments}
-          paymentSubmissions={data.paymentSubmissions}
-          onRefresh={load}
         />
       )}
     </PortalShell>

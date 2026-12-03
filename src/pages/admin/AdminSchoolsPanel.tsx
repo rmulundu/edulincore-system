@@ -13,7 +13,6 @@ import {
 import { ProvinceDistrictSelect } from '../../components/ProvinceDistrictSelect.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
-import { PricingPlan } from '../../types/edulincore.ts';
 
 interface AdminSchoolsPanelProps {
   onChanged: () => void;
@@ -24,8 +23,6 @@ export interface AdminSchoolItem {
   schoolName: string;
   schoolCode: string | null;
   schoolLevel: string;
-  pricingPlanId: number | null;
-  pricingPlan: PricingPlan | null;
   district: string | null;
   province: string | null;
   isSuspended: number;
@@ -34,10 +31,6 @@ export interface AdminSchoolItem {
   complianceStatus: string;
   complianceNotes: string | null;
   lastCheckedAt: string | null;
-  amountDue: number;
-  amountPaid: number;
-  paymentCount: number;
-  pendingSubmissions: number;
   headteachersCount: number;
   schoolItCount: number;
   teachersCount: number;
@@ -48,7 +41,6 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
   const { idToken } = useAuth();
   const [schools, setSchools] = useState<AdminSchoolItem[]>([]);
   const [archivedSchools, setArchivedSchools] = useState<AdminSchoolItem[]>([]);
-  const [plans, setPlans] = useState<PricingPlan[]>([]);
   const [viewFilter, setViewFilter] = useState<'all' | 'active' | 'suspended' | 'archived'>('all');
   const [query, setQuery] = useState('');
   const [msg, setMsg] = useState('');
@@ -59,7 +51,6 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
   const [schoolName, setSchoolName] = useState('');
   const [schoolCode, setSchoolCode] = useState('');
   const [schoolLevel, setSchoolLevel] = useState('secondary');
-  const [pricingPlanId, setPricingPlanId] = useState('');
   const [district, setDistrict] = useState('');
   const [province, setProvince] = useState('');
   const [complianceStatus, setComplianceStatus] = useState('compliant');
@@ -80,14 +71,9 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
       const res = await apiRequest<{
         schools: AdminSchoolItem[];
         archivedSchools: AdminSchoolItem[];
-        pricingPlans: PricingPlan[];
       }>('/api/admin/schools', { token: idToken });
       setSchools(res.schools || []);
       setArchivedSchools(res.archivedSchools || []);
-      setPlans(res.pricingPlans || []);
-      if (res.pricingPlans?.length) {
-        setPricingPlanId((prev) => prev || String(res.pricingPlans[0].id));
-      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Unable to load schools.');
     }
@@ -106,7 +92,6 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
     setProvince('');
     setComplianceStatus('compliant');
     setComplianceNotes('');
-    if (plans.length) setPricingPlanId(String(plans[0].id));
   };
 
   const saveSchool = async (e: React.FormEvent) => {
@@ -118,7 +103,6 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
         schoolName,
         schoolCode,
         schoolLevel,
-        pricingPlanId: Number(pricingPlanId),
         district,
         province,
         complianceStatus,
@@ -349,23 +333,6 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                 </select>
               </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Pricing Plan
-              </label>
-              <select
-                required
-                value={pricingPlanId}
-                onChange={(e) => setPricingPlanId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
-              >
-                {plans.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.planName} (ZMW {p.price})
-                  </option>
-                ))}
-              </select>
-            </div>
             <ProvinceDistrictSelect
               province={province}
               onProvinceChange={setProvince}
@@ -442,9 +409,7 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
           </div>
 
           <div className="divide-y divide-slate-100">
-            {displayedSchools.map((s) => {
-              const balance = Math.max(0, s.amountDue - s.amountPaid);
-              return (
+            {displayedSchools.map((s) => (
                 <div key={s.id} className="p-4 flex flex-col gap-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -488,17 +453,8 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                         {s.province ? `, ${s.province} Province` : ''}
                       </div>
                       <div className="text-xs text-slate-600 mt-1 tabular-nums">
-                        Plan: <span className="font-semibold">{s.pricingPlan?.planName || 'None'}</span>{' '}
-                        &middot; Staff: {s.headteachersCount} HT / {s.schoolItCount} IT /{' '}
-                        {s.teachersCount} Teachers &middot; Students: {s.studentsCount} &middot;
-                        Balance:{' '}
-                        <span
-                          className={`font-semibold ${
-                            balance > 0 ? 'text-red-600' : 'text-emerald-700'
-                          }`}
-                        >
-                          ZMW {balance.toLocaleString()}
-                        </span>
+                        Staff: {s.headteachersCount} HT / {s.schoolItCount} IT /{' '}
+                        {s.teachersCount} Teachers &middot; Students: {s.studentsCount}
                       </div>
                       {(s.suspensionReason || s.complianceNotes) && (
                         <div className="text-[11px] text-slate-500 mt-1">
@@ -517,7 +473,6 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                               setSchoolName(s.schoolName);
                               setSchoolCode(s.schoolCode || '');
                               setSchoolLevel(s.schoolLevel);
-                              setPricingPlanId(String(s.pricingPlanId || plans[0]?.id || ''));
                               setDistrict(s.district || '');
                               setProvince(s.province || '');
                               setComplianceStatus(s.complianceStatus || 'compliant');
@@ -597,7 +552,7 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                         type="text"
                         value={suspendReason}
                         onChange={(e) => setSuspendReason(e.target.value)}
-                        placeholder="Reason for suspension (e.g. Non-compliant billing / missing leadership)"
+                        placeholder="Reason for suspension (e.g. Missing leadership / inactive setup)"
                         className="flex-1 min-w-[200px] px-2.5 py-1.5 border border-amber-300 rounded text-xs bg-white"
                       />
                       <button
@@ -645,8 +600,7 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                     </div>
                   )}
                 </div>
-              );
-            })}
+            ))}
 
             {displayedSchools.length === 0 && (
               <div className="p-8 text-center text-xs text-slate-500">

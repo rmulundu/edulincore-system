@@ -5630,47 +5630,6 @@ async function runSeed() {
       enteredBy: secTeachers[2].id
     }
   ]);
-  const insertedPayments = await insertReturning(db, schoolPayments3, [
-    {
-      schoolId: secSchool.id,
-      pricingPlanId: planSecondaryId,
-      billingPeriod: "Term 1 2026",
-      academicYear: "2026",
-      termName: "Term 1",
-      amountDue: 850,
-      amountPaid: 500,
-      paymentStatus: "partial",
-      paymentDate: "2026-02-10",
-      paymentMethod: "Mobile Money (MTN)",
-      paymentReference: "MM-994821",
-      notes: "Initial deposit for Term 1 license"
-    },
-    {
-      schoolId: priSchool.id,
-      pricingPlanId: planPrimaryId,
-      billingPeriod: "Term 1 2026",
-      academicYear: "2026",
-      termName: "Term 1",
-      amountDue: 450,
-      amountPaid: 450,
-      paymentStatus: "paid",
-      paymentDate: "2026-01-25",
-      paymentMethod: "Bank Transfer",
-      paymentReference: "ZAN-2026-114",
-      notes: "Paid in full"
-    }
-  ]);
-  await db.insert(schoolPaymentSubmissions3).values({
-    schoolId: secSchool.id,
-    schoolPaymentId: insertedPayments[0]?.id ?? null,
-    amount: 350,
-    transactionReference: "AIRTEL-7748291",
-    paymentMessage: "Balance settlement for Term 1 2026.",
-    paymentDate: "2026-03-02",
-    submittedBy: 1,
-    submittedRole: "headteacher",
-    verificationStatus: "pending"
-  });
   const [sampleParent] = await insertReturning(db, parents3, {
     schoolId: secSchool.id,
     fullName: "CHANDA Grace",
@@ -7461,12 +7420,8 @@ async function evaluateSchoolsCompliance(targetSchoolId) {
   ]);
   return schoolRows.map((s) => {
     const sp = allPayments.filter((p) => p.schoolId === s.id);
-    const totalDue = sp.reduce((acc, p) => acc + Number(p.amountDue || 0), 0);
-    const totalPaid = sp.reduce((acc, p) => acc + Number(p.amountPaid || 0), 0);
-    const outstandingBalance = Math.max(0, totalDue - totalPaid);
-    const pendingSubmissions = allSubs.filter(
-      (sub) => sub.schoolId === s.id && sub.verificationStatus === "pending"
-    ).length;
+    const outstandingBalance = 0;
+    const pendingSubmissions = 0;
     const hts = allHt.filter((h) => h.schoolId === s.id);
     const its = allIt.filter((i) => i.schoolId === s.id);
     const ts = allTeachers.filter((t) => t.schoolId === s.id);
@@ -7476,20 +7431,6 @@ async function evaluateSchoolsCompliance(targetSchoolId) {
     const mks = allMarks.filter((mk) => mk.schoolId === s.id);
     const pendingResetsCount = hts.filter((h) => h.requiresReset === 1 || h.mustChangePassword === 1).length + its.filter((i) => i.requiresReset === 1 || i.forcePasswordChange === 1).length + ts.filter((t) => t.requiresReset === 1).length + pars.filter((p) => p.requiresReset === 1).length;
     const issues = [];
-    if (outstandingBalance > 0) {
-      issues.push({
-        severity: "critical",
-        area: "Billing",
-        message: `Outstanding platform balance of ZMW ${outstandingBalance.toLocaleString()}`
-      });
-    }
-    if (!s.pricingPlanId) {
-      issues.push({
-        severity: "warning",
-        area: "Licensing",
-        message: "No active pricing plan assigned"
-      });
-    }
     if (hts.length === 0) {
       issues.push({
         severity: "critical",
@@ -7619,17 +7560,6 @@ adminRouter.get("/dashboard", requireAuth, async (req, res) => {
       (s) => s.complianceStatus === "non_compliant"
     ).length;
     const warningSchools = liveSchools.filter((s) => s.complianceStatus === "warning").length;
-    const livePayments = allPayments.filter((p) => liveSchoolIdSet.has(p.schoolId));
-    const totalDue = livePayments.reduce((acc, p) => acc + Number(p.amountDue || 0), 0);
-    const totalPaid = livePayments.reduce((acc, p) => acc + Number(p.amountPaid || 0), 0);
-    const pendingSubmissions = allSubmissions.filter(
-      (s) => s.verificationStatus === "pending" && liveSchoolIdSet.has(s.schoolId)
-    );
-    const schoolMap = new Map(allSchools.map((s) => [s.id, s.schoolName]));
-    const enrichedSubmissions = allSubmissions.slice(0, 20).map((sub) => ({
-      ...sub,
-      schoolName: schoolMap.get(sub.schoolId) ?? "Unknown School"
-    }));
     res.json({
       stats: {
         activeSchools,
@@ -7638,10 +7568,10 @@ adminRouter.get("/dashboard", requireAuth, async (req, res) => {
         nonCompliantSchools,
         warningSchools,
         totalSchools: liveSchools.length,
-        totalDue,
-        totalPaid,
-        outstandingBalance: Math.max(0, totalDue - totalPaid),
-        pendingSubmissionsCount: pendingSubmissions.length,
+        totalDue: 0,
+        totalPaid: 0,
+        outstandingBalance: 0,
+        pendingSubmissionsCount: 0,
         teachersCount: Number(teachersCount),
         studentsCount: Number(studentsCount),
         parentsCount: Number(parentsCount),
@@ -7653,7 +7583,7 @@ adminRouter.get("/dashboard", requireAuth, async (req, res) => {
         debsCount: Number(debsCount),
         pendingResets: Number(htResets) + Number(itResets) + Number(tResets) + Number(pResets)
       },
-      submissions: enrichedSubmissions,
+      submissions: [],
       recentLogs
     });
   } catch (err) {
@@ -7710,14 +7640,14 @@ adminRouter.post("/schools", requireAuth, async (req, res) => {
     const schoolName = String(req.body?.schoolName ?? "").trim();
     const schoolCode = String(req.body?.schoolCode ?? "").trim().toUpperCase();
     const schoolLevel = String(req.body?.schoolLevel ?? "secondary").trim();
-    const pricingPlanId = Number(req.body?.pricingPlanId || 0);
+    const pricingPlanId = parsePositiveInt(req.body?.pricingPlanId) ?? null;
     const district = String(req.body?.district ?? "").trim();
     const province = String(req.body?.province ?? "").trim();
     const complianceStatus = String(req.body?.complianceStatus ?? "compliant").trim();
     const complianceNotes = String(req.body?.complianceNotes ?? "").trim() || null;
-    if (!schoolName || !schoolCode || !province || !district || !pricingPlanId) {
+    if (!schoolName || !schoolCode || !province || !district) {
       return res.status(400).json({
-        error: "Province, district, school name, school center code, and pricing plan are all required."
+        error: "Province, district, school name, and school center code are required."
       });
     }
     if (!["primary", "secondary", "both", "combined"].includes(schoolLevel)) {
@@ -7795,7 +7725,7 @@ adminRouter.put("/schools/:id", requireAuth, async (req, res) => {
         schoolName,
         schoolCode,
         schoolLevel,
-        pricingPlanId: pricingPlanId || null,
+        pricingPlanId: pricingPlanId || existing.pricingPlanId || null,
         district,
         province,
         complianceStatus: ["compliant", "warning", "non_compliant"].includes(complianceStatus) ? complianceStatus : existing.complianceStatus,
@@ -12683,13 +12613,6 @@ async function evaluateDistrictCompliance(district, targetSchoolId) {
     const mks = allMarks.filter((mk) => mk.schoolId === s.id);
     const pendingResetsCount = hts.filter((h) => h.requiresReset === 1 || h.mustChangePassword === 1).length + its.filter((i) => i.requiresReset === 1 || i.forcePasswordChange === 1).length + ts.filter((t) => t.requiresReset === 1).length + pars.filter((p) => p.requiresReset === 1).length;
     const issues = [];
-    if (!s.pricingPlanId) {
-      issues.push({
-        severity: "warning",
-        area: "Licensing",
-        message: "No active pricing plan assigned"
-      });
-    }
     if (hts.length === 0) {
       issues.push({
         severity: "critical",
@@ -12868,10 +12791,10 @@ districtAdminRouter.post("/schools", requireAuth, async (req, res) => {
     const schoolName = String(req.body?.schoolName ?? "").trim();
     const schoolCode = String(req.body?.schoolCode ?? "").trim().toUpperCase();
     const schoolLevel = String(req.body?.schoolLevel ?? "secondary").trim();
-    const pricingPlanId = parsePositiveInt(req.body?.pricingPlanId);
+    const pricingPlanId = parsePositiveInt(req.body?.pricingPlanId) ?? null;
     const complianceNotes = String(req.body?.complianceNotes ?? "").trim() || null;
-    if (!schoolName || !schoolCode || !pricingPlanId) {
-      return res.status(400).json({ error: "School name, school center code, and pricing plan are required." });
+    if (!schoolName || !schoolCode) {
+      return res.status(400).json({ error: "School name and school center code are required." });
     }
     if (!["primary", "secondary", "both", "combined"].includes(schoolLevel)) {
       return res.status(400).json({ error: "Invalid school level." });
@@ -12882,9 +12805,11 @@ districtAdminRouter.post("/schools", requireAuth, async (req, res) => {
         error: `School Center Code "${schoolCode}" is already registered to ${dupCode.schoolName} (${dupCode.district || "Unknown District"}).`
       });
     }
-    const [plan] = await db.select({ id: pricingPlans3.id }).from(pricingPlans3).where(and7(eq11(pricingPlans3.id, pricingPlanId), eq11(pricingPlans3.isActive, 1))).limit(1);
-    if (!plan) {
-      return res.status(400).json({ error: "Selected pricing plan is not active." });
+    if (pricingPlanId) {
+      const [plan] = await db.select({ id: pricingPlans3.id }).from(pricingPlans3).where(and7(eq11(pricingPlans3.id, pricingPlanId), eq11(pricingPlans3.isActive, 1))).limit(1);
+      if (!plan) {
+        return res.status(400).json({ error: "Selected pricing plan is not active." });
+      }
     }
     const [created] = await insertReturning(db, schools3, {
       schoolName,
@@ -14305,15 +14230,11 @@ headteacherRouter.get("/dashboard", requireAuth, async (req, res) => {
     ]);
     const enrollments = await db.select().from(studentEnrollments3).where(eq13(studentEnrollments3.schoolId, schoolId));
     const uniqueClasses = new Set(enrollments.map((e) => `${e.gradeLevel}|${e.className}`));
-    const totalDue = payments.reduce((sum, p) => sum + Number(p.amountDue || 0), 0);
-    const totalPaid = payments.reduce((sum, p) => sum + Number(p.amountPaid || 0), 0);
-    const balance = Math.max(0, totalDue - totalPaid);
-    const paymentPercentage = totalDue > 0 ? Math.min(100, Math.round(totalPaid / totalDue * 1e3) / 10) : 0;
-    let paymentStatus = "Unavailable";
-    if (!plan) paymentStatus = "Not Assigned";
-    else if (totalDue > 0 && totalPaid >= totalDue) paymentStatus = "Paid";
-    else if (totalPaid > 0) paymentStatus = "Partially Paid";
-    else if (totalDue > 0) paymentStatus = "Unpaid";
+    const totalDue = 0;
+    const totalPaid = 0;
+    const balance = 0;
+    const paymentPercentage = 100;
+    const paymentStatus = "Free Access";
     const latestPeriod = periodsInfo.periods[periodsInfo.periods.length - 1] ?? {
       academicYear: periodsInfo.years[0] || "2026",
       term: "Term 1"
@@ -14328,8 +14249,8 @@ headteacherRouter.get("/dashboard", requireAuth, async (req, res) => {
       school,
       pricingPlan: plan,
       billing: { totalDue, totalPaid, balance, paymentPercentage, paymentStatus },
-      recentPayments: payments,
-      paymentSubmissions: submissions,
+      recentPayments: [],
+      paymentSubmissions: [],
       counts: {
         students: Number(studentCount),
         teachers: Number(teacherCount),
@@ -15204,21 +15125,18 @@ itRouter.get("/dashboard", requireAuth, async (req, res) => {
         roleType: schoolIt3.roleType
       }).from(schoolIt3).where(and10(eq14(schoolIt3.id, req.dbUser.linkedEntityId), eq14(schoolIt3.schoolId, schoolId))).limit(1) : Promise.resolve([void 0])
     ]);
-    const totalDue = payments.reduce((sum, p) => sum + Number(p.amountDue || 0), 0);
-    const totalPaid = payments.reduce((sum, p) => sum + Number(p.amountPaid || 0), 0);
-    const balance = Math.max(0, totalDue - totalPaid);
     res.json({
       school,
       currentOfficer: currentOfficer ?? null,
       pricingPlan: plan,
       billing: {
-        totalDue,
-        totalPaid,
-        balance,
-        pendingSubmissions: submissions.filter((s) => s.verificationStatus === "pending").length
+        totalDue: 0,
+        totalPaid: 0,
+        balance: 0,
+        pendingSubmissions: 0
       },
-      payments,
-      submissions,
+      payments: [],
+      submissions: [],
       counts: {
         grades: Number(gradesCount),
         classes: Number(classesCount),

@@ -494,8 +494,8 @@ export function SuperAdminSetupPanel({ mode, onDataChanged }: SuperAdminSetupPan
                   <span>
                     <strong>Wipe Demo Defaults</strong> &mdash; Clear {status.demoCounts.schools} demo
                     school(s), {status.demoCounts.officers} demo officer(s), and{' '}
-                    {status.demoCounts.requests} demo request(s). Preserves live schools, pricing plans,
-                    and Zambia provinces/districts.
+                    {status.demoCounts.requests} demo request(s). Preserves live schools and Zambia
+                    provinces/districts.
                   </span>
                 </label>
               </div>
@@ -659,8 +659,8 @@ export function SuperAdminSetupPanel({ mode, onDataChanged }: SuperAdminSetupPan
                   <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                     Remove seeded demo schools ({status.demoCounts.schools}), demo Ministry officers (
                     {status.demoCounts.officers}), and demo evaluation requests (
-                    {status.demoCounts.requests}) before national production rollout. Live schools,
-                    billing plans, and Zambia provinces/districts remain untouched.
+                    {status.demoCounts.requests}) before national production rollout. Live schools
+                    and Zambia provinces/districts remain untouched.
                   </p>
                 </div>
               </div>
