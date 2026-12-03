@@ -1,6 +1,12 @@
 import bcrypt from 'bcryptjs';
-import { and, asc, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or } from 'drizzle-orm';
 import { Router } from 'express';
+import {
+  ciLike,
+  deleteReturning,
+  insertReturning,
+  updateReturning,
+} from '../db/compat.ts';
 import { db } from '../db/index.ts';
 import {
   classNames,
@@ -21,7 +27,11 @@ import {
   teachers,
 } from '../db/schema.ts';
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
-import { ASSESSMENT_TYPES, validateTeacherGradeSection } from '../lib/grading.ts';
+import {
+  ASSESSMENT_TYPES,
+  compareZambianGrades,
+  validateTeacherGradeSection,
+} from '../lib/grading.ts';
 import {
   buildResultComparisonAnalysis,
   computeSchoolPeriodMetrics,
@@ -34,11 +44,13 @@ import {
 import {
   createSchoolItAccount,
   enrollSingleStudentForSchool,
+  ensureSchoolStudentsHaveSystemIds,
   importStudentsFromRowsForSchool,
+  previewNextStudentSystemIdForSchool,
   revokeSchoolItSession,
   ServiceValidationError,
 } from '../services/schoolManagementService.ts';
-import { parsePositiveInt, requireRole, roundToOneDecimal, sendServerError } from './helpers.ts';
+import { parsePositiveInt, requireRole, roundToOneDecimal, sendServerError, toUpperName } from './helpers.ts';
 
 export const headteacherRouter = Router();
 
@@ -179,20 +191,17 @@ headteacherRouter.post('/payment-submissions', requireAuth, async (req: AuthRequ
         .json({ error: 'Valid amount and transaction reference are required.' });
     }
 
-    const [created] = await db
-      .insert(schoolPaymentSubmissions)
-      .values({
-        schoolId,
-        schoolPaymentId,
-        amount,
-        transactionReference,
-        paymentMessage,
-        paymentDate,
-        submittedBy: req.dbUser!.linkedEntityId,
-        submittedRole: 'headteacher',
-        verificationStatus: 'pending',
-      })
-      .returning();
+    const [created] = await insertReturning(db, schoolPaymentSubmissions, {
+      schoolId,
+      schoolPaymentId,
+      amount,
+      transactionReference,
+      paymentMessage,
+      paymentDate,
+      submittedBy: req.dbUser!.linkedEntityId,
+      submittedRole: 'headteacher',
+      verificationStatus: 'pending',
+    });
 
     res.status(201).json({ submission: created });
   } catch (err) {
@@ -341,7 +350,7 @@ headteacherRouter.get('/analytics/compare', requireAuth, async (req: AuthRequest
         ...(metricsA?.gradeSummaries.map((g) => g.gradeLevel) ?? []),
         ...(metricsB?.gradeSummaries.map((g) => g.gradeLevel) ?? []),
       ])
-    ).sort();
+    ).sort(compareZambianGrades);
 
     const gradeComparison = gradeNames.map((gName) => {
       const a = metricsA?.gradeSummaries.find((g) => g.gradeLevel === gName) ?? null;
@@ -482,6 +491,8 @@ headteacherRouter.get('/operations/overview', requireAuth, async (req: AuthReque
         .orderBy(desc(debsFollowups.createdAt)),
     ]);
 
+    gradeRows.sort((a, b) => compareZambianGrades(a.gradeName, b.gradeName));
+
     const tMap = new Map(teacherRows.map((t) => [t.id, t]));
     const sMap = new Map(subjectRows.map((s) => [s.id, s]));
 
@@ -506,7 +517,7 @@ headteacherRouter.get('/operations/overview', requireAuth, async (req: AuthReque
       return {
         assignmentId: a.id,
         teacherId: a.teacherId,
-        teacherName: tMap.get(a.teacherId)?.fullName ?? 'Unassigned',
+        teacherName: toUpperName(tMap.get(a.teacherId)?.fullName ?? 'Unassigned'),
         subjectId: a.subjectId,
         subjectName: sMap.get(a.subjectId)?.subjectName ?? 'Unknown',
         shortName: sMap.get(a.subjectId)?.shortName ?? '',
@@ -542,7 +553,7 @@ headteacherRouter.get('/operations/overview', requireAuth, async (req: AuthReque
           }));
         return {
           id: t.id,
-          fullName: t.fullName,
+          fullName: toUpperName(t.fullName),
           email: t.email,
           phoneNumber: t.phoneNumber,
           gender: t.gender,
@@ -555,7 +566,7 @@ headteacherRouter.get('/operations/overview', requireAuth, async (req: AuthReque
       }),
       schoolItOfficers: itRows.map((o) => ({
         id: o.id,
-        fullName: o.fullName,
+        fullName: toUpperName(o.fullName),
         email: o.email,
         phoneNumber: o.phoneNumber,
         gender: o.gender,
@@ -566,7 +577,7 @@ headteacherRouter.get('/operations/overview', requireAuth, async (req: AuthReque
       })),
       assignments: assignRows.map((a) => ({
         ...a,
-        teacherName: tMap.get(a.teacherId)?.fullName ?? 'Unknown',
+        teacherName: toUpperName(tMap.get(a.teacherId)?.fullName ?? 'Unknown'),
         teacherLevel: tMap.get(a.teacherId)?.level ?? 'secondary',
         subjectName: sMap.get(a.subjectId)?.subjectName ?? 'Unknown',
       })),
@@ -585,7 +596,7 @@ headteacherRouter.post('/operations/teachers', requireAuth, async (req: AuthRequ
   if (!requireRole(req, res, 'headteacher')) return;
   try {
     const schoolId = req.dbUser!.linkedSchoolId!;
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim();
@@ -602,7 +613,7 @@ headteacherRouter.post('/operations/teachers', requireAuth, async (req: AuthRequ
         and(
           eq(teachers.schoolId, schoolId),
           email
-            ? or(eq(teachers.phoneNumber, phoneNumber), ilike(teachers.email, email))
+            ? or(eq(teachers.phoneNumber, phoneNumber), ciLike(teachers.email, email))
             : eq(teachers.phoneNumber, phoneNumber)
         )
       )
@@ -614,10 +625,16 @@ headteacherRouter.post('/operations/teachers', requireAuth, async (req: AuthRequ
     }
 
     const passwordHash = await bcrypt.hash('123456', 10);
-    const [created] = await db
-      .insert(teachers)
-      .values({ schoolId, fullName, email, phoneNumber, gender, level, passwordHash, requiresReset: 1 })
-      .returning();
+    const [created] = await insertReturning(db, teachers, {
+      schoolId,
+      fullName,
+      email,
+      phoneNumber,
+      gender,
+      level,
+      passwordHash,
+      requiresReset: 1,
+    });
 
     res.status(201).json({
       teacher: created,
@@ -673,10 +690,13 @@ headteacherRouter.post('/operations/assignments', requireAuth, async (req: AuthR
       return res.status(409).json({ error: 'This subject allocation already exists.' });
     }
 
-    const [created] = await db
-      .insert(teacherAssignments)
-      .values({ schoolId, teacherId, subjectId, gradeLevel, className })
-      .returning();
+    const [created] = await insertReturning(db, teacherAssignments, {
+      schoolId,
+      teacherId,
+      subjectId,
+      gradeLevel,
+      className,
+    });
 
     res.status(201).json({ assignment: created });
   } catch (err) {
@@ -751,10 +771,11 @@ headteacherRouter.delete('/operations/assignments/:id', requireAuth, async (req:
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Valid assignment ID is required.' });
     const schoolId = req.dbUser!.linkedSchoolId!;
-    const [deleted] = await db
-      .delete(teacherAssignments)
-      .where(and(eq(teacherAssignments.id, id), eq(teacherAssignments.schoolId, schoolId)))
-      .returning();
+    const [deleted] = await deleteReturning(
+      db,
+      teacherAssignments,
+      and(eq(teacherAssignments.id, id), eq(teacherAssignments.schoolId, schoolId))
+    );
     if (!deleted) return res.status(404).json({ error: 'Subject allocation not found.' });
     res.json({ success: true });
   } catch (err) {
@@ -772,29 +793,32 @@ headteacherRouter.post('/operations/users/:role/:id/reset-password', requireAuth
     const hash = await bcrypt.hash('123456', 10);
 
     if (role === 'teacher') {
-      const [u] = await db
-        .update(teachers)
-        .set({ passwordHash: hash, requiresReset: 1 })
-        .where(and(eq(teachers.id, id), eq(teachers.schoolId, schoolId)))
-        .returning();
+      const [u] = await updateReturning(
+        db,
+        teachers,
+        { passwordHash: hash, requiresReset: 1 },
+        and(eq(teachers.id, id), eq(teachers.schoolId, schoolId))
+      );
       if (!u) return res.status(404).json({ error: 'Teacher not found in your school.' });
       return res.json({ success: true, message: `Reset ${u.fullName}'s password to 123456.` });
     }
     if (role === 'school_it') {
-      const [u] = await db
-        .update(schoolIt)
-        .set({ passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 })
-        .where(and(eq(schoolIt.id, id), eq(schoolIt.schoolId, schoolId)))
-        .returning();
+      const [u] = await updateReturning(
+        db,
+        schoolIt,
+        { passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 },
+        and(eq(schoolIt.id, id), eq(schoolIt.schoolId, schoolId))
+      );
       if (!u) return res.status(404).json({ error: 'School IT Officer not found in your school.' });
       return res.json({ success: true, message: `Reset ${u.fullName}'s password to 123456.` });
     }
     if (role === 'parent') {
-      const [u] = await db
-        .update(parents)
-        .set({ passwordHash: hash, requiresReset: 1 })
-        .where(and(eq(parents.id, id), eq(parents.schoolId, schoolId)))
-        .returning();
+      const [u] = await updateReturning(
+        db,
+        parents,
+        { passwordHash: hash, requiresReset: 1 },
+        and(eq(parents.id, id), eq(parents.schoolId, schoolId))
+      );
       if (!u) return res.status(404).json({ error: 'Parent not found in your school.' });
       return res.json({ success: true, message: `Reset ${u.fullName}'s password to 123456.` });
     }
@@ -809,9 +833,12 @@ headteacherRouter.get('/operations/students', requireAuth, async (req: AuthReque
   if (!requireRole(req, res, 'headteacher')) return;
   try {
     const schoolId = req.dbUser!.linkedSchoolId!;
+    await ensureSchoolStudentsHaveSystemIds(schoolId);
     const academicYear = String(req.query.academicYear ?? '').trim();
 
-    const [studentRows, enrollmentRows, gradeRows, classRows, parentLinkRows, parentRows] =
+    const previewYear =
+      String(req.query.previewYear ?? '').trim() || academicYear || String(new Date().getFullYear());
+    const [studentRows, enrollmentRows, gradeRows, classRows, parentLinkRows, parentRows, nextSystemId] =
       await Promise.all([
         db.select().from(students).where(eq(students.schoolId, schoolId)).orderBy(asc(students.fullName)),
         db
@@ -823,6 +850,7 @@ headteacherRouter.get('/operations/students', requireAuth, async (req: AuthReque
         db.select().from(classNames).where(eq(classNames.schoolId, schoolId)).orderBy(asc(classNames.className)),
         db.select().from(parentStudents).where(eq(parentStudents.schoolId, schoolId)),
         db.select().from(parents).where(eq(parents.schoolId, schoolId)),
+        previewNextStudentSystemIdForSchool(schoolId, previewYear),
       ]);
 
     const parentMap = new Map(parentRows.map((p) => [p.id, p]));
@@ -853,7 +881,7 @@ headteacherRouter.get('/operations/students', requireAuth, async (req: AuthReque
         return {
           id: s.id,
           studentIdNumber: s.studentIdNumber,
-          fullName: s.fullName,
+          fullName: toUpperName(s.fullName),
           gender: s.gender,
           dob: s.dob,
           status: s.status,
@@ -877,7 +905,7 @@ headteacherRouter.get('/operations/students', requireAuth, async (req: AuthReque
       })
       .filter(Boolean);
 
-    res.json({ students: list, grades: gradeRows, classes: classRows, years });
+    res.json({ students: list, grades: gradeRows, classes: classRows, years, nextSystemId });
   } catch (err) {
     sendServerError(res, 'Headteacher fetch students failed:', err);
   }
@@ -943,7 +971,7 @@ headteacherRouter.get('/operations/students/:id', requireAuth, async (req: AuthR
       student: {
         id: student.id,
         studentIdNumber: student.studentIdNumber,
-        fullName: student.fullName,
+        fullName: toUpperName(student.fullName),
         gender: student.gender,
         dob: student.dob,
         status: student.status,
@@ -970,7 +998,6 @@ headteacherRouter.post('/operations/students', requireAuth, async (req: AuthRequ
       gradeLevel: String(req.body?.gradeLevel ?? ''),
       className: String(req.body?.className ?? ''),
       academicYear: String(req.body?.academicYear ?? new Date().getFullYear()),
-      studentIdNumber: String(req.body?.studentIdNumber ?? ''),
     });
 
     res.status(201).json({
@@ -994,7 +1021,8 @@ headteacherRouter.post('/operations/students/import', requireAuth, async (req: A
 
     res.status(201).json({
       importedCount: createdStudents.length,
-      message: `Successfully enrolled ${createdStudents.length} ${createdStudents.length === 1 ? 'student' : 'students'} from Excel.`,
+      students: createdStudents,
+      message: `Successfully enrolled ${createdStudents.length} ${createdStudents.length === 1 ? 'student' : 'students'} and assigned System ID numbers.`,
     });
   } catch (err) {
     if (err instanceof ServiceValidationError) {
@@ -1105,14 +1133,15 @@ headteacherRouter.post('/operations/setup/subjects', requireAuth, async (req: Au
     const [dup] = await db
       .select()
       .from(subjects)
-      .where(and(eq(subjects.schoolId, schoolId), ilike(subjects.subjectName, subjectName)))
+      .where(and(eq(subjects.schoolId, schoolId), ciLike(subjects.subjectName, subjectName)))
       .limit(1);
     if (dup) return res.status(409).json({ error: `Subject '${subjectName}' already exists.` });
 
-    const [created] = await db
-      .insert(subjects)
-      .values({ schoolId, subjectName, shortName })
-      .returning();
+    const [created] = await insertReturning(db, subjects, {
+      schoolId,
+      subjectName,
+      shortName,
+    });
     res.status(201).json({ subject: created });
   } catch (err) {
     sendServerError(res, 'Headteacher add subject failed:', err);
@@ -1130,11 +1159,12 @@ headteacherRouter.post('/operations/debs-followups/:id/respond', requireAuth, as
       return res.status(400).json({ error: 'Response text is required.' });
     }
 
-    const [updated] = await db
-      .update(debsFollowups)
-      .set({ schoolResponse, status: 'acknowledged' })
-      .where(and(eq(debsFollowups.id, id), eq(debsFollowups.schoolId, schoolId)))
-      .returning();
+    const [updated] = await updateReturning(
+      db,
+      debsFollowups,
+      { schoolResponse, status: 'acknowledged' },
+      and(eq(debsFollowups.id, id), eq(debsFollowups.schoolId, schoolId))
+    );
 
     if (!updated) return res.status(404).json({ error: 'Follow-up notice not found.' });
     res.json({ followup: updated });

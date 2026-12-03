@@ -273,8 +273,11 @@ export function PeoDashboardPage({ session, onLogout }: PeoDashboardPageProps) {
               </h1>
               <p className="text-xs text-slate-600 mt-1">
                 {data?.officer.officeTitle || session.profile.officeTitle || 'Provincial Education Officer'}{' '}
-                &middot; {data?.officer.fullName || session.profile.fullName} &middot; Consolidated
-                district and school performance (student PII hidden)
+                &middot;{' '}
+                <span className="uppercase">
+                  {data?.officer.fullName || session.profile.fullName}
+                </span>{' '}
+                &middot; Consolidated district and school performance (student PII hidden)
               </p>
             </div>
 

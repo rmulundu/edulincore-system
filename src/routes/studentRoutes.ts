@@ -5,7 +5,7 @@ import { schools, studentEnrollments, students } from '../db/schema.ts';
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
 import { buildResultComparisonAnalysis } from '../services/analyticsService.ts';
 import { buildClassAcademicData } from '../services/reportService.ts';
-import { requireRole, sendServerError } from './helpers.ts';
+import { requireRole, sendServerError, toUpperName } from './helpers.ts';
 
 export const studentRouter = Router();
 
@@ -65,7 +65,10 @@ studentRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
     }
 
     res.json({
-      student,
+      student: {
+        ...student,
+        fullName: toUpperName(student.fullName),
+      },
       enrollments,
       reportCard,
     });

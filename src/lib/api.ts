@@ -65,7 +65,7 @@ async function executeFetchWithTimeout(
   }, timeoutMs);
 
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    return await fetch(url, { ...init, credentials: 'include', signal: controller.signal });
   } catch (err) {
     if (timedOut) {
       throw new ApiError(
@@ -98,6 +98,7 @@ export async function apiRequest<T = unknown>(
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      'X-Requested-With': 'EduLinCore',
     };
     if (activeToken) {
       headers.Authorization = `Bearer ${activeToken}`;

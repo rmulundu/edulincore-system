@@ -6,7 +6,8 @@ export const TERMS = ['Term 1', 'Term 2', 'Term 3'] as const;
 export function isPrimaryGrade(gradeLevel: string): boolean {
   const value = gradeLevel.trim();
   if (!value || value === '77') return false;
-  if (/^ece$/i.test(value) || /^nursery/i.test(value)) return true;
+  if (/^ece$/i.test(value) || /^nursery/i.test(value) || /^reception/i.test(value)) return true;
+  if (/^form\s*[1-6]$/i.test(value)) return false;
   const match = value.match(/^(?:Grade|G)\s*([1-7])$/i);
   if (match) return true;
   if (/^\d+$/.test(value)) {
@@ -14,6 +15,40 @@ export function isPrimaryGrade(gradeLevel: string): boolean {
     return num >= 1 && num <= 7;
   }
   return false;
+}
+
+export function isALevelGrade(gradeLevel: string): boolean {
+  return /^form\s*[56]$/i.test(gradeLevel.trim());
+}
+
+/**
+ * Official Zambian chronological grade ordering:
+ * ECE -> Grade 1..7 -> Form 1..4 (O-Level) -> Form 5..6 (A-Level) -> Grade 8..12 (OBC)
+ */
+export function rankZambianGrade(gradeLevel: string): number {
+  const v = gradeLevel.trim().toLowerCase();
+  if (!v) return 9999;
+  if (v === 'ece' || v.includes('nursery') || v.includes('reception')) return 0;
+  const gradeMatch = v.match(/^(?:grade|g)\s*(\d+)$/i);
+  if (gradeMatch) {
+    const n = Number(gradeMatch[1]);
+    if (n >= 1 && n <= 7) return 10 + n; // 11..17
+    return 40 + n; // Grade 8..12 -> 48..52
+  }
+  const formMatch = v.match(/^form\s*(\d+)$/i);
+  if (formMatch) {
+    return 20 + Number(formMatch[1]); // Form 1..6 -> 21..26
+  }
+  if (/^\d+$/.test(v)) {
+    const n = Number(v);
+    return n <= 7 ? 10 + n : 40 + n;
+  }
+  return 500;
+}
+
+export function compareZambianGrades(a: string, b: string): number {
+  const diff = rankZambianGrade(a) - rankZambianGrade(b);
+  return diff !== 0 ? diff : a.localeCompare(b);
 }
 
 export function isAbsentMark(score: number | null | undefined, absent?: number | null): boolean {
@@ -74,15 +109,15 @@ export function getGradeAndPoint(
   }
 
   if (isPrimary) {
-    if (average >= 80) return { grade: 'Excellent', point: '1', numericPoint: 1, passed: true };
-    if (average >= 70) return { grade: 'Very Good', point: '2', numericPoint: 2, passed: true };
-    if (average >= 60) return { grade: 'Good', point: '3', numericPoint: 3, passed: true };
-    if (average >= 50) return { grade: 'Satisfactory', point: '4', numericPoint: 4, passed: true };
-    if (average >= 40) return { grade: 'Fair', point: '5', numericPoint: 5, passed: true };
-    return { grade: 'Unsatisfactory', point: '9', numericPoint: 9, passed: false };
+    // Official Zambian Primary Grading Scale: Div 1 to Div 4 and Fail
+    if (average >= 75) return { grade: 'EXCELLENT', point: 'Div 1', numericPoint: 1, passed: true };
+    if (average >= 60) return { grade: 'VERY GOOD', point: 'Div 2', numericPoint: 2, passed: true };
+    if (average >= 50) return { grade: 'GOOD', point: 'Div 3', numericPoint: 3, passed: true };
+    if (average >= 40) return { grade: 'AVERAGE', point: 'Div 4', numericPoint: 4, passed: true };
+    return { grade: 'FAIL', point: 'Fail', numericPoint: 5, passed: false };
   }
 
-  // Zambian Secondary Grading Scale
+  // Zambian Secondary Grading Scale (1 to 9)
   if (average >= 75) return { grade: 'DISTINCTION', point: '1', numericPoint: 1, passed: true };
   if (average >= 70) return { grade: 'DISTINCTION', point: '2', numericPoint: 2, passed: true };
   if (average >= 65) return { grade: 'MERIT', point: '3', numericPoint: 3, passed: true };
@@ -100,17 +135,17 @@ export function getPrimaryEntryLabel(score: number, absent: boolean): string {
   if (score >= 60) return 'Div 2 (VERY GOOD)';
   if (score >= 50) return 'Div 3 (GOOD)';
   if (score >= 40) return 'Div 4 (AVERAGE)';
-  return 'F (BELOW AVERAGE)';
+  return 'Fail (BELOW 40%)';
 }
 
 export function getMarkScheduleRemark(avg: number | null, isPrimary: boolean): string {
   if (avg === null) return '-';
   if (isPrimary) {
-    if (avg >= 85) return 'EXCELLENT';
-    if (avg >= 70) return 'VERY GOOD';
-    if (avg >= 50) return 'GOOD';
-    if (avg >= 40) return 'FAIR';
-    return 'POOR';
+    if (avg >= 75) return 'DIV 1 - EXCELLENT';
+    if (avg >= 60) return 'DIV 2 - VERY GOOD';
+    if (avg >= 50) return 'DIV 3 - GOOD';
+    if (avg >= 40) return 'DIV 4 - PASS';
+    return 'FAIL';
   }
   if (avg >= 75) return 'DISTINCTION';
   if (avg >= 60) return 'MERIT';
@@ -189,7 +224,7 @@ export function validateTeacherGradeSection(
     return `Primary section teachers can only be assigned Primary grades (ECE – Grade 7). "${gradeLevel}" belongs to the Secondary section.`;
   }
   if (normalizedTeacherLevel === 'secondary' && gradeSection === 'primary') {
-    return `Secondary section teachers can only be assigned Secondary classes (Form 1–5 / Grade 8–12). "${gradeLevel}" belongs to the Primary section.`;
+    return `Secondary section teachers can only be assigned Secondary classes (Form 1–6 / Grade 8–12). "${gradeLevel}" belongs to the Primary section.`;
   }
   return null;
 }

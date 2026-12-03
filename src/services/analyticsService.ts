@@ -14,6 +14,7 @@ import {
 import {
   ASSESSMENT_TYPES,
   calculateSubjectAverage,
+  compareZambianGrades,
   getGradeAndPoint,
   getItAnalysisScheme,
   isAbsentMark,
@@ -204,7 +205,9 @@ export async function computeSchoolPeriodMetrics(params: {
   const enrolledTotal = filteredEnr.length;
 
   // Group enrollments by grade
-  const gradeNames = Array.from(new Set(filteredEnr.map((e) => e.gradeLevel))).sort();
+  const gradeNames = Array.from(new Set(filteredEnr.map((e) => e.gradeLevel))).sort(
+    compareZambianGrades
+  );
 
   const gradeSummaries: GradeSummaryMetric[] = [];
   const subjectSummaries: SubjectSummaryMetric[] = [];
@@ -666,7 +669,7 @@ export async function getSchoolAcademicPeriods(schoolId: number) {
 
   const grades = Array.from(
     new Set([...enrRows.map((e) => e.gradeLevel), ...gRows.map((g) => g.gradeName)])
-  ).sort();
+  ).sort(compareZambianGrades);
 
   const classesByGrade: Record<string, string[]> = {};
   for (const e of enrRows) {
@@ -886,7 +889,7 @@ export async function buildResultComparisonAnalysis(
     new Set(scopedEnrollments.map((e) => e.gradeLevel))
   )
     .filter(Boolean)
-    .sort();
+    .sort(compareZambianGrades);
 
   const effectiveYears = availableYears.length > 0 ? availableYears : ['2026'];
   const selectedTermYear =
@@ -1285,21 +1288,22 @@ export async function buildResultComparisonAnalysis(
       });
 
       const activeYearPoints = yearPoints.filter((y) => y.subjectsSat > 0);
-      let personalNarrative = `${stu.fullName} has not yet sat enough assessments for a multi-year personal comparison.`;
+      const studentDisplayName = stu.fullName.trim().replace(/\s+/g, ' ').toUpperCase();
+      let personalNarrative = `${studentDisplayName} has not yet sat enough assessments for a multi-year personal comparison.`;
       if (activeYearPoints.length >= 2) {
         const prev = activeYearPoints[activeYearPoints.length - 2];
         const curr = activeYearPoints[activeYearPoints.length - 1];
         const diff = r1(curr.meanScore - prev.meanScore);
-        personalNarrative = `From ${prev.academicYear} (${prev.gradeLevel}: ${prev.meanScore}% mean, ${prev.passRate}% pass) to ${curr.academicYear} (${curr.gradeLevel}: ${curr.meanScore}% mean, ${curr.passRate}% pass), ${stu.fullName}'s personal average ${
+        personalNarrative = `From ${prev.academicYear} (${prev.gradeLevel}: ${prev.meanScore}% mean, ${prev.passRate}% pass) to ${curr.academicYear} (${curr.gradeLevel}: ${curr.meanScore}% mean, ${curr.passRate}% pass), ${studentDisplayName}'s personal average ${
           diff >= 1.5 ? 'improved' : diff <= -1.5 ? 'declined' : 'stayed consistent'
         } (${diff >= 0 ? '+' : ''}${diff} percentage points).`;
       } else if (activeYearPoints.length === 1) {
         const only = activeYearPoints[0];
-        personalNarrative = `In ${only.academicYear} (${only.gradeLevel}), ${stu.fullName} achieved a ${only.meanScore}% mean score and passed ${only.subjectsPassed} of ${only.subjectsSat} subjects (${only.passRate}%).`;
+        personalNarrative = `In ${only.academicYear} (${only.gradeLevel}), ${studentDisplayName} achieved a ${only.meanScore}% mean score and passed ${only.subjectsPassed} of ${only.subjectsSat} subjects (${only.passRate}%).`;
       }
 
       learnerSummary = {
-        studentName: stu.fullName,
+        studentName: studentDisplayName,
         studentIdNumber: stu.studentIdNumber,
         gender: stu.gender,
         yearPoints,

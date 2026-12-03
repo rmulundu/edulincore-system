@@ -1,6 +1,7 @@
 import { KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   ChevronDown,
   FileSpreadsheet,
   Filter,
@@ -10,6 +11,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Search,
   Trash2,
   X,
 } from 'lucide-react';
@@ -18,7 +20,12 @@ import { useAuth } from '../../../context/AuthContext.tsx';
 import { apiRequest } from '../../../lib/api.ts';
 import { ASSESSMENT_TYPES, isPrimaryGrade } from '../../../lib/grading.ts';
 import type { TeacherAssignmentItem } from '../TeacherDashboardPage.tsx';
-import { MarkEntryWorkflowBar, MarkViewFilter } from './MarkEntryWorkflowBar.tsx';
+import {
+  BatchSaveProgress,
+  MarkEntryWorkflowBar,
+  MarkSortBy,
+  MarkViewFilter,
+} from './MarkEntryWorkflowBar.tsx';
 import { MarkExcelImportModal } from './MarkExcelImportModal.tsx';
 import {
   cleanScoreInput,
@@ -47,7 +54,31 @@ interface FilterSelection {
   assessmentType: string;
 }
 
+interface LookupResult {
+  enrollmentId: number;
+  studentId: number;
+  studentIdNumber: string;
+  fullName: string;
+  gender: string;
+  academicYear: string;
+  gradeLevel: string;
+  className: string;
+  subjectId: number;
+  subjectName: string;
+}
+
 const PER_PAGE = 20;
+const MAX_BATCH_SAVE_SIZE = 20;
+
+function sortStudentMarkRows(list: StudentMarkRow[], sortBy: MarkSortBy): StudentMarkRow[] {
+  const copy = [...list];
+  if (sortBy === 'id') {
+    return copy.sort((a, b) =>
+      a.studentIdNumber.localeCompare(b.studentIdNumber, undefined, { numeric: true })
+    );
+  }
+  return copy.sort((a, b) => a.fullName.localeCompare(b.fullName));
+}
 
 export function MarksEntryWorkspace({
   mode,
@@ -80,12 +111,19 @@ export function MarksEntryWorkspace({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savingRowId, setSavingRowId] = useState<number | null>(null);
+  const [batchProgress, setBatchProgress] = useState<BatchSaveProgress | null>(null);
   const [toastMsg, setToastMsg] = useState('');
   const [error, setError] = useState('');
 
   const [viewFilter, setViewFilter] = useState<MarkViewFilter>('pending');
+  const [sortBy, setSortBy] = useState<MarkSortBy>('name');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
+
+  const [lookupQuery, setLookupQuery] = useState('');
+  const [lookupResults, setLookupResults] = useState<LookupResult[]>([]);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupOpen, setLookupOpen] = useState(false);
 
   const [highlightedEid, setHighlightedEid] = useState<number | null>(null);
   const [missingCursor, setMissingCursor] = useState(0);
@@ -94,6 +132,9 @@ export function MarksEntryWorkspace({
   const [pendingContext, setPendingContext] = useState<FilterSelection | null>(null);
 
   const inputRefs = useRef<Record<number, HTMLInputElement | null>>({});
+  const rowRefs = useRef<Record<number, HTMLTableRowElement | null>>({});
+  const pendingJumpEidRef = useRef<number | null>(null);
+  const lookupContainerRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const loadAbortRef = useRef<AbortController | null>(null);
   const hydratedDraftKeyRef = useRef<string>('');
@@ -247,16 +288,43 @@ export function MarksEntryWorkspace({
       setAvailableYearsForClass(res.availableYearsForClass || []);
       hydratedDraftKeyRef.current = draftStorageKey;
       setRows(mappedRows);
-      setPage(1);
 
-      const hasPending = mappedRows.some((r) => r.savedStatus === 'pending');
-      const hasSaved = mappedRows.some((r) => r.savedStatus === 'saved');
-      if (hasPending) {
-        setViewFilter('pending');
-      } else if (hasSaved) {
-        setViewFilter('saved');
+      const jumpEid = pendingJumpEidRef.current;
+      const jumpTarget = jumpEid ? mappedRows.find((r) => r.enrollmentId === jumpEid) : undefined;
+      if (jumpTarget) {
+        pendingJumpEidRef.current = null;
+        const targetView: MarkViewFilter = jumpTarget.savedStatus;
+        setViewFilter(targetView);
+        const tabRows = sortStudentMarkRows(
+          mappedRows.filter((r) => r.savedStatus === targetView),
+          sortBy
+        );
+        const pos = tabRows.findIndex((r) => r.enrollmentId === jumpTarget.enrollmentId);
+        setPage(pos >= 0 ? Math.floor(pos / PER_PAGE) + 1 : 1);
+        setHighlightedEid(jumpTarget.enrollmentId);
+        setTimeout(() => {
+          rowRefs.current[jumpTarget.enrollmentId]?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+          if (jumpTarget.savedStatus === 'pending' && !jumpTarget.absent) {
+            inputRefs.current[jumpTarget.enrollmentId]?.focus();
+          }
+        }, 80);
+        setTimeout(() => {
+          setHighlightedEid((prev) => (prev === jumpTarget.enrollmentId ? null : prev));
+        }, 3400);
       } else {
-        setViewFilter('pending');
+        setPage(1);
+        const hasPending = mappedRows.some((r) => r.savedStatus === 'pending');
+        const hasSaved = mappedRows.some((r) => r.savedStatus === 'saved');
+        if (hasPending) {
+          setViewFilter('pending');
+        } else if (hasSaved) {
+          setViewFilter('saved');
+        } else {
+          setViewFilter('pending');
+        }
       }
     } catch (e) {
       if ((e as { name?: string })?.name === 'AbortError') return;
@@ -272,6 +340,54 @@ export function MarksEntryWorkspace({
     loadMarks();
     return () => loadAbortRef.current?.abort();
   }, [loadMarks]);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (lookupContainerRef.current && !lookupContainerRef.current.contains(e.target as Node)) {
+        setLookupOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const runSystemIdLookup = useCallback(
+    async (rawQuery: string) => {
+      const q = rawQuery.trim();
+      if (!idToken || !q) {
+        setLookupResults([]);
+        setLookupLoading(false);
+        return;
+      }
+      setLookupLoading(true);
+      try {
+        const params = new URLSearchParams({ q });
+        if (year) params.set('academicYear', year);
+        const res = await apiRequest<{ results: LookupResult[] }>(
+          `/api/teacher/students/lookup?${params.toString()}`,
+          { token: idToken }
+        );
+        setLookupResults(res.results || []);
+      } catch {
+        setLookupResults([]);
+      } finally {
+        setLookupLoading(false);
+      }
+    },
+    [idToken, year]
+  );
+
+  useEffect(() => {
+    const q = lookupQuery.trim();
+    if (q.length < 2) {
+      if (!q) setLookupResults([]);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      runSystemIdLookup(q);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [lookupQuery, runSystemIdLookup]);
 
   // Persist dirty draft marks locally while editing (only after initial load hydrated this key)
   useEffect(() => {
@@ -300,15 +416,26 @@ export function MarksEntryWorkspace({
   const dirtyRows = useMemo(() => rows.filter(isRowDirty), [rows]);
 
   const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const matched = rows.filter(
+        (r) =>
+          r.fullName.toLowerCase().includes(q) || r.studentIdNumber.toLowerCase().includes(q)
+      );
+      const sorted = sortStudentMarkRows(matched, sortBy);
+      return sorted.sort((a, b) => {
+        const aExact = a.studentIdNumber.toLowerCase() === q ? 0 : 1;
+        const bExact = b.studentIdNumber.toLowerCase() === q ? 0 : 1;
+        if (aExact !== bExact) return aExact - bExact;
+        const aStarts = a.studentIdNumber.toLowerCase().startsWith(q) ? 0 : 1;
+        const bStarts = b.studentIdNumber.toLowerCase().startsWith(q) ? 0 : 1;
+        return aStarts - bStarts;
+      });
+    }
     const base =
       viewFilter === 'pending' ? pendingRows : viewFilter === 'saved' ? savedRows : rows;
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter(
-      (r) =>
-        r.fullName.toLowerCase().includes(q) || r.studentIdNumber.toLowerCase().includes(q)
-    );
-  }, [rows, pendingRows, savedRows, viewFilter, searchQuery]);
+    return sortStudentMarkRows(base, sortBy);
+  }, [rows, pendingRows, savedRows, viewFilter, searchQuery, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -317,12 +444,59 @@ export function MarksEntryWorkspace({
   const highlightAndFocusRow = (eid: number) => {
     setHighlightedEid(eid);
     setTimeout(() => {
-      inputRefs.current[eid]?.focus();
-      inputRefs.current[eid]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const rowEl = rowRefs.current[eid];
+      const inputEl = inputRefs.current[eid];
+      if (inputEl && !inputEl.disabled) {
+        inputEl.focus();
+        inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        rowEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }, 60);
     setTimeout(() => {
       setHighlightedEid((prev) => (prev === eid ? null : prev));
     }, 3200);
+  };
+
+  const handleSearchSubmit = () => {
+    if (filteredRows.length === 0) return;
+    const first = filteredRows[0];
+    setPage(1);
+    highlightAndFocusRow(first.enrollmentId);
+  };
+
+  const handleSelectLookupResult = (item: LookupResult) => {
+    setLookupOpen(false);
+    setSearchQuery('');
+    const isCurrentSheet =
+      item.academicYear === year &&
+      item.gradeLevel.toLowerCase() === grade.toLowerCase() &&
+      item.className.toLowerCase() === className.toLowerCase() &&
+      item.subjectId === subjectId;
+
+    if (isCurrentSheet) {
+      const target = rows.find((r) => r.enrollmentId === item.enrollmentId);
+      if (target) {
+        const targetView: MarkViewFilter = target.savedStatus;
+        setViewFilter(targetView);
+        const listForTab = sortStudentMarkRows(
+          rows.filter((r) => r.savedStatus === targetView),
+          sortBy
+        );
+        const pos = listForTab.findIndex((r) => r.enrollmentId === item.enrollmentId);
+        setPage(pos >= 0 ? Math.floor(pos / PER_PAGE) + 1 : 1);
+        highlightAndFocusRow(item.enrollmentId);
+        return;
+      }
+    }
+
+    pendingJumpEidRef.current = item.enrollmentId;
+    requestFilterChange({
+      year: item.academicYear,
+      grade: item.gradeLevel,
+      className: item.className,
+      subjectId: item.subjectId,
+    });
   };
 
   const jumpToNextPending = () => {
@@ -333,10 +507,12 @@ export function MarksEntryWorkspace({
     setSearchQuery('');
     const targetView: MarkViewFilter = viewFilter === 'saved' ? 'pending' : viewFilter;
     if (viewFilter === 'saved') setViewFilter('pending');
-    const idx = missingCursor % pendingRows.length;
-    const target = pendingRows[idx];
+    const sortedPending = sortStudentMarkRows(pendingRows, sortBy);
+    const idx = missingCursor % sortedPending.length;
+    const target = sortedPending[idx];
     setMissingCursor(idx + 1);
-    const listToPaginate = targetView === 'all' ? rows : pendingRows;
+    const listToPaginate =
+      targetView === 'all' ? sortStudentMarkRows(rows, sortBy) : sortedPending;
     const pos = listToPaginate.findIndex((r) => r.enrollmentId === target.enrollmentId);
     const targetPage = pos >= 0 ? Math.floor(pos / PER_PAGE) + 1 : 1;
     setPage(targetPage);
@@ -410,87 +586,136 @@ export function MarksEntryWorkspace({
       return false;
     }
 
+    const orderedTargets = [...targetRows].sort((a, b) => a.enrollmentId - b.enrollmentId);
+    const totalBatches = Math.ceil(orderedTargets.length / MAX_BATCH_SAVE_SIZE);
+
     setSaving(true);
     if (singleRowId !== undefined) setSavingRowId(singleRowId);
+    setBatchProgress({
+      currentBatch: 1,
+      totalBatches,
+      savedSoFar: 0,
+      totalToSave: orderedTargets.length,
+    });
     setError('');
 
-    try {
-      await apiRequest('/api/teacher/marks/batch', {
-        method: 'POST',
-        token: idToken,
-        idempotent: true,
-        maxRetries: 3,
-        timeoutMs: 30000,
-        body: {
-          academicYear: year,
-          term,
-          assessmentType,
-          gradeLevel: grade,
-          className,
-          subjectId,
-          entries: targetRows.map((e) => ({
-            enrollmentId: e.enrollmentId,
-            studentId: e.studentId,
-            studentIdNumber: e.studentIdNumber,
-            score: e.absent ? '' : e.score.trim(),
-            absent: e.absent,
-          })),
-        },
+    let savedSoFar = 0;
+    let completedBatches = 0;
+
+    const applySavedBatch = (
+      list: StudentMarkRow[],
+      chunkById: Map<number, StudentMarkRow>
+    ): StudentMarkRow[] =>
+      list.map((r) => {
+        const submitted = chunkById.get(r.enrollmentId);
+        if (!submitted) return r;
+        const cleared = !submitted.absent && submitted.score.trim() === '';
+        const nextScore = submitted.absent ? '' : submitted.score.trim();
+        return {
+          ...r,
+          score: nextScore,
+          absent: submitted.absent,
+          originalScore: nextScore,
+          originalAbsent: submitted.absent,
+          savedStatus: (cleared ? 'pending' : 'saved') as 'pending' | 'saved',
+        };
       });
 
-      const updatedIds = new Set(targetRows.map((e) => e.enrollmentId));
-      const targetById = new Map(targetRows.map((e) => [e.enrollmentId, e]));
-      const applySavedState = (list: StudentMarkRow[]): StudentMarkRow[] =>
-        list.map((r) => {
-          if (!updatedIds.has(r.enrollmentId)) return r;
-          const submitted = targetById.get(r.enrollmentId) ?? r;
-          const cleared = !submitted.absent && submitted.score.trim() === '';
-          const nextScore = submitted.absent ? '' : submitted.score.trim();
-          return {
-            ...r,
-            score: nextScore,
-            absent: submitted.absent,
-            originalScore: nextScore,
-            originalAbsent: submitted.absent,
-            savedStatus: (cleared ? 'pending' : 'saved') as 'pending' | 'saved',
-          };
+    try {
+      for (let offset = 0; offset < orderedTargets.length; offset += MAX_BATCH_SAVE_SIZE) {
+        const chunk = orderedTargets.slice(offset, offset + MAX_BATCH_SAVE_SIZE);
+        const currentBatch = Math.floor(offset / MAX_BATCH_SAVE_SIZE) + 1;
+
+        setBatchProgress({
+          currentBatch,
+          totalBatches,
+          savedSoFar,
+          totalToSave: orderedTargets.length,
         });
 
-      const projectedRows = applySavedState(rows);
+        await apiRequest('/api/teacher/marks/batch', {
+          method: 'POST',
+          token: idToken,
+          idempotent: true,
+          maxRetries: 3,
+          timeoutMs: 30000,
+          body: {
+            academicYear: year,
+            term,
+            assessmentType,
+            gradeLevel: grade,
+            className,
+            subjectId,
+            entries: chunk.map((e) => ({
+              enrollmentId: e.enrollmentId,
+              studentId: e.studentId,
+              studentIdNumber: e.studentIdNumber,
+              score: e.absent ? '' : e.score.trim(),
+              absent: e.absent,
+            })),
+          },
+        });
+
+        const chunkById = new Map(chunk.map((e) => [e.enrollmentId, e]));
+        setRows((prev) => applySavedBatch(prev, chunkById));
+        setEditingEids((prev) => {
+          const next = new Set(prev);
+          for (const e of chunk) next.delete(e.enrollmentId);
+          return next;
+        });
+
+        savedSoFar += chunk.length;
+        completedBatches = currentBatch;
+        setBatchProgress({
+          currentBatch,
+          totalBatches,
+          savedSoFar,
+          totalToSave: orderedTargets.length,
+        });
+      }
+
+      const allTargetById = new Map(orderedTargets.map((e) => [e.enrollmentId, e]));
+      const projectedRows = applySavedBatch(rows, allTargetById);
       const remainingPending = projectedRows.filter((r) => r.savedStatus === 'pending').length;
       const totalSaved = projectedRows.filter((r) => r.savedStatus === 'saved').length;
-
-      setRows((prev) => applySavedState(prev));
-
-      setEditingEids((prev) => {
-        const next = new Set(prev);
-        for (const id of updatedIds) next.delete(id);
-        return next;
-      });
 
       if (viewFilter === 'pending' && remainingPending === 0 && totalSaved > 0) {
         setViewFilter('saved');
         setPage(1);
       }
 
-      if (targetRows.length === 1) {
-        const one = targetRows[0];
+      if (orderedTargets.length === 1) {
+        const one = orderedTargets[0];
         const cleared = !one.absent && one.score.trim() === '';
         showToast(
           cleared
-            ? `Cleared mark for ${one.fullName} — moved to Pending.`
-            : `Saved mark for ${one.fullName} — moved to Saved.`
+            ? `Cleared mark for ${one.fullName.toUpperCase()} — moved to Pending.`
+            : `Saved mark for ${one.fullName.toUpperCase()} — moved to Saved.`
+        );
+      } else if (totalBatches > 1) {
+        showToast(
+          `Saved ${orderedTargets.length} ${nounSingular} marks in ${totalBatches} batches (max ${MAX_BATCH_SAVE_SIZE}/batch) — moved to Saved.`
         );
       } else {
-        showToast(`Saved ${targetRows.length} ${nounSingular} marks — moved to Saved.`);
+        showToast(`Saved ${orderedTargets.length} ${nounSingular} marks — moved to Saved.`);
       }
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to save marks.');
+      const msg = e instanceof Error ? e.message : 'Unable to save marks.';
+      if (completedBatches > 0) {
+        setError(
+          `${msg} (${savedSoFar} of ${orderedTargets.length} marks across ${completedBatches} batch${
+            completedBatches === 1 ? '' : 'es'
+          } were already saved — remaining marks stay in Pending for retry.)`
+        );
+      } else {
+        setError(msg);
+      }
       return false;
     } finally {
       setSaving(false);
       setSavingRowId(null);
+      setBatchProgress(null);
     }
   };
 
@@ -871,26 +1096,140 @@ export function MarksEntryWorkspace({
           No subject assignments found for your account. Ask your School IT Officer to assign your
           classes and subjects.
         </div>
-      ) : ready ? (
+      ) : (
         <>
+          {/* Quick Locate by System ID across all teacher-assigned classes */}
+          <div
+            ref={lookupContainerRef}
+            className="bg-white rounded-2xl shadow-xs border border-slate-200 p-4 sm:px-5 relative"
+          >
+            <div className="flex flex-col md:flex-row md:items-center gap-3">
+              <div className="shrink-0">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#1e3a8a]">
+                  Quick Locate by System ID
+                </div>
+                <div className="text-xs text-slate-600">
+                  Find any learner across your assigned classes and jump straight to their score box.
+                </div>
+              </div>
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={lookupQuery}
+                  onFocus={() => setLookupOpen(true)}
+                  onChange={(e) => {
+                    setLookupQuery(e.target.value);
+                    setLookupOpen(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (lookupResults.length > 0) {
+                        handleSelectLookupResult(lookupResults[0]);
+                      } else if (lookupQuery.trim()) {
+                        setLookupOpen(true);
+                        runSystemIdLookup(lookupQuery);
+                      }
+                    }
+                  }}
+                  placeholder="Enter System ID (e.g. 2650093) or learner name..."
+                  aria-label="Quick locate learner by System ID across assigned classes"
+                  className="w-full min-h-[42px] pl-10 pr-10 py-2 bg-slate-50 focus:bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25 focus:border-[#1e3a8a]"
+                />
+                {lookupLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#1e3a8a] absolute right-3 top-1/2 -translate-y-1/2" />
+                ) : lookupQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLookupQuery('');
+                      setLookupResults([]);
+                      setLookupOpen(false);
+                    }}
+                    aria-label="Clear quick locate"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-500 hover:bg-slate-200 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                ) : null}
+
+                {lookupOpen && lookupQuery.trim().length >= 2 && (
+                  <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-300 rounded-xl shadow-xl z-30 max-h-72 overflow-y-auto divide-y divide-slate-100">
+                    {lookupLoading && lookupResults.length === 0 ? (
+                      <div className="px-4 py-3 text-xs text-slate-600">
+                        Searching your assigned classes...
+                      </div>
+                    ) : lookupResults.length === 0 ? (
+                      <div className="px-4 py-3 text-xs text-slate-600">
+                        No assigned {nounSingular} matched &ldquo;{lookupQuery.trim()}&rdquo;.
+                      </div>
+                    ) : (
+                      lookupResults.map((item) => {
+                        const isHere =
+                          item.academicYear === year &&
+                          item.gradeLevel.toLowerCase() === grade.toLowerCase() &&
+                          item.className.toLowerCase() === className.toLowerCase() &&
+                          item.subjectId === subjectId;
+                        return (
+                          <button
+                            key={`${item.enrollmentId}-${item.subjectId}`}
+                            type="button"
+                            onClick={() => handleSelectLookupResult(item)}
+                            className="w-full px-4 py-2.5 text-left hover:bg-blue-50/70 flex flex-wrap items-center justify-between gap-2 cursor-pointer transition"
+                          >
+                            <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                              <span className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 font-mono font-bold text-xs text-[#1e3a8a] tabular-nums">
+                                {item.studentIdNumber}
+                              </span>
+                              <span className="font-bold text-sm text-slate-900 truncate uppercase">
+                                {item.fullName}
+                              </span>
+                              <span className="text-xs text-slate-600">
+                                {item.gradeLevel} {item.className} · {item.subjectName} ({item.academicYear})
+                              </span>
+                            </div>
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-[#1e3a8a] whitespace-nowrap shrink-0">
+                              <span>{isHere ? 'Focus Row' : 'Open Sheet'}</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {ready && (
+            <>
           <MarkEntryWorkflowBar
             sticky={!isPrimary}
             viewFilter={viewFilter}
+            sortBy={sortBy}
             totalCount={rows.length}
             pendingCount={pendingRows.length}
             savedCount={savedRows.length}
             dirtyCount={dirtyRows.length}
             searchQuery={searchQuery}
             saving={saving}
+            batchProgress={batchProgress}
             nounPlural={nounPlural}
             onSetViewFilter={(view) => {
               setViewFilter(view);
+              setPage(1);
+            }}
+            onSortChange={(nextSort) => {
+              setSortBy(nextSort);
               setPage(1);
             }}
             onSearchChange={(q) => {
               setSearchQuery(q);
               setPage(1);
             }}
+            onSearchSubmit={handleSearchSubmit}
             onJumpNextPending={jumpToNextPending}
             onSaveAll={() => persistEntries(dirtyRows)}
             onDiscardChanges={handleDiscardChanges}
@@ -907,7 +1246,7 @@ export function MarksEntryWorkspace({
                   <table className="w-full text-left border-collapse min-w-[760px]">
                     <thead>
                       <tr className="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider font-bold border-b border-slate-200">
-                        <th className="px-4 py-3.5 w-32">ID Number</th>
+                        <th className="px-4 py-3.5 w-36">System ID</th>
                         <th className="px-4 py-3.5">
                           {isPrimary ? "Pupil's Full Name" : 'Student Name'}
                         </th>
@@ -979,6 +1318,9 @@ export function MarksEntryWorkspace({
                           return (
                             <tr
                               key={s.enrollmentId}
+                              ref={(el) => {
+                                rowRefs.current[s.enrollmentId] = el;
+                              }}
                               className={`transition ${
                                 isHighlighted
                                   ? 'blink-highlight'
@@ -989,12 +1331,14 @@ export function MarksEntryWorkspace({
                                       : 'hover:bg-slate-50'
                               }`}
                             >
-                              <td className="px-4 py-3 text-slate-600 font-semibold text-xs tabular-nums">
-                                {s.studentIdNumber}
+                              <td className="px-4 py-3 text-xs tabular-nums">
+                                <span className="inline-block px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 font-mono font-bold text-[#1e3a8a]">
+                                  {s.studentIdNumber}
+                                </span>
                               </td>
                               <td className="px-4 py-3 font-bold text-slate-900">
                                 <div className="flex items-center gap-2">
-                                  <span>{s.fullName}</span>
+                                  <span className="uppercase">{s.fullName}</span>
                                   {isLockedSaved && (
                                     <Lock
                                       className="w-3.5 h-3.5 text-emerald-700 shrink-0"
@@ -1193,14 +1537,20 @@ export function MarksEntryWorkspace({
                     <Save className="w-4 h-4 shrink-0" />
                   )}
                   <span>
-                    {saving ? 'Saving...' : `Save All Marks (${dirtyRows.length})`}
+                    {saving
+                      ? batchProgress && batchProgress.totalBatches > 1
+                        ? `Saving Batch ${batchProgress.currentBatch}/${batchProgress.totalBatches} (${batchProgress.savedSoFar}/${batchProgress.totalToSave})...`
+                        : 'Saving...'
+                      : `Save All Marks (${dirtyRows.length})`}
                   </span>
                 </button>
               </div>
             </div>
           )}
+            </>
+          )}
         </>
-      ) : null}
+      )}
 
       {importModalOpen && (
         <MarkExcelImportModal

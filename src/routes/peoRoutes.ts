@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { Router } from 'express';
+import { insertReturning, updateReturning } from '../db/compat.ts';
 import { db } from '../db/index.ts';
 import {
   debsFollowups,
@@ -11,7 +12,11 @@ import {
   studentEnrollments,
 } from '../db/schema.ts';
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
-import { ASSESSMENT_TYPES, isCombinedSchoolLevel } from '../lib/grading.ts';
+import {
+  ASSESSMENT_TYPES,
+  compareZambianGrades,
+  isCombinedSchoolLevel,
+} from '../lib/grading.ts';
 import {
   buildResultComparisonAnalysis,
   computeSchoolPeriodMetrics,
@@ -21,7 +26,7 @@ import type {
   DebsGenderDisparityBreakdown,
   PeoDistrictComparisonItem,
 } from '../types/edulincore.ts';
-import { parsePositiveInt, requireRole, roundToOneDecimal, sendServerError } from './helpers.ts';
+import { parsePositiveInt, requireRole, roundToOneDecimal, sendServerError, toUpperName } from './helpers.ts';
 
 export const peoRouter = Router();
 
@@ -122,7 +127,9 @@ async function getProvinceFilterOptions(scopedSchools: Array<typeof schools.$inf
     new Set([...scopedEnr.map((e) => e.academicYear), ...scopedMarks.map((m) => m.academicYear)])
   ).sort((a, b) => b.localeCompare(a));
 
-  const grades = Array.from(new Set(scopedEnr.map((e) => e.gradeLevel))).sort();
+  const grades = Array.from(new Set(scopedEnr.map((e) => e.gradeLevel))).sort(
+    compareZambianGrades
+  );
   const periodKeys = Array.from(
     new Set(scopedMarks.map((m) => `${m.academicYear}|${m.term}`))
   ).sort();
@@ -401,7 +408,7 @@ peoRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
     res.json({
       officer: {
         id: scope.officer.id,
-        fullName: scope.officer.fullName,
+        fullName: toUpperName(scope.officer.fullName),
         email: scope.officer.email,
         province: scope.effectiveProvince,
         officeTitle: scope.officer.officeTitle,
@@ -530,7 +537,7 @@ peoRouter.get('/districts', requireAuth, async (req: AuthRequest, res) => {
       return {
         district: dist,
         debsOfficer: debs
-          ? { fullName: debs.fullName, email: debs.email, phoneNumber: debs.phoneNumber }
+          ? { fullName: toUpperName(debs.fullName), email: debs.email, phoneNumber: debs.phoneNumber }
           : null,
         league: districtLeague.find((l) => l.district === dist) ?? null,
         schools: distSchools.map((m) => ({
@@ -928,23 +935,20 @@ peoRouter.post('/directives', requireAuth, async (req: AuthRequest, res) => {
       return res.status(400).json({ error: 'Directive title and policy instructions are required.' });
     }
 
-    const [created] = await db
-      .insert(peoDirectives)
-      .values({
-        peoOfficerId: scope.officer.id,
-        province: scope.effectiveProvince,
-        targetDistrict: targetSchool?.district || targetDistrict,
-        targetSchoolId: targetSchool?.id ?? null,
-        academicYear,
-        term,
-        category,
-        title,
-        priority,
-        status: 'issued',
-        directiveText,
-        dueDate,
-      })
-      .returning();
+    const [created] = await insertReturning(db, peoDirectives, {
+      peoOfficerId: scope.officer.id,
+      province: scope.effectiveProvince,
+      targetDistrict: targetSchool?.district || targetDistrict,
+      targetSchoolId: targetSchool?.id ?? null,
+      academicYear,
+      term,
+      category,
+      title,
+      priority,
+      status: 'issued',
+      directiveText,
+      dueDate,
+    });
 
     res.status(201).json({ directive: created });
   } catch (err) {
@@ -978,15 +982,16 @@ peoRouter.patch('/directives/:id', requireAuth, async (req: AuthRequest, res) =>
       return res.status(404).json({ error: 'Policy directive not found in your province.' });
     }
 
-    const [updated] = await db
-      .update(peoDirectives)
-      .set({
+    const [updated] = await updateReturning(
+      db,
+      peoDirectives,
+      {
         status,
         ...(responseText !== undefined ? { responseText } : {}),
         resolvedAt: status === 'resolved' ? new Date() : null,
-      })
-      .where(eq(peoDirectives.id, id))
-      .returning();
+      },
+      eq(peoDirectives.id, id)
+    );
 
     res.json({ directive: updated });
   } catch (err) {

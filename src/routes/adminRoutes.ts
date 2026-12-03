@@ -1,6 +1,14 @@
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { and, asc, count, desc, eq, ilike, inArray, ne, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { Router } from 'express';
+import {
+  ciLike,
+  deleteReturning,
+  insertIgnore,
+  insertReturning,
+  updateReturning,
+} from '../db/compat.ts';
 import { db } from '../db/index.ts';
 import {
   adminAuditLogs,
@@ -20,11 +28,155 @@ import {
   students,
   subjects,
   teachers,
+  trustedDevices,
   users,
+  zambiaDistricts,
 } from '../db/schema.ts';
+import { signPortalToken } from '../lib/portalToken.ts';
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
 import { buildResultComparisonAnalysis } from '../services/analyticsService.ts';
-import { parsePositiveInt, requireRole, sendServerError } from './helpers.ts';
+import { parsePositiveInt, requireRole, sendServerError, toUpperName } from './helpers.ts';
+
+const WEAK_SECRET_CODES = new Set([
+  '0000',
+  '1111',
+  '2222',
+  '3333',
+  '4444',
+  '5555',
+  '6666',
+  '7777',
+  '8888',
+  '9999',
+  '1234',
+  '4321',
+  '2345',
+  '3456',
+  '4567',
+  '5678',
+  '6789',
+  '9876',
+  '0123',
+]);
+
+function generateMemorableSecretCode(): string {
+  for (let i = 0; i < 30; i++) {
+    const pattern = crypto.randomInt(0, 4);
+    const a = crypto.randomInt(1, 10);
+    let b = crypto.randomInt(0, 10);
+    if (b === a) b = (a + 3) % 10;
+    let code = '';
+    if (pattern === 0) {
+      // ABAB e.g. 2424, 5858
+      code = `${a}${b}${a}${b}`;
+    } else if (pattern === 1) {
+      // AABB e.g. 3377, 4499
+      code = `${a}${a}${b}${b}`;
+    } else if (pattern === 2) {
+      // ABBA e.g. 2772, 6336
+      code = `${a}${b}${b}${a}`;
+    } else {
+      // A0B0 e.g. 4080, 7020
+      const c = b === 0 ? (a + 4) % 9 + 1 : b;
+      code = `${a}0${c}0`;
+    }
+    if (!WEAK_SECRET_CODES.has(code) && /^\d{4}$/.test(code)) {
+      return code;
+    }
+  }
+  return `${crypto.randomInt(2, 9)}${crypto.randomInt(1, 9)}`.repeat(2);
+}
+
+async function verifyAdminSecretWithLockout(
+  adminRow: typeof admins.$inferSelect,
+  providedCode: string
+): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  if (adminRow.secretLockedUntil && adminRow.secretLockedUntil > new Date()) {
+    const minsLeft = Math.max(
+      1,
+      Math.ceil((adminRow.secretLockedUntil.getTime() - Date.now()) / 60000)
+    );
+    return {
+      ok: false,
+      status: 429,
+      error: `Too many incorrect secret code attempts. Try again in ${minsLeft} minute(s).`,
+    };
+  }
+  if (!adminRow.secretCodeHash) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'No secret proof code is configured yet. Complete setup first.',
+    };
+  }
+  const matches = await bcrypt.compare(providedCode, adminRow.secretCodeHash);
+  if (!matches) {
+    const nextAttempts = (adminRow.secretVerifyAttempts ?? 0) + 1;
+    if (nextAttempts >= 5) {
+      await db
+        .update(admins)
+        .set({
+          secretVerifyAttempts: 0,
+          secretLockedUntil: new Date(Date.now() + 15 * 60 * 1000),
+        })
+        .where(eq(admins.id, adminRow.id));
+      return {
+        ok: false,
+        status: 429,
+        error: 'Too many failed secret code attempts. Verification locked for 15 minutes.',
+      };
+    }
+    await db
+      .update(admins)
+      .set({ secretVerifyAttempts: nextAttempts })
+      .where(eq(admins.id, adminRow.id));
+    return {
+      ok: false,
+      status: 401,
+      error: `Incorrect secret proof code. ${5 - nextAttempts} attempt(s) left before lockout.`,
+    };
+  }
+  await db
+    .update(admins)
+    .set({ secretVerifyAttempts: 0, secretLockedUntil: null })
+    .where(eq(admins.id, adminRow.id));
+  return { ok: true };
+}
+
+async function wipeDemoPlatformDefaults(): Promise<{
+  demoSchoolsRemoved: number;
+  demoDebsRemoved: number;
+  demoPeoRemoved: number;
+  demoDistrictAdminsRemoved: number;
+  demoRequestsRemoved: number;
+}> {
+  const demoSchoolsList = await db
+    .select({ id: schools.id })
+    .from(schools)
+    .where(eq(schools.isDemo, 1));
+  const demoSchoolIds = demoSchoolsList.map((s) => s.id);
+  if (demoSchoolIds.length > 0) {
+    await db.delete(trustedDevices).where(inArray(trustedDevices.schoolId, demoSchoolIds));
+    await db
+      .update(users)
+      .set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null })
+      .where(inArray(users.linkedSchoolId, demoSchoolIds));
+  }
+
+  const deletedSchools = await deleteReturning(db, schools, eq(schools.isDemo, 1));
+  const deletedDebs = await deleteReturning(db, debsOfficers, eq(debsOfficers.isDemo, 1));
+  const deletedPeo = await deleteReturning(db, peoOfficers, eq(peoOfficers.isDemo, 1));
+  const deletedDistrictAdmins = await deleteReturning(db, districtAdmins, eq(districtAdmins.isDemo, 1));
+  const deletedRequests = await deleteReturning(db, demoVersionRequests, undefined);
+
+  return {
+    demoSchoolsRemoved: deletedSchools.length,
+    demoDebsRemoved: deletedDebs.length,
+    demoPeoRemoved: deletedPeo.length,
+    demoDistrictAdminsRemoved: deletedDistrictAdmins.length,
+    demoRequestsRemoved: deletedRequests.length,
+  };
+}
 
 export const adminRouter = Router();
 
@@ -36,9 +188,9 @@ async function getAdminActorName(req: AuthRequest): Promise<{ id: number | null;
       .from(admins)
       .where(eq(admins.id, entityId))
       .limit(1);
-    if (row) return { id: row.id, name: row.fullName };
+    if (row) return { id: row.id, name: toUpperName(row.fullName) };
   }
-  return { id: entityId, name: req.dbUser?.displayName || req.dbUser?.email || 'Super Admin' };
+  return { id: entityId, name: toUpperName(req.dbUser?.displayName || req.dbUser?.email || 'Super Admin') };
 }
 
 async function logAdminAction(
@@ -427,36 +579,50 @@ adminRouter.post('/schools', requireAuth, async (req: AuthRequest, res) => {
   if (!requireRole(req, res, 'admin')) return;
   try {
     const schoolName = String(req.body?.schoolName ?? '').trim();
-    const schoolCode = String(req.body?.schoolCode ?? '').trim() || null;
+    const schoolCode = String(req.body?.schoolCode ?? '').trim().toUpperCase();
     const schoolLevel = String(req.body?.schoolLevel ?? 'secondary').trim();
     const pricingPlanId = Number(req.body?.pricingPlanId || 0);
-    const district = String(req.body?.district ?? '').trim() || null;
-    const province = String(req.body?.province ?? '').trim() || null;
+    const district = String(req.body?.district ?? '').trim();
+    const province = String(req.body?.province ?? '').trim();
     const complianceStatus = String(req.body?.complianceStatus ?? 'compliant').trim();
     const complianceNotes = String(req.body?.complianceNotes ?? '').trim() || null;
 
-    if (!schoolName || !pricingPlanId) {
-      return res.status(400).json({ error: 'School name and pricing plan are required.' });
+    if (!schoolName || !schoolCode || !province || !district || !pricingPlanId) {
+      return res.status(400).json({
+        error:
+          'Province, district, school name, school center code, and pricing plan are all required.',
+      });
     }
     if (!['primary', 'secondary', 'both', 'combined'].includes(schoolLevel)) {
       return res.status(400).json({ error: 'Invalid school level.' });
     }
 
-    const [created] = await db
-      .insert(schools)
-      .values({
-        schoolName,
-        schoolCode,
-        schoolLevel,
-        pricingPlanId,
-        district,
-        province,
-        complianceStatus: ['compliant', 'warning', 'non_compliant'].includes(complianceStatus)
-          ? complianceStatus
-          : 'compliant',
-        complianceNotes,
-      })
-      .returning();
+    const [dupCode] = await db
+      .select({ id: schools.id, schoolName: schools.schoolName, district: schools.district })
+      .from(schools)
+      .where(and(eq(schools.isDeleted, 0), sql`LOWER(${schools.schoolCode}) = LOWER(${schoolCode})`))
+      .limit(1);
+    if (dupCode) {
+      return res.status(409).json({
+        error: `School Center Code "${schoolCode}" is already registered to ${dupCode.schoolName} (${dupCode.district || 'Unknown District'}).`,
+      });
+    }
+
+    // Persist district under province if not yet present
+    await insertIgnore(db, zambiaDistricts, { province, districtName: district, isCustom: 1 });
+
+    const [created] = await insertReturning(db, schools, {
+      schoolName,
+      schoolCode,
+      schoolLevel,
+      pricingPlanId,
+      district,
+      province,
+      complianceStatus: ['compliant', 'warning', 'non_compliant'].includes(complianceStatus)
+        ? complianceStatus
+        : 'compliant',
+      complianceNotes,
+    });
 
     await logAdminAction(
       req,
@@ -464,7 +630,7 @@ adminRouter.post('/schools', requireAuth, async (req: AuthRequest, res) => {
       'school',
       created.id,
       created.schoolName,
-      `Level: ${schoolLevel}, District: ${district || 'N/A'}`
+      `Code: ${schoolCode}, Level: ${schoolLevel}, Province: ${province}, District: ${district}`
     );
 
     res.status(201).json({ school: created });
@@ -479,16 +645,18 @@ adminRouter.put('/schools/:id', requireAuth, async (req: AuthRequest, res) => {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid school ID.' });
     const schoolName = String(req.body?.schoolName ?? '').trim();
-    const schoolCode = String(req.body?.schoolCode ?? '').trim() || null;
+    const schoolCode = String(req.body?.schoolCode ?? '').trim().toUpperCase();
     const schoolLevel = String(req.body?.schoolLevel ?? 'secondary').trim();
     const pricingPlanId = Number(req.body?.pricingPlanId || 0);
-    const district = String(req.body?.district ?? '').trim() || null;
-    const province = String(req.body?.province ?? '').trim() || null;
+    const district = String(req.body?.district ?? '').trim();
+    const province = String(req.body?.province ?? '').trim();
     const complianceStatus = String(req.body?.complianceStatus ?? '').trim();
     const complianceNotes = String(req.body?.complianceNotes ?? '').trim() || null;
 
-    if (!schoolName) {
-      return res.status(400).json({ error: 'School name is required.' });
+    if (!schoolName || !schoolCode || !province || !district) {
+      return res.status(400).json({
+        error: 'Province, district, school name, and school center code are required.',
+      });
     }
 
     const [existing] = await db
@@ -500,9 +668,29 @@ adminRouter.put('/schools/:id', requireAuth, async (req: AuthRequest, res) => {
       return res.status(404).json({ error: 'School not found.' });
     }
 
-    const [updated] = await db
-      .update(schools)
-      .set({
+    const [dupCode] = await db
+      .select({ id: schools.id, schoolName: schools.schoolName, district: schools.district })
+      .from(schools)
+      .where(
+        and(
+          eq(schools.isDeleted, 0),
+          ne(schools.id, id),
+          sql`LOWER(${schools.schoolCode}) = LOWER(${schoolCode})`
+        )
+      )
+      .limit(1);
+    if (dupCode) {
+      return res.status(409).json({
+        error: `School Center Code "${schoolCode}" is already assigned to ${dupCode.schoolName} (${dupCode.district || 'Unknown District'}).`,
+      });
+    }
+
+    await insertIgnore(db, zambiaDistricts, { province, districtName: district, isCustom: 1 });
+
+    const [updated] = await updateReturning(
+      db,
+      schools,
+      {
         schoolName,
         schoolCode,
         schoolLevel,
@@ -513,9 +701,9 @@ adminRouter.put('/schools/:id', requireAuth, async (req: AuthRequest, res) => {
           ? complianceStatus
           : existing.complianceStatus,
         complianceNotes,
-      })
-      .where(eq(schools.id, id))
-      .returning();
+      },
+      eq(schools.id, id)
+    );
 
     await logAdminAction(
       req,
@@ -523,7 +711,7 @@ adminRouter.put('/schools/:id', requireAuth, async (req: AuthRequest, res) => {
       'school',
       updated.id,
       updated.schoolName,
-      `Updated details (Level: ${updated.schoolLevel}, Compliance: ${updated.complianceStatus})`
+      `Code: ${schoolCode}, Level: ${updated.schoolLevel}, Location: ${district}, ${province}`
     );
 
     res.json({ school: updated });
@@ -539,17 +727,18 @@ adminRouter.post('/schools/:id/suspend', requireAuth, async (req: AuthRequest, r
     if (!id) return res.status(400).json({ error: 'Invalid school ID.' });
     const reason =
       String(req.body?.reason ?? '').trim() || 'Non-compliance / Administrative suspension';
-    const [updated] = await db
-      .update(schools)
-      .set({
+    const [updated] = await updateReturning(
+      db,
+      schools,
+      {
         isSuspended: 1,
         suspensionReason: reason,
         suspendedAt: new Date(),
         complianceStatus: 'non_compliant',
         complianceNotes: reason,
-      })
-      .where(eq(schools.id, id))
-      .returning();
+      },
+      eq(schools.id, id)
+    );
     if (!updated) return res.status(404).json({ error: 'School not found.' });
 
     await revokeSchoolSessions(id);
@@ -566,17 +755,18 @@ adminRouter.post('/schools/:id/activate', requireAuth, async (req: AuthRequest, 
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid school ID.' });
-    const [updated] = await db
-      .update(schools)
-      .set({
+    const [updated] = await updateReturning(
+      db,
+      schools,
+      {
         isSuspended: 0,
         suspensionReason: null,
         suspendedAt: null,
         complianceStatus: 'compliant',
         complianceNotes: 'Cleared by Super Admin',
-      })
-      .where(eq(schools.id, id))
-      .returning();
+      },
+      eq(schools.id, id)
+    );
     if (!updated) return res.status(404).json({ error: 'School not found.' });
 
     await logAdminAction(
@@ -599,16 +789,17 @@ adminRouter.post('/schools/:id/restore', requireAuth, async (req: AuthRequest, r
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid school ID.' });
-    const [updated] = await db
-      .update(schools)
-      .set({
+    const [updated] = await updateReturning(
+      db,
+      schools,
+      {
         isDeleted: 0,
         isSuspended: 0,
         suspensionReason: null,
         suspendedAt: null,
-      })
-      .where(eq(schools.id, id))
-      .returning();
+      },
+      eq(schools.id, id)
+    );
     if (!updated) return res.status(404).json({ error: 'School not found.' });
 
     await logAdminAction(
@@ -833,10 +1024,13 @@ adminRouter.post('/pricing-plans', requireAuth, async (req: AuthRequest, res) =>
     if (!planName || !planCode || !Number.isFinite(price) || price < 0) {
       return res.status(400).json({ error: 'Plan name, code, and valid price are required.' });
     }
-    const [created] = await db
-      .insert(pricingPlans)
-      .values({ planName, planCode, price, billingPeriod, description })
-      .returning();
+    const [created] = await insertReturning(db, pricingPlans, {
+      planName,
+      planCode,
+      price,
+      billingPeriod,
+      description,
+    });
     await logAdminAction(req, 'Create Pricing Plan', 'plan', created.id, created.planName, `ZMW ${price}`);
     res.status(201).json({ plan: created });
   } catch (err) {
@@ -860,11 +1054,12 @@ adminRouter.put('/pricing-plans/:id', requireAuth, async (req: AuthRequest, res)
       return res.status(400).json({ error: 'Plan name, code, and valid price are required.' });
     }
 
-    const [updated] = await db
-      .update(pricingPlans)
-      .set({ planName, planCode, price, billingPeriod, description, isActive })
-      .where(eq(pricingPlans.id, id))
-      .returning();
+    const [updated] = await updateReturning(
+      db,
+      pricingPlans,
+      { planName, planCode, price, billingPeriod, description, isActive },
+      eq(pricingPlans.id, id)
+    );
     if (!updated) return res.status(404).json({ error: 'Pricing plan not found.' });
 
     await logAdminAction(
@@ -896,7 +1091,7 @@ adminRouter.delete('/pricing-plans/:id', requireAuth, async (req: AuthRequest, r
         .status(400)
         .json({ error: 'Cannot delete plan assigned to existing schools. Deactivate it instead.' });
     }
-    const [deleted] = await db.delete(pricingPlans).where(eq(pricingPlans.id, id)).returning();
+    const [deleted] = await deleteReturning(db, pricingPlans, eq(pricingPlans.id, id));
     if (!deleted) return res.status(404).json({ error: 'Pricing plan not found.' });
     await logAdminAction(req, 'Delete Pricing Plan', 'plan', id, deleted.planName, null);
     res.json({ success: true });
@@ -960,22 +1155,19 @@ adminRouter.post('/payments', requireAuth, async (req: AuthRequest, res) => {
       return res.status(404).json({ error: 'Selected school was not found.' });
     }
 
-    const [created] = await db
-      .insert(schoolPayments)
-      .values({
-        schoolId,
-        billingPeriod,
-        academicYear,
-        termName,
-        amountDue,
-        amountPaid,
-        paymentStatus,
-        paymentDate,
-        paymentMethod,
-        paymentReference,
-        notes,
-      })
-      .returning();
+    const [created] = await insertReturning(db, schoolPayments, {
+      schoolId,
+      billingPeriod,
+      academicYear,
+      termName,
+      amountDue,
+      amountPaid,
+      paymentStatus,
+      paymentDate,
+      paymentMethod,
+      paymentReference,
+      notes,
+    });
 
     await logAdminAction(
       req,
@@ -1005,9 +1197,10 @@ adminRouter.put('/payments/:id', requireAuth, async (req: AuthRequest, res) => {
     const paymentDate = String(req.body?.paymentDate ?? '').trim() || null;
     const notes = String(req.body?.notes ?? '').trim() || null;
 
-    const [updated] = await db
-      .update(schoolPayments)
-      .set({
+    const [updated] = await updateReturning(
+      db,
+      schoolPayments,
+      {
         amountDue,
         amountPaid,
         paymentStatus,
@@ -1016,9 +1209,9 @@ adminRouter.put('/payments/:id', requireAuth, async (req: AuthRequest, res) => {
         paymentDate,
         notes,
         updatedAt: new Date(),
-      })
-      .where(eq(schoolPayments.id, id))
-      .returning();
+      },
+      eq(schoolPayments.id, id)
+    );
     if (!updated) return res.status(404).json({ error: 'Invoice record not found.' });
 
     await logAdminAction(
@@ -1040,10 +1233,7 @@ adminRouter.delete('/payments/:id', requireAuth, async (req: AuthRequest, res) =
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid invoice ID.' });
-    const [deleted] = await db
-      .delete(schoolPayments)
-      .where(eq(schoolPayments.id, id))
-      .returning();
+    const [deleted] = await deleteReturning(db, schoolPayments, eq(schoolPayments.id, id));
     if (!deleted) return res.status(404).json({ error: 'Invoice record not found.' });
     await logAdminAction(
       req,
@@ -1143,7 +1333,7 @@ adminRouter.get('/headteachers', requireAuth, async (req: AuthRequest, res) => {
         id: h.id,
         schoolId: h.schoolId,
         schoolName: schoolMap.get(h.schoolId) ?? 'Unknown',
-        fullName: h.fullName,
+        fullName: toUpperName(h.fullName),
         email: h.email,
         phoneNumber: h.phoneNumber,
         gender: h.gender,
@@ -1162,7 +1352,7 @@ adminRouter.post('/headteachers', requireAuth, async (req: AuthRequest, res) => 
   if (!requireRole(req, res, 'admin')) return;
   try {
     const schoolId = Number(req.body?.schoolId);
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim();
@@ -1189,7 +1379,7 @@ adminRouter.post('/headteachers', requireAuth, async (req: AuthRequest, res) => 
         and(
           eq(headteachers.schoolId, schoolId),
           email
-            ? or(eq(headteachers.phoneNumber, phoneNumber), ilike(headteachers.email, email))
+            ? or(eq(headteachers.phoneNumber, phoneNumber), ciLike(headteachers.email, email))
             : eq(headteachers.phoneNumber, phoneNumber)
         )
       )
@@ -1201,19 +1391,16 @@ adminRouter.post('/headteachers', requireAuth, async (req: AuthRequest, res) => 
     }
 
     const hash = await bcrypt.hash(password, 10);
-    const [created] = await db
-      .insert(headteachers)
-      .values({
-        schoolId,
-        fullName,
-        email,
-        phoneNumber,
-        gender,
-        passwordHash: hash,
-        requiresReset,
-        mustChangePassword: requiresReset,
-      })
-      .returning();
+    const [created] = await insertReturning(db, headteachers, {
+      schoolId,
+      fullName,
+      email,
+      phoneNumber,
+      gender,
+      passwordHash: hash,
+      requiresReset,
+      mustChangePassword: requiresReset,
+    });
 
     await logAdminAction(
       req,
@@ -1236,7 +1423,7 @@ adminRouter.put('/headteachers/:id', requireAuth, async (req: AuthRequest, res) 
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid headteacher ID.' });
     const schoolId = Number(req.body?.schoolId);
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim();
@@ -1272,7 +1459,7 @@ adminRouter.put('/headteachers/:id', requireAuth, async (req: AuthRequest, res) 
           eq(headteachers.schoolId, schoolId),
           ne(headteachers.id, id),
           email
-            ? or(eq(headteachers.phoneNumber, phoneNumber), ilike(headteachers.email, email))
+            ? or(eq(headteachers.phoneNumber, phoneNumber), ciLike(headteachers.email, email))
             : eq(headteachers.phoneNumber, phoneNumber)
         )
       )
@@ -1298,11 +1485,7 @@ adminRouter.put('/headteachers/:id', requireAuth, async (req: AuthRequest, res) 
       updateSet.mustChangePassword = requiresReset;
     }
 
-    const [updated] = await db
-      .update(headteachers)
-      .set(updateSet)
-      .where(eq(headteachers.id, id))
-      .returning();
+    const [updated] = await updateReturning(db, headteachers, updateSet, eq(headteachers.id, id));
 
     if (existing.schoolId !== schoolId) {
       await revokeEntitySessions('headteacher', id);
@@ -1329,11 +1512,12 @@ adminRouter.post('/headteachers/:id/reset-password', requireAuth, async (req: Au
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid headteacher ID.' });
     const hash = await bcrypt.hash('123456', 10);
-    const [updated] = await db
-      .update(headteachers)
-      .set({ passwordHash: hash, requiresReset: 1, mustChangePassword: 1 })
-      .where(eq(headteachers.id, id))
-      .returning();
+    const [updated] = await updateReturning(
+      db,
+      headteachers,
+      { passwordHash: hash, requiresReset: 1, mustChangePassword: 1 },
+      eq(headteachers.id, id)
+    );
     if (!updated) return res.status(404).json({ error: 'Headteacher not found.' });
     await logAdminAction(req, 'Reset Headteacher Password', 'headteacher', id, updated.fullName, null);
     res.json({ success: true, message: 'Password reset to temporary code 123456.' });
@@ -1348,10 +1532,7 @@ adminRouter.delete('/headteachers/:id', requireAuth, async (req: AuthRequest, re
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid headteacher ID.' });
     await revokeEntitySessions('headteacher', id);
-    const [deleted] = await db
-      .delete(headteachers)
-      .where(eq(headteachers.id, id))
-      .returning();
+    const [deleted] = await deleteReturning(db, headteachers, eq(headteachers.id, id));
     if (!deleted) return res.status(404).json({ error: 'Headteacher not found.' });
     await logAdminAction(req, 'Delete Headteacher', 'headteacher', id, deleted.fullName, null);
     res.json({ success: true });
@@ -1383,7 +1564,7 @@ adminRouter.get('/school-it', requireAuth, async (req: AuthRequest, res) => {
         id: o.id,
         schoolId: o.schoolId,
         schoolName: schoolMap.get(o.schoolId) ?? 'Unknown',
-        fullName: o.fullName,
+        fullName: toUpperName(o.fullName),
         email: o.email,
         phoneNumber: o.phoneNumber,
         gender: o.gender,
@@ -1404,7 +1585,7 @@ adminRouter.post('/school-it', requireAuth, async (req: AuthRequest, res) => {
   if (!requireRole(req, res, 'admin')) return;
   try {
     const schoolId = Number(req.body?.schoolId);
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim();
@@ -1431,7 +1612,7 @@ adminRouter.post('/school-it', requireAuth, async (req: AuthRequest, res) => {
         and(
           eq(schoolIt.schoolId, schoolId),
           email
-            ? or(eq(schoolIt.phoneNumber, phoneNumber), ilike(schoolIt.email, email))
+            ? or(eq(schoolIt.phoneNumber, phoneNumber), ciLike(schoolIt.email, email))
             : eq(schoolIt.phoneNumber, phoneNumber)
         )
       )
@@ -1443,20 +1624,17 @@ adminRouter.post('/school-it', requireAuth, async (req: AuthRequest, res) => {
     }
 
     const hash = await bcrypt.hash(password, 10);
-    const [created] = await db
-      .insert(schoolIt)
-      .values({
-        schoolId,
-        fullName,
-        email,
-        phoneNumber,
-        gender,
-        roleType,
-        passwordHash: hash,
-        forcePasswordChange,
-        requiresReset: forcePasswordChange,
-      })
-      .returning();
+    const [created] = await insertReturning(db, schoolIt, {
+      schoolId,
+      fullName,
+      email,
+      phoneNumber,
+      gender,
+      roleType,
+      passwordHash: hash,
+      forcePasswordChange,
+      requiresReset: forcePasswordChange,
+    });
 
     await logAdminAction(
       req,
@@ -1479,7 +1657,7 @@ adminRouter.put('/school-it/:id', requireAuth, async (req: AuthRequest, res) => 
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid School IT Officer ID.' });
     const schoolId = Number(req.body?.schoolId);
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim();
@@ -1521,7 +1699,7 @@ adminRouter.put('/school-it/:id', requireAuth, async (req: AuthRequest, res) => 
           eq(schoolIt.schoolId, schoolId),
           ne(schoolIt.id, id),
           email
-            ? or(eq(schoolIt.phoneNumber, phoneNumber), ilike(schoolIt.email, email))
+            ? or(eq(schoolIt.phoneNumber, phoneNumber), ciLike(schoolIt.email, email))
             : eq(schoolIt.phoneNumber, phoneNumber)
         )
       )
@@ -1550,11 +1728,7 @@ adminRouter.put('/school-it/:id', requireAuth, async (req: AuthRequest, res) => 
       updateSet.requiresReset = forcePasswordChange;
     }
 
-    const [updated] = await db
-      .update(schoolIt)
-      .set(updateSet)
-      .where(eq(schoolIt.id, id))
-      .returning();
+    const [updated] = await updateReturning(db, schoolIt, updateSet, eq(schoolIt.id, id));
 
     if (existing.schoolId !== schoolId) {
       await revokeEntitySessions('school_it', id);
@@ -1581,11 +1755,12 @@ adminRouter.post('/school-it/:id/reset-password', requireAuth, async (req: AuthR
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid School IT Officer ID.' });
     const hash = await bcrypt.hash('123456', 10);
-    const [updated] = await db
-      .update(schoolIt)
-      .set({ passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 })
-      .where(eq(schoolIt.id, id))
-      .returning();
+    const [updated] = await updateReturning(
+      db,
+      schoolIt,
+      { passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 },
+      eq(schoolIt.id, id)
+    );
     if (!updated) return res.status(404).json({ error: 'School IT Officer not found.' });
     await logAdminAction(req, 'Reset School IT Password', 'school_it', id, updated.fullName, null);
     res.json({ success: true, message: 'Password reset to temporary code 123456.' });
@@ -1600,7 +1775,7 @@ adminRouter.delete('/school-it/:id', requireAuth, async (req: AuthRequest, res) 
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid School IT Officer ID.' });
     await revokeEntitySessions('school_it', id);
-    const [deleted] = await db.delete(schoolIt).where(eq(schoolIt.id, id)).returning();
+    const [deleted] = await deleteReturning(db, schoolIt, eq(schoolIt.id, id));
     if (!deleted) return res.status(404).json({ error: 'School IT Officer not found.' });
     await logAdminAction(req, 'Delete School IT Officer', 'school_it', id, deleted.fullName, null);
     res.json({ success: true });
@@ -1663,7 +1838,7 @@ adminRouter.get('/directory', requireAuth, async (req: AuthRequest, res) => {
         .map((h) => ({
           role: 'headteacher',
           id: h.id,
-          fullName: h.fullName,
+          fullName: toUpperName(h.fullName),
           identity: h.email || h.phoneNumber,
           schoolName: schoolMap.get(h.schoolId) ?? 'Unknown',
         })),
@@ -1672,7 +1847,7 @@ adminRouter.get('/directory', requireAuth, async (req: AuthRequest, res) => {
         .map((o) => ({
           role: 'school_it',
           id: o.id,
-          fullName: o.fullName,
+          fullName: toUpperName(o.fullName),
           identity: o.email || o.phoneNumber,
           schoolName: schoolMap.get(o.schoolId) ?? 'Unknown',
         })),
@@ -1681,7 +1856,7 @@ adminRouter.get('/directory', requireAuth, async (req: AuthRequest, res) => {
         .map((t) => ({
           role: 'teacher',
           id: t.id,
-          fullName: t.fullName,
+          fullName: toUpperName(t.fullName),
           identity: t.email || t.phoneNumber,
           schoolName: schoolMap.get(t.schoolId) ?? 'Unknown',
         })),
@@ -1700,7 +1875,7 @@ adminRouter.get('/directory', requireAuth, async (req: AuthRequest, res) => {
       teachers: allTeachers.map((t) => ({
         id: t.id,
         schoolId: t.schoolId,
-        fullName: t.fullName,
+        fullName: toUpperName(t.fullName),
         email: t.email,
         phoneNumber: t.phoneNumber,
         gender: t.gender,
@@ -1712,7 +1887,7 @@ adminRouter.get('/directory', requireAuth, async (req: AuthRequest, res) => {
         id: s.id,
         schoolId: s.schoolId,
         studentIdNumber: s.studentIdNumber,
-        fullName: s.fullName,
+        fullName: toUpperName(s.fullName),
         gender: s.gender,
         status: s.status,
         schoolName: schoolMap.get(s.schoolId) ?? 'Unknown',
@@ -1729,11 +1904,14 @@ adminRouter.get('/directory', requireAuth, async (req: AuthRequest, res) => {
       })),
       admins: allAdmins.map((a) => ({
         id: a.id,
-        fullName: a.fullName,
+        fullName: toUpperName(a.fullName),
         email: a.email,
         phoneNumber: a.phoneNumber,
         roleLabel: a.roleLabel,
         requiresReset: a.requiresReset,
+        setupCompleted: a.setupCompleted,
+        isDefaultSeeded: a.isDefaultSeeded,
+        hasSecretCode: Boolean(a.secretCodeHash),
         createdAt: a.createdAt,
       })),
       pendingResets,
@@ -1747,7 +1925,7 @@ adminRouter.get('/directory', requireAuth, async (req: AuthRequest, res) => {
 adminRouter.post('/administrators', requireAuth, async (req: AuthRequest, res) => {
   if (!requireRole(req, res, 'admin')) return;
   try {
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const roleLabel = String(req.body?.roleLabel ?? 'Super Admin').trim();
@@ -1760,16 +1938,19 @@ adminRouter.post('/administrators', requireAuth, async (req: AuthRequest, res) =
     const [existingAdmin] = await db
       .select({ id: admins.id })
       .from(admins)
-      .where(ilike(admins.email, email))
+      .where(ciLike(admins.email, email))
       .limit(1);
     if (existingAdmin) {
       return res.status(409).json({ error: 'A Super Admin with this email already exists.' });
     }
     const passwordHash = await bcrypt.hash(password, 10);
-    const [created] = await db
-      .insert(admins)
-      .values({ fullName, email, phoneNumber, roleLabel, passwordHash })
-      .returning();
+    const [created] = await insertReturning(db, admins, {
+      fullName,
+      email,
+      phoneNumber,
+      roleLabel,
+      passwordHash,
+    });
     await logAdminAction(req, 'Create Super Admin', 'admin', created.id, created.fullName, email);
     res.status(201).json({
       admin: {
@@ -1789,7 +1970,7 @@ adminRouter.put('/administrators/:id', requireAuth, async (req: AuthRequest, res
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid Super Admin ID.' });
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const roleLabel = String(req.body?.roleLabel ?? 'Super Admin').trim();
@@ -1805,7 +1986,7 @@ adminRouter.put('/administrators/:id', requireAuth, async (req: AuthRequest, res
     const [dupAdmin] = await db
       .select({ id: admins.id })
       .from(admins)
-      .where(and(ilike(admins.email, email), ne(admins.id, id)))
+      .where(and(ciLike(admins.email, email), ne(admins.id, id)))
       .limit(1);
     if (dupAdmin) {
       return res.status(409).json({ error: 'Another administrator with this email already exists.' });
@@ -1821,11 +2002,7 @@ adminRouter.put('/administrators/:id', requireAuth, async (req: AuthRequest, res
       updateSet.passwordHash = await bcrypt.hash(password, 10);
     }
 
-    const [updated] = await db
-      .update(admins)
-      .set(updateSet)
-      .where(eq(admins.id, id))
-      .returning();
+    const [updated] = await updateReturning(db, admins, updateSet, eq(admins.id, id));
     if (!updated) return res.status(404).json({ error: 'Administrator not found.' });
 
     await logAdminAction(req, 'Update Administrator', 'admin', id, updated.fullName, email);
@@ -1856,7 +2033,7 @@ adminRouter.delete('/administrators/:id', requireAuth, async (req: AuthRequest, 
       return res.status(400).json({ error: 'At least one system administrator must remain.' });
     }
     await revokeEntitySessions('admin', id);
-    const [deleted] = await db.delete(admins).where(eq(admins.id, id)).returning();
+    const [deleted] = await deleteReturning(db, admins, eq(admins.id, id));
     if (!deleted) return res.status(404).json({ error: 'Administrator not found.' });
     await logAdminAction(req, 'Delete Administrator', 'admin', id, deleted.fullName, null);
     res.json({ success: true });
@@ -1875,35 +2052,39 @@ adminRouter.post('/users/:role/:id/reset-password', requireAuth, async (req: Aut
     let targetName = `User #${id}`;
 
     if (role === 'headteacher') {
-      const [u] = await db
-        .update(headteachers)
-        .set({ passwordHash: hash, requiresReset: 1, mustChangePassword: 1 })
-        .where(eq(headteachers.id, id))
-        .returning();
+      const [u] = await updateReturning(
+        db,
+        headteachers,
+        { passwordHash: hash, requiresReset: 1, mustChangePassword: 1 },
+        eq(headteachers.id, id)
+      );
       if (!u) return res.status(404).json({ error: 'Headteacher not found.' });
       targetName = u.fullName;
     } else if (role === 'school_it') {
-      const [u] = await db
-        .update(schoolIt)
-        .set({ passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 })
-        .where(eq(schoolIt.id, id))
-        .returning();
+      const [u] = await updateReturning(
+        db,
+        schoolIt,
+        { passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 },
+        eq(schoolIt.id, id)
+      );
       if (!u) return res.status(404).json({ error: 'School IT Officer not found.' });
       targetName = u.fullName;
     } else if (role === 'teacher') {
-      const [u] = await db
-        .update(teachers)
-        .set({ passwordHash: hash, requiresReset: 1 })
-        .where(eq(teachers.id, id))
-        .returning();
+      const [u] = await updateReturning(
+        db,
+        teachers,
+        { passwordHash: hash, requiresReset: 1 },
+        eq(teachers.id, id)
+      );
       if (!u) return res.status(404).json({ error: 'Teacher not found.' });
       targetName = u.fullName;
     } else if (role === 'parent') {
-      const [u] = await db
-        .update(parents)
-        .set({ passwordHash: hash, requiresReset: 1 })
-        .where(eq(parents.id, id))
-        .returning();
+      const [u] = await updateReturning(
+        db,
+        parents,
+        { passwordHash: hash, requiresReset: 1 },
+        eq(parents.id, id)
+      );
       if (!u) return res.status(404).json({ error: 'Parent not found.' });
       targetName = u.fullName;
     } else {
@@ -1934,15 +2115,15 @@ adminRouter.delete('/users/:role/:id', requireAuth, async (req: AuthRequest, res
 
     await revokeEntitySessions(role, id);
     if (role === 'teacher') {
-      const [u] = await db.delete(teachers).where(eq(teachers.id, id)).returning();
+      const [u] = await deleteReturning(db, teachers, eq(teachers.id, id));
       if (!u) return res.status(404).json({ error: 'Teacher not found.' });
       targetName = u.fullName;
     } else if (role === 'parent') {
-      const [u] = await db.delete(parents).where(eq(parents.id, id)).returning();
+      const [u] = await deleteReturning(db, parents, eq(parents.id, id));
       if (!u) return res.status(404).json({ error: 'Parent not found.' });
       targetName = u.fullName;
     } else if (role === 'student') {
-      const [u] = await db.delete(students).where(eq(students.id, id)).returning();
+      const [u] = await deleteReturning(db, students, eq(students.id, id));
       if (!u) return res.status(404).json({ error: 'Student not found.' });
       targetName = u.fullName;
     } else {
@@ -1971,7 +2152,7 @@ adminRouter.get('/debs-officers', requireAuth, async (req: AuthRequest, res) => 
     res.json({
       officers: officers.map((o) => ({
         id: o.id,
-        fullName: o.fullName,
+        fullName: toUpperName(o.fullName),
         email: o.email,
         phoneNumber: o.phoneNumber,
         district: o.district,
@@ -1991,7 +2172,7 @@ adminRouter.get('/debs-officers', requireAuth, async (req: AuthRequest, res) => 
 adminRouter.post('/debs-officers', requireAuth, async (req: AuthRequest, res) => {
   if (!requireRole(req, res, 'admin')) return;
   try {
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const district = String(req.body?.district ?? '').trim();
@@ -2015,27 +2196,24 @@ adminRouter.post('/debs-officers', requireAuth, async (req: AuthRequest, res) =>
     const [dupDebs] = await db
       .select({ id: debsOfficers.id })
       .from(debsOfficers)
-      .where(ilike(debsOfficers.email, email))
+      .where(ciLike(debsOfficers.email, email))
       .limit(1);
     if (dupDebs) {
       return res.status(409).json({ error: 'A DEBS officer with this email already exists.' });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const [created] = await db
-      .insert(debsOfficers)
-      .values({
-        fullName,
-        email,
-        phoneNumber,
-        district,
-        province,
-        officeTitle,
-        passwordHash,
-        requiresReset,
-        isActive: 1,
-      })
-      .returning();
+    const [created] = await insertReturning(db, debsOfficers, {
+      fullName,
+      email,
+      phoneNumber,
+      district,
+      province,
+      officeTitle,
+      passwordHash,
+      requiresReset,
+      isActive: 1,
+    });
 
     await logAdminAction(
       req,
@@ -2057,7 +2235,7 @@ adminRouter.put('/debs-officers/:id', requireAuth, async (req: AuthRequest, res)
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid DEBS officer ID.' });
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const district = String(req.body?.district ?? '').trim();
@@ -2085,7 +2263,7 @@ adminRouter.put('/debs-officers/:id', requireAuth, async (req: AuthRequest, res)
     const [dupDebs] = await db
       .select({ id: debsOfficers.id })
       .from(debsOfficers)
-      .where(and(ilike(debsOfficers.email, email), ne(debsOfficers.id, id)))
+      .where(and(ciLike(debsOfficers.email, email), ne(debsOfficers.id, id)))
       .limit(1);
     if (dupDebs) {
       return res.status(409).json({ error: 'Another DEBS officer with this email already exists.' });
@@ -2103,11 +2281,7 @@ adminRouter.put('/debs-officers/:id', requireAuth, async (req: AuthRequest, res)
     if (isActive !== undefined) updateSet.isActive = isActive;
     if (requiresReset !== undefined) updateSet.requiresReset = requiresReset;
 
-    const [updated] = await db
-      .update(debsOfficers)
-      .set(updateSet)
-      .where(eq(debsOfficers.id, id))
-      .returning();
+    const [updated] = await updateReturning(db, debsOfficers, updateSet, eq(debsOfficers.id, id));
     if (!updated) return res.status(404).json({ error: 'DEBS officer not found.' });
 
     if (isActive === 0) {
@@ -2134,11 +2308,12 @@ adminRouter.post('/debs-officers/:id/reset-password', requireAuth, async (req: A
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid DEBS officer ID.' });
     const hash = await bcrypt.hash('123456', 10);
-    const [updated] = await db
-      .update(debsOfficers)
-      .set({ passwordHash: hash, requiresReset: 1 })
-      .where(eq(debsOfficers.id, id))
-      .returning();
+    const [updated] = await updateReturning(
+      db,
+      debsOfficers,
+      { passwordHash: hash, requiresReset: 1 },
+      eq(debsOfficers.id, id)
+    );
     if (!updated) return res.status(404).json({ error: 'DEBS officer not found.' });
     await logAdminAction(req, 'Reset DEBS Password', 'debs', id, updated.fullName, null);
     res.json({ success: true, message: 'DEBS password reset to temporary code 123456.' });
@@ -2153,7 +2328,7 @@ adminRouter.delete('/debs-officers/:id', requireAuth, async (req: AuthRequest, r
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid DEBS officer ID.' });
     await revokeEntitySessions('debs', id);
-    const [deleted] = await db.delete(debsOfficers).where(eq(debsOfficers.id, id)).returning();
+    const [deleted] = await deleteReturning(db, debsOfficers, eq(debsOfficers.id, id));
     if (!deleted) return res.status(404).json({ error: 'DEBS officer not found.' });
     await logAdminAction(req, 'Delete DEBS Officer', 'debs', id, deleted.fullName, null);
     res.json({ success: true });
@@ -2181,7 +2356,7 @@ adminRouter.get('/peo-officers', requireAuth, async (req: AuthRequest, res) => {
     res.json({
       officers: officers.map((o) => ({
         id: o.id,
-        fullName: o.fullName,
+        fullName: toUpperName(o.fullName),
         email: o.email,
         phoneNumber: o.phoneNumber,
         province: o.province,
@@ -2201,7 +2376,7 @@ adminRouter.get('/peo-officers', requireAuth, async (req: AuthRequest, res) => {
 adminRouter.post('/peo-officers', requireAuth, async (req: AuthRequest, res) => {
   if (!requireRole(req, res, 'admin')) return;
   try {
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const province = String(req.body?.province ?? '').trim();
@@ -2224,26 +2399,23 @@ adminRouter.post('/peo-officers', requireAuth, async (req: AuthRequest, res) => 
     const [dupPeo] = await db
       .select({ id: peoOfficers.id })
       .from(peoOfficers)
-      .where(ilike(peoOfficers.email, email))
+      .where(ciLike(peoOfficers.email, email))
       .limit(1);
     if (dupPeo) {
       return res.status(409).json({ error: 'A PEO officer with this email already exists.' });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const [created] = await db
-      .insert(peoOfficers)
-      .values({
-        fullName,
-        email,
-        phoneNumber,
-        province,
-        officeTitle,
-        passwordHash,
-        requiresReset,
-        isActive: 1,
-      })
-      .returning();
+    const [created] = await insertReturning(db, peoOfficers, {
+      fullName,
+      email,
+      phoneNumber,
+      province,
+      officeTitle,
+      passwordHash,
+      requiresReset,
+      isActive: 1,
+    });
 
     await logAdminAction(
       req,
@@ -2265,7 +2437,7 @@ adminRouter.put('/peo-officers/:id', requireAuth, async (req: AuthRequest, res) 
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid PEO officer ID.' });
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const province = String(req.body?.province ?? '').trim();
@@ -2292,7 +2464,7 @@ adminRouter.put('/peo-officers/:id', requireAuth, async (req: AuthRequest, res) 
     const [dupPeo] = await db
       .select({ id: peoOfficers.id })
       .from(peoOfficers)
-      .where(and(ilike(peoOfficers.email, email), ne(peoOfficers.id, id)))
+      .where(and(ciLike(peoOfficers.email, email), ne(peoOfficers.id, id)))
       .limit(1);
     if (dupPeo) {
       return res.status(409).json({ error: 'Another PEO officer with this email already exists.' });
@@ -2309,11 +2481,7 @@ adminRouter.put('/peo-officers/:id', requireAuth, async (req: AuthRequest, res) 
     if (isActive !== undefined) updateSet.isActive = isActive;
     if (requiresReset !== undefined) updateSet.requiresReset = requiresReset;
 
-    const [updated] = await db
-      .update(peoOfficers)
-      .set(updateSet)
-      .where(eq(peoOfficers.id, id))
-      .returning();
+    const [updated] = await updateReturning(db, peoOfficers, updateSet, eq(peoOfficers.id, id));
     if (!updated) return res.status(404).json({ error: 'PEO officer not found.' });
 
     if (isActive === 0) {
@@ -2340,11 +2508,12 @@ adminRouter.post('/peo-officers/:id/reset-password', requireAuth, async (req: Au
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid PEO officer ID.' });
     const hash = await bcrypt.hash('123456', 10);
-    const [updated] = await db
-      .update(peoOfficers)
-      .set({ passwordHash: hash, requiresReset: 1 })
-      .where(eq(peoOfficers.id, id))
-      .returning();
+    const [updated] = await updateReturning(
+      db,
+      peoOfficers,
+      { passwordHash: hash, requiresReset: 1 },
+      eq(peoOfficers.id, id)
+    );
     if (!updated) return res.status(404).json({ error: 'PEO officer not found.' });
     await logAdminAction(req, 'Reset PEO Password', 'peo', id, updated.fullName, null);
     res.json({ success: true, message: 'PEO password reset to temporary code 123456.' });
@@ -2359,7 +2528,7 @@ adminRouter.delete('/peo-officers/:id', requireAuth, async (req: AuthRequest, re
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid PEO officer ID.' });
     await revokeEntitySessions('peo', id);
-    const [deleted] = await db.delete(peoOfficers).where(eq(peoOfficers.id, id)).returning();
+    const [deleted] = await deleteReturning(db, peoOfficers, eq(peoOfficers.id, id));
     if (!deleted) return res.status(404).json({ error: 'PEO officer not found.' });
     await logAdminAction(req, 'Delete PEO Officer', 'peo', id, deleted.fullName, null);
     res.json({ success: true });
@@ -2390,7 +2559,7 @@ adminRouter.get('/district-admins', requireAuth, async (req: AuthRequest, res) =
     res.json({
       officers: officers.map((o) => ({
         id: o.id,
-        fullName: o.fullName,
+        fullName: toUpperName(o.fullName),
         email: o.email,
         phoneNumber: o.phoneNumber,
         district: o.district,
@@ -2411,7 +2580,7 @@ adminRouter.get('/district-admins', requireAuth, async (req: AuthRequest, res) =
 adminRouter.post('/district-admins', requireAuth, async (req: AuthRequest, res) => {
   if (!requireRole(req, res, 'admin')) return;
   try {
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const district = String(req.body?.district ?? '').trim();
@@ -2435,7 +2604,7 @@ adminRouter.post('/district-admins', requireAuth, async (req: AuthRequest, res) 
     const [dup] = await db
       .select({ id: districtAdmins.id })
       .from(districtAdmins)
-      .where(ilike(districtAdmins.email, email))
+      .where(ciLike(districtAdmins.email, email))
       .limit(1);
     if (dup) {
       return res
@@ -2444,20 +2613,17 @@ adminRouter.post('/district-admins', requireAuth, async (req: AuthRequest, res) 
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const [created] = await db
-      .insert(districtAdmins)
-      .values({
-        fullName,
-        email,
-        phoneNumber,
-        district,
-        province,
-        officeTitle,
-        passwordHash,
-        requiresReset,
-        isActive: 1,
-      })
-      .returning();
+    const [created] = await insertReturning(db, districtAdmins, {
+      fullName,
+      email,
+      phoneNumber,
+      district,
+      province,
+      officeTitle,
+      passwordHash,
+      requiresReset,
+      isActive: 1,
+    });
 
     await logAdminAction(
       req,
@@ -2479,7 +2645,7 @@ adminRouter.put('/district-admins/:id', requireAuth, async (req: AuthRequest, re
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid District System Admin ID.' });
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const district = String(req.body?.district ?? '').trim();
@@ -2507,7 +2673,7 @@ adminRouter.put('/district-admins/:id', requireAuth, async (req: AuthRequest, re
     const [dup] = await db
       .select({ id: districtAdmins.id })
       .from(districtAdmins)
-      .where(and(ilike(districtAdmins.email, email), ne(districtAdmins.id, id)))
+      .where(and(ciLike(districtAdmins.email, email), ne(districtAdmins.id, id)))
       .limit(1);
     if (dup) {
       return res
@@ -2527,11 +2693,7 @@ adminRouter.put('/district-admins/:id', requireAuth, async (req: AuthRequest, re
     if (isActive !== undefined) updateSet.isActive = isActive;
     if (requiresReset !== undefined) updateSet.requiresReset = requiresReset;
 
-    const [updated] = await db
-      .update(districtAdmins)
-      .set(updateSet)
-      .where(eq(districtAdmins.id, id))
-      .returning();
+    const [updated] = await updateReturning(db, districtAdmins, updateSet, eq(districtAdmins.id, id));
     if (!updated) return res.status(404).json({ error: 'District System Admin not found.' });
 
     if (isActive === 0) {
@@ -2561,11 +2723,12 @@ adminRouter.post(
       const id = parsePositiveInt(req.params.id);
       if (!id) return res.status(400).json({ error: 'Invalid District System Admin ID.' });
       const hash = await bcrypt.hash('123456', 10);
-      const [updated] = await db
-        .update(districtAdmins)
-        .set({ passwordHash: hash, requiresReset: 1 })
-        .where(eq(districtAdmins.id, id))
-        .returning();
+      const [updated] = await updateReturning(
+        db,
+        districtAdmins,
+        { passwordHash: hash, requiresReset: 1 },
+        eq(districtAdmins.id, id)
+      );
       if (!updated) return res.status(404).json({ error: 'District System Admin not found.' });
       await logAdminAction(
         req,
@@ -2591,10 +2754,7 @@ adminRouter.delete('/district-admins/:id', requireAuth, async (req: AuthRequest,
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid District System Admin ID.' });
     await revokeEntitySessions('district_admin', id);
-    const [deleted] = await db
-      .delete(districtAdmins)
-      .where(eq(districtAdmins.id, id))
-      .returning();
+    const [deleted] = await deleteReturning(db, districtAdmins, eq(districtAdmins.id, id));
     if (!deleted) return res.status(404).json({ error: 'District System Admin not found.' });
     await logAdminAction(
       req,
@@ -2705,9 +2865,9 @@ adminRouter.get('/demo-hub', requireAuth, async (req: AuthRequest, res) => {
     res.json({
       requests,
       demoSchools,
-      demoDebs,
-      demoDistrictAdmins,
-      demoPeo,
+      demoDebs: demoDebs.map((o) => ({ ...o, fullName: toUpperName(o.fullName) })),
+      demoDistrictAdmins: demoDistrictAdmins.map((o) => ({ ...o, fullName: toUpperName(o.fullName) })),
+      demoPeo: demoPeo.map((o) => ({ ...o, fullName: toUpperName(o.fullName) })),
     });
   } catch (err) {
     sendServerError(res, 'Load demo hub failed:', err);
@@ -2726,11 +2886,12 @@ adminRouter.patch('/demo-requests/:id', requireAuth, async (req: AuthRequest, re
       return res.status(400).json({ error: 'Invalid status value.' });
     }
 
-    const [updated] = await db
-      .update(demoVersionRequests)
-      .set({ status, adminNotes, updatedAt: new Date() })
-      .where(eq(demoVersionRequests.id, id))
-      .returning();
+    const [updated] = await updateReturning(
+      db,
+      demoVersionRequests,
+      { status, adminNotes, updatedAt: new Date() },
+      eq(demoVersionRequests.id, id)
+    );
 
     if (!updated) return res.status(404).json({ error: 'Version request not found.' });
 
@@ -2746,5 +2907,298 @@ adminRouter.patch('/demo-requests/:id', requireAuth, async (req: AuthRequest, re
     res.json({ request: updated });
   } catch (err) {
     sendServerError(res, 'Update demo version request failed:', err);
+  }
+});
+
+// First-Time Super System Admin Onboarding, Reset Defaults & 4-Digit Secret Code Security
+adminRouter.get('/setup-status', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  try {
+    const adminId = req.dbUser!.linkedEntityId!;
+    const [adminRow] = await db.select().from(admins).where(eq(admins.id, adminId)).limit(1);
+    if (!adminRow) return res.status(404).json({ error: 'Administrator record not found.' });
+
+    const [
+      [{ value: demoSchoolsCount }],
+      [{ value: demoDebsCount }],
+      [{ value: demoPeoCount }],
+      [{ value: demoDaCount }],
+      [{ value: demoReqCount }],
+    ] = await Promise.all([
+      db.select({ value: count() }).from(schools).where(eq(schools.isDemo, 1)),
+      db.select({ value: count() }).from(debsOfficers).where(eq(debsOfficers.isDemo, 1)),
+      db.select({ value: count() }).from(peoOfficers).where(eq(peoOfficers.isDemo, 1)),
+      db.select({ value: count() }).from(districtAdmins).where(eq(districtAdmins.isDemo, 1)),
+      db.select({ value: count() }).from(demoVersionRequests),
+    ]);
+
+    res.json({
+      setupCompleted: adminRow.setupCompleted === 1,
+      isDefaultSeeded: adminRow.isDefaultSeeded === 1,
+      hasSecretCode: Boolean(adminRow.secretCodeHash),
+      secretCodeUpdatedAt: adminRow.secretCodeUpdatedAt,
+      admin: {
+        id: adminRow.id,
+        fullName: toUpperName(adminRow.fullName),
+        email: adminRow.email,
+        phoneNumber: adminRow.phoneNumber,
+        roleLabel: adminRow.roleLabel,
+      },
+      demoCounts: {
+        schools: Number(demoSchoolsCount),
+        officers: Number(demoDebsCount) + Number(demoPeoCount) + Number(demoDaCount),
+        requests: Number(demoReqCount),
+      },
+    });
+  } catch (err) {
+    sendServerError(res, 'Load Super Admin setup status failed:', err);
+  }
+});
+
+adminRouter.post('/generate-secret-code', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  try {
+    res.json({ secretCode: generateMemorableSecretCode() });
+  } catch (err) {
+    sendServerError(res, 'Generate secret code failed:', err);
+  }
+});
+
+adminRouter.post('/first-time-setup', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  try {
+    const adminId = req.dbUser!.linkedEntityId!;
+    const [adminRow] = await db.select().from(admins).where(eq(admins.id, adminId)).limit(1);
+    if (!adminRow) return res.status(404).json({ error: 'Administrator record not found.' });
+
+    const fullName = toUpperName(req.body?.fullName ?? '');
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
+    const roleLabel = String(req.body?.roleLabel ?? 'Super Administrator').trim() || 'Super Administrator';
+    const newPassword = String(req.body?.newPassword ?? '');
+    const customSecretCode = String(req.body?.secretCode ?? '').trim();
+    const resetMode =
+      req.body?.resetMode === 'wipe_demo_defaults' ? 'wipe_demo_defaults' : 'admin_only';
+    const currentSecretCode = String(req.body?.currentSecretCode ?? '').trim();
+
+    if (!fullName || !email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Valid full name and email address are required.' });
+    }
+    if (newPassword && newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    }
+    if (adminRow.isDefaultSeeded === 1 && !newPassword && (await bcrypt.compare('admin123', adminRow.passwordHash))) {
+      return res.status(400).json({
+        error: 'Please set a new personal password to replace the default admin123 password.',
+      });
+    }
+    if (adminRow.setupCompleted === 1 && adminRow.secretCodeHash) {
+      if (!currentSecretCode) {
+        return res.status(400).json({
+          error: 'Enter your current 4-digit secret proof code to update Super Admin security details.',
+        });
+      }
+      const check = await verifyAdminSecretWithLockout(adminRow, currentSecretCode);
+      if (!check.ok) {
+        return res.status(check.status).json({ error: check.error });
+      }
+    }
+
+    const finalSecretCode = customSecretCode || generateMemorableSecretCode();
+    if (!/^\d{4,12}$/.test(finalSecretCode)) {
+      return res.status(400).json({
+        error: 'Secret proof code must be numeric and at least 4 digits long.',
+      });
+    }
+    if (WEAK_SECRET_CODES.has(finalSecretCode)) {
+      return res.status(400).json({
+        error: 'Please choose or generate a less predictable 4-digit code (avoid 0000, 1111, 1234).',
+      });
+    }
+
+    const [dupEmail] = await db
+      .select({ id: admins.id })
+      .from(admins)
+      .where(and(ciLike(admins.email, email), ne(admins.id, adminId)))
+      .limit(1);
+    if (dupEmail) {
+      return res.status(409).json({ error: 'Another Super Admin already uses this email.' });
+    }
+
+    const secretCodeHash = await bcrypt.hash(finalSecretCode, 10);
+    const updateData: Partial<typeof admins.$inferInsert> = {
+      fullName,
+      email,
+      phoneNumber,
+      roleLabel,
+      secretCodeHash,
+      secretCodeUpdatedAt: new Date(),
+      secretVerifyAttempts: 0,
+      secretLockedUntil: null,
+      setupCompleted: 1,
+      isDefaultSeeded: 0,
+      requiresReset: 0,
+    };
+    if (newPassword) {
+      updateData.passwordHash = await bcrypt.hash(newPassword, 10);
+    }
+
+    const [updated] = await updateReturning(db, admins, updateData, eq(admins.id, adminId));
+
+    await db
+      .update(users)
+      .set({ email: updated.email, displayName: updated.fullName })
+      .where(eq(users.uid, req.dbUser!.uid));
+
+    let resetSummary: Awaited<ReturnType<typeof wipeDemoPlatformDefaults>> | null = null;
+    if (resetMode === 'wipe_demo_defaults') {
+      resetSummary = await wipeDemoPlatformDefaults();
+    }
+
+    const authToken = await signPortalToken({
+      uid: req.dbUser!.uid,
+      role: 'admin',
+      schoolId: null,
+      entityId: updated.id,
+      email: updated.email,
+      displayName: updated.fullName,
+    });
+
+    await logAdminAction(
+      req,
+      'Complete Super Admin First-Time Setup',
+      'admin',
+      updated.id,
+      updated.fullName,
+      resetMode === 'wipe_demo_defaults'
+        ? `Updated credentials, issued secret proof code, and cleared ${resetSummary?.demoSchoolsRemoved ?? 0} demo schools`
+        : 'Replaced default credentials and issued 4-digit secret proof code'
+    );
+
+    res.json({
+      success: true,
+      secretCode: finalSecretCode,
+      resetSummary,
+      authToken,
+      portalSession: {
+        role: 'admin',
+        schoolId: null,
+        schoolName: 'EduLinCore Platform',
+        schoolCode: null,
+        schoolLevel: null,
+        district: null,
+        province: null,
+        entityId: updated.id,
+        isDemo: false,
+        isSuspended: false,
+        suspensionReason: null,
+        profile: {
+          id: updated.id,
+          fullName: updated.fullName,
+          email: updated.email,
+          phoneNumber: updated.phoneNumber,
+          roleLabel: updated.roleLabel,
+          requiresReset: updated.requiresReset,
+          setupCompleted: updated.setupCompleted,
+          isDefaultSeeded: updated.isDefaultSeeded,
+          hasSecretCode: true,
+        },
+      },
+    });
+  } catch (err) {
+    sendServerError(res, 'First-time Super Admin setup failed:', err);
+  }
+});
+
+adminRouter.post('/security/rotate-secret', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  try {
+    const adminId = req.dbUser!.linkedEntityId!;
+    const [adminRow] = await db.select().from(admins).where(eq(admins.id, adminId)).limit(1);
+    if (!adminRow) return res.status(404).json({ error: 'Administrator record not found.' });
+
+    const currentPassword = String(req.body?.currentPassword ?? '');
+    const currentSecretCode = String(req.body?.currentSecretCode ?? '').trim();
+    const customSecretCode = String(req.body?.newSecretCode ?? '').trim();
+
+    if (adminRow.secretCodeHash) {
+      if (currentSecretCode) {
+        const check = await verifyAdminSecretWithLockout(adminRow, currentSecretCode);
+        if (!check.ok) return res.status(check.status).json({ error: check.error });
+      } else if (!currentPassword || !(await bcrypt.compare(currentPassword, adminRow.passwordHash))) {
+        return res.status(401).json({
+          error: 'Verify your current password or existing 4-digit secret code to rotate.',
+        });
+      }
+    } else if (currentPassword && !(await bcrypt.compare(currentPassword, adminRow.passwordHash))) {
+      return res.status(401).json({ error: 'Incorrect administrator password.' });
+    }
+
+    const nextCode = customSecretCode || generateMemorableSecretCode();
+    if (!/^\d{4,12}$/.test(nextCode) || WEAK_SECRET_CODES.has(nextCode)) {
+      return res.status(400).json({
+        error: 'Choose or generate a valid non-trivial numeric code of at least 4 digits.',
+      });
+    }
+
+    const secretCodeHash = await bcrypt.hash(nextCode, 10);
+    await db
+      .update(admins)
+      .set({
+        secretCodeHash,
+        secretCodeUpdatedAt: new Date(),
+        secretVerifyAttempts: 0,
+        secretLockedUntil: null,
+        setupCompleted: 1,
+      })
+      .where(eq(admins.id, adminId));
+
+    await logAdminAction(
+      req,
+      'Rotate Super Admin Secret Code',
+      'admin',
+      adminId,
+      adminRow.fullName,
+      'New 4-digit proof code issued'
+    );
+
+    res.json({ success: true, secretCode: nextCode });
+  } catch (err) {
+    sendServerError(res, 'Rotate secret code failed:', err);
+  }
+});
+
+adminRouter.post('/security/reset-defaults', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  try {
+    const adminId = req.dbUser!.linkedEntityId!;
+    const [adminRow] = await db.select().from(admins).where(eq(admins.id, adminId)).limit(1);
+    if (!adminRow) return res.status(404).json({ error: 'Administrator record not found.' });
+
+    const secretCode = String(req.body?.secretCode ?? '').trim();
+    if (!/^\d{4,12}$/.test(secretCode)) {
+      return res.status(400).json({ error: 'Enter your 4-digit secret proof code to authorize this reset.' });
+    }
+
+    const check = await verifyAdminSecretWithLockout(adminRow, secretCode);
+    if (!check.ok) return res.status(check.status).json({ error: check.error });
+
+    const resetSummary = await wipeDemoPlatformDefaults();
+    await logAdminAction(
+      req,
+      'Reset Platform Demo Defaults',
+      'system',
+      null,
+      'Demo Sandbox Data',
+      `Removed ${resetSummary.demoSchoolsRemoved} demo schools, ${resetSummary.demoDebsRemoved + resetSummary.demoPeoRemoved + resetSummary.demoDistrictAdminsRemoved} demo officers`
+    );
+
+    res.json({
+      success: true,
+      resetSummary,
+      message: 'Demo schools, demo officers, and sample requests were cleared while preserving live data and Zambia districts.',
+    });
+  } catch (err) {
+    sendServerError(res, 'Reset platform defaults failed:', err);
   }
 });

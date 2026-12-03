@@ -1,8 +1,15 @@
 import bcrypt from 'bcryptjs';
-import { and, asc, count, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, or, sql } from 'drizzle-orm';
 import { Router } from 'express';
+import {
+  ciLike,
+  deleteReturning,
+  insertReturning,
+  updateReturning,
+} from '../db/compat.ts';
 import { db } from '../db/index.ts';
 import {
+  classCurriculumConfigs,
   classNames,
   gradeLevels,
   parents,
@@ -18,18 +25,26 @@ import {
   teacherAssignments,
   teachers,
 } from '../db/schema.ts';
-import { validateTeacherGradeSection } from '../lib/grading.ts';
+import { compareZambianGrades, validateTeacherGradeSection } from '../lib/grading.ts';
+import {
+  CBC_CAREER_PATHWAYS,
+  CURRICULUM_PRESET_PACKS,
+  inferDefaultCurriculumForGrade,
+  inferEducationStage,
+} from '../lib/zambiaCurriculum.ts';
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
 import { buildResultComparisonAnalysis } from '../services/analyticsService.ts';
 import { buildClassAcademicData, buildClassPerformanceAnalysis } from '../services/reportService.ts';
 import {
   createSchoolItAccount,
   enrollSingleStudentForSchool,
+  ensureSchoolStudentsHaveSystemIds,
   importStudentsFromRowsForSchool,
+  previewNextStudentSystemIdForSchool,
   revokeSchoolItSession,
   ServiceValidationError,
 } from '../services/schoolManagementService.ts';
-import { parsePositiveInt, requireRole, sendServerError } from './helpers.ts';
+import { parsePositiveInt, requireRole, sendServerError, toUpperName } from './helpers.ts';
 
 export const itRouter = Router();
 
@@ -147,20 +162,17 @@ itRouter.post('/payment-submissions', requireAuth, async (req: AuthRequest, res)
       return res.status(400).json({ error: 'Valid amount and transaction reference are required.' });
     }
 
-    const [created] = await db
-      .insert(schoolPaymentSubmissions)
-      .values({
-        schoolId,
-        schoolPaymentId,
-        amount,
-        transactionReference,
-        paymentMessage,
-        paymentDate,
-        submittedBy: req.dbUser!.linkedEntityId,
-        submittedRole: 'school_it',
-        verificationStatus: 'pending',
-      })
-      .returning();
+    const [created] = await insertReturning(db, schoolPaymentSubmissions, {
+      schoolId,
+      schoolPaymentId,
+      amount,
+      transactionReference,
+      paymentMessage,
+      paymentDate,
+      submittedBy: req.dbUser!.linkedEntityId,
+      submittedRole: 'school_it',
+      verificationStatus: 'pending',
+    });
 
     res.status(201).json({ submission: created });
   } catch (err) {
@@ -176,8 +188,8 @@ itRouter.get('/setup/grades', requireAuth, async (req: AuthRequest, res) => {
     const rows = await db
       .select()
       .from(gradeLevels)
-      .where(eq(gradeLevels.schoolId, schoolId))
-      .orderBy(asc(gradeLevels.gradeName));
+      .where(eq(gradeLevels.schoolId, schoolId));
+    rows.sort((a, b) => compareZambianGrades(a.gradeName, b.gradeName));
     res.json({ grades: rows });
   } catch (err) {
     sendServerError(res, 'Fetch grades failed:', err);
@@ -189,16 +201,29 @@ itRouter.post('/setup/grades', requireAuth, async (req: AuthRequest, res) => {
   try {
     const schoolId = req.dbUser!.linkedSchoolId!;
     const gradeName = String(req.body?.gradeName ?? '').trim();
+    const rawCurriculum = String(req.body?.curriculumType ?? '').trim().toUpperCase();
+    const curriculumType =
+      rawCurriculum === 'OBC' || rawCurriculum === 'CBC'
+        ? rawCurriculum
+        : inferDefaultCurriculumForGrade(gradeName);
+    const educationStage =
+      String(req.body?.educationStage ?? '').trim() ||
+      inferEducationStage(gradeName, curriculumType);
     if (!gradeName) return res.status(400).json({ error: 'Grade name is required.' });
 
     const [existing] = await db
       .select()
       .from(gradeLevels)
-      .where(and(eq(gradeLevels.schoolId, schoolId), ilike(gradeLevels.gradeName, gradeName)))
+      .where(and(eq(gradeLevels.schoolId, schoolId), ciLike(gradeLevels.gradeName, gradeName)))
       .limit(1);
     if (existing) return res.status(409).json({ error: `Grade level '${gradeName}' already exists.` });
 
-    const [created] = await db.insert(gradeLevels).values({ schoolId, gradeName }).returning();
+    const [created] = await insertReturning(db, gradeLevels, {
+      schoolId,
+      gradeName,
+      curriculumType,
+      educationStage,
+    });
     await db.update(schools).set({ gradeSetupDone: 1 }).where(eq(schools.id, schoolId));
     res.status(201).json({ grade: created });
   } catch (err) {
@@ -213,12 +238,21 @@ itRouter.put('/setup/grades/:id', requireAuth, async (req: AuthRequest, res) => 
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid grade ID.' });
     const gradeName = String(req.body?.gradeName ?? '').trim();
+    const rawCurriculum = String(req.body?.curriculumType ?? '').trim().toUpperCase();
     if (!gradeName) return res.status(400).json({ error: 'Grade name is required.' });
-    const [updated] = await db
-      .update(gradeLevels)
-      .set({ gradeName })
-      .where(and(eq(gradeLevels.id, id), eq(gradeLevels.schoolId, schoolId)))
-      .returning();
+    const updates: Partial<typeof gradeLevels.$inferInsert> = { gradeName };
+    if (rawCurriculum === 'OBC' || rawCurriculum === 'CBC') {
+      updates.curriculumType = rawCurriculum;
+      updates.educationStage =
+        String(req.body?.educationStage ?? '').trim() ||
+        inferEducationStage(gradeName, rawCurriculum);
+    }
+    const [updated] = await updateReturning(
+      db,
+      gradeLevels,
+      updates,
+      and(eq(gradeLevels.id, id), eq(gradeLevels.schoolId, schoolId))
+    );
     if (!updated) return res.status(404).json({ error: 'Grade level not found.' });
     res.json({ grade: updated });
   } catch (err) {
@@ -232,10 +266,11 @@ itRouter.delete('/setup/grades/:id', requireAuth, async (req: AuthRequest, res) 
     const schoolId = req.dbUser!.linkedSchoolId!;
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid grade ID.' });
-    const [deleted] = await db
-      .delete(gradeLevels)
-      .where(and(eq(gradeLevels.id, id), eq(gradeLevels.schoolId, schoolId)))
-      .returning();
+    const [deleted] = await deleteReturning(
+      db,
+      gradeLevels,
+      and(eq(gradeLevels.id, id), eq(gradeLevels.schoolId, schoolId))
+    );
     if (!deleted) return res.status(404).json({ error: 'Grade level not found.' });
     res.json({ success: true });
   } catch (err) {
@@ -269,11 +304,11 @@ itRouter.post('/setup/classes', requireAuth, async (req: AuthRequest, res) => {
     const [existing] = await db
       .select()
       .from(classNames)
-      .where(and(eq(classNames.schoolId, schoolId), ilike(classNames.className, className)))
+      .where(and(eq(classNames.schoolId, schoolId), ciLike(classNames.className, className)))
       .limit(1);
     if (existing) return res.status(409).json({ error: `Class '${className}' already exists.` });
 
-    const [created] = await db.insert(classNames).values({ schoolId, className }).returning();
+    const [created] = await insertReturning(db, classNames, { schoolId, className });
     res.status(201).json({ classItem: created });
   } catch (err) {
     sendServerError(res, 'Add class failed:', err);
@@ -288,11 +323,12 @@ itRouter.put('/setup/classes/:id', requireAuth, async (req: AuthRequest, res) =>
     if (!id) return res.status(400).json({ error: 'Invalid class ID.' });
     const className = String(req.body?.className ?? '').trim();
     if (!className) return res.status(400).json({ error: 'Class name is required.' });
-    const [updated] = await db
-      .update(classNames)
-      .set({ className })
-      .where(and(eq(classNames.id, id), eq(classNames.schoolId, schoolId)))
-      .returning();
+    const [updated] = await updateReturning(
+      db,
+      classNames,
+      { className },
+      and(eq(classNames.id, id), eq(classNames.schoolId, schoolId))
+    );
     if (!updated) return res.status(404).json({ error: 'Class not found.' });
     res.json({ classItem: updated });
   } catch (err) {
@@ -306,10 +342,11 @@ itRouter.delete('/setup/classes/:id', requireAuth, async (req: AuthRequest, res)
     const schoolId = req.dbUser!.linkedSchoolId!;
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid class ID.' });
-    const [deleted] = await db
-      .delete(classNames)
-      .where(and(eq(classNames.id, id), eq(classNames.schoolId, schoolId)))
-      .returning();
+    const [deleted] = await deleteReturning(
+      db,
+      classNames,
+      and(eq(classNames.id, id), eq(classNames.schoolId, schoolId))
+    );
     if (!deleted) return res.status(404).json({ error: 'Class not found.' });
     res.json({ success: true });
   } catch (err) {
@@ -341,19 +378,27 @@ itRouter.post('/setup/subjects', requireAuth, async (req: AuthRequest, res) => {
     const shortName =
       String(req.body?.shortName ?? '').trim().toUpperCase() ||
       subjectName.slice(0, 4).toUpperCase();
+    const rawCurr = String(req.body?.curriculumType ?? 'BOTH').trim().toUpperCase();
+    const curriculumType = ['OBC', 'CBC', 'BOTH'].includes(rawCurr) ? rawCurr : 'BOTH';
+    const category = String(req.body?.category ?? '').trim() || null;
+    const levelBand = String(req.body?.levelBand ?? '').trim() || null;
     if (!subjectName) return res.status(400).json({ error: 'Subject name is required.' });
 
     const [existing] = await db
       .select()
       .from(subjects)
-      .where(and(eq(subjects.schoolId, schoolId), ilike(subjects.subjectName, subjectName)))
+      .where(and(eq(subjects.schoolId, schoolId), ciLike(subjects.subjectName, subjectName)))
       .limit(1);
     if (existing) return res.status(409).json({ error: `Subject '${subjectName}' already exists.` });
 
-    const [created] = await db
-      .insert(subjects)
-      .values({ schoolId, subjectName, shortName })
-      .returning();
+    const [created] = await insertReturning(db, subjects, {
+      schoolId,
+      subjectName,
+      shortName,
+      curriculumType,
+      category,
+      levelBand,
+    });
     res.status(201).json({ subject: created });
   } catch (err) {
     sendServerError(res, 'Add subject failed:', err);
@@ -368,14 +413,22 @@ itRouter.put('/setup/subjects/:id', requireAuth, async (req: AuthRequest, res) =
     if (!id) return res.status(400).json({ error: 'Invalid subject ID.' });
     const subjectName = String(req.body?.subjectName ?? '').trim();
     const shortName = String(req.body?.shortName ?? '').trim().toUpperCase();
+    const rawCurr = String(req.body?.curriculumType ?? '').trim().toUpperCase();
+    const category = req.body?.category !== undefined ? String(req.body.category || '').trim() || null : undefined;
+    const levelBand = req.body?.levelBand !== undefined ? String(req.body.levelBand || '').trim() || null : undefined;
     if (!subjectName || !shortName) {
       return res.status(400).json({ error: 'Subject name and short name are required.' });
     }
-    const [updated] = await db
-      .update(subjects)
-      .set({ subjectName, shortName })
-      .where(and(eq(subjects.id, id), eq(subjects.schoolId, schoolId)))
-      .returning();
+    const updates: Partial<typeof subjects.$inferInsert> = { subjectName, shortName };
+    if (['OBC', 'CBC', 'BOTH'].includes(rawCurr)) updates.curriculumType = rawCurr;
+    if (category !== undefined) updates.category = category;
+    if (levelBand !== undefined) updates.levelBand = levelBand;
+    const [updated] = await updateReturning(
+      db,
+      subjects,
+      updates,
+      and(eq(subjects.id, id), eq(subjects.schoolId, schoolId))
+    );
     if (!updated) return res.status(404).json({ error: 'Subject not found.' });
     res.json({ subject: updated });
   } catch (err) {
@@ -389,14 +442,350 @@ itRouter.delete('/setup/subjects/:id', requireAuth, async (req: AuthRequest, res
     const schoolId = req.dbUser!.linkedSchoolId!;
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid subject ID.' });
-    const [deleted] = await db
-      .delete(subjects)
-      .where(and(eq(subjects.id, id), eq(subjects.schoolId, schoolId)))
-      .returning();
+    const [deleted] = await deleteReturning(
+      db,
+      subjects,
+      and(eq(subjects.id, id), eq(subjects.schoolId, schoolId))
+    );
     if (!deleted) return res.status(404).json({ error: 'Subject not found.' });
     res.json({ success: true });
   } catch (err) {
     sendServerError(res, 'Delete subject failed:', err);
+  }
+});
+
+// Zambian Dual-Track Per-Class Curriculum (OBC vs CBC + CBC Career Pathways) & Presets
+itRouter.get('/setup/class-curricula', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'school_it')) return;
+  try {
+    const schoolId = req.dbUser!.linkedSchoolId!;
+    const rows = await db
+      .select()
+      .from(classCurriculumConfigs)
+      .where(eq(classCurriculumConfigs.schoolId, schoolId));
+    rows.sort(
+      (a, b) =>
+        compareZambianGrades(a.gradeLevel, b.gradeLevel) ||
+        a.className.localeCompare(b.className)
+    );
+    res.json({ configs: rows });
+  } catch (err) {
+    sendServerError(res, 'Fetch class curriculum configurations failed:', err);
+  }
+});
+
+itRouter.post('/setup/class-curricula', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'school_it')) return;
+  try {
+    const schoolId = req.dbUser!.linkedSchoolId!;
+    const gradeLevel = String(req.body?.gradeLevel ?? '').trim();
+    const className = String(req.body?.className ?? '').trim();
+    const rawCurr = String(req.body?.curriculumType ?? 'CBC').trim().toUpperCase();
+    const curriculumType = rawCurr === 'OBC' ? 'OBC' : 'CBC';
+    const educationStage =
+      String(req.body?.educationStage ?? '').trim() ||
+      inferEducationStage(gradeLevel, curriculumType);
+    const cbcPathway =
+      curriculumType === 'CBC' ? String(req.body?.cbcPathway ?? '').trim() || null : null;
+    const selectedSubjectsRaw = Array.isArray(req.body?.selectedSubjects)
+      ? (req.body.selectedSubjects as unknown[])
+          .map((item) => String(item ?? '').trim())
+          .filter(Boolean)
+      : [];
+    const selectedSubjectsJson =
+      selectedSubjectsRaw.length > 0 ? JSON.stringify(selectedSubjectsRaw) : null;
+
+    if (!gradeLevel || !className) {
+      return res.status(400).json({ error: 'Grade level and class name are required.' });
+    }
+
+    // Ensure gradeLevel and className exist in school setup
+    const [existingGrade] = await db
+      .select({ id: gradeLevels.id })
+      .from(gradeLevels)
+      .where(and(eq(gradeLevels.schoolId, schoolId), ciLike(gradeLevels.gradeName, gradeLevel)))
+      .limit(1);
+    if (!existingGrade) {
+      await db.insert(gradeLevels).values({
+        schoolId,
+        gradeName: gradeLevel,
+        curriculumType,
+        educationStage,
+      });
+    }
+
+    const [existingClass] = await db
+      .select({ id: classNames.id })
+      .from(classNames)
+      .where(and(eq(classNames.schoolId, schoolId), ciLike(classNames.className, className)))
+      .limit(1);
+    if (!existingClass) {
+      await db.insert(classNames).values({ schoolId, className });
+    }
+
+    // Upsert class_curriculum_configs row
+    const [existingCfg] = await db
+      .select()
+      .from(classCurriculumConfigs)
+      .where(
+        and(
+          eq(classCurriculumConfigs.schoolId, schoolId),
+          sql`LOWER(${classCurriculumConfigs.gradeLevel}) = LOWER(${gradeLevel})`,
+          sql`LOWER(${classCurriculumConfigs.className}) = LOWER(${className})`
+        )
+      )
+      .limit(1);
+
+    let saved;
+    if (existingCfg) {
+      const [updated] = await updateReturning(
+        db,
+        classCurriculumConfigs,
+        {
+          gradeLevel,
+          className,
+          curriculumType,
+          educationStage,
+          cbcPathway,
+          selectedSubjectsJson,
+          updatedAt: new Date(),
+        },
+        eq(classCurriculumConfigs.id, existingCfg.id)
+      );
+      saved = updated;
+    } else {
+      const [created] = await insertReturning(db, classCurriculumConfigs, {
+        schoolId,
+        gradeLevel,
+        className,
+        curriculumType,
+        educationStage,
+        cbcPathway,
+        selectedSubjectsJson,
+      });
+      saved = created;
+    }
+
+    // Auto-ensure pathway or selected subjects exist in school subjects catalog
+    const pathwayObj = cbcPathway
+      ? CBC_CAREER_PATHWAYS.find(
+          (p) => p.id === cbcPathway || p.name.toLowerCase() === cbcPathway.toLowerCase()
+        )
+      : undefined;
+
+    const existingSubs = await db.select().from(subjects).where(eq(subjects.schoolId, schoolId));
+    const existingNames = new Set(existingSubs.map((s) => s.subjectName.trim().toLowerCase()));
+    const subsToCreate: Array<typeof subjects.$inferInsert> = [];
+
+    if (pathwayObj) {
+      for (const s of pathwayObj.compulsorySubjects) {
+        if (!existingNames.has(s.subjectName.toLowerCase())) {
+          existingNames.add(s.subjectName.toLowerCase());
+          subsToCreate.push({
+            schoolId,
+            subjectName: s.subjectName,
+            shortName: s.shortName,
+            curriculumType: 'CBC',
+            category: pathwayObj.name,
+            levelBand: 'secondary_cbc',
+          });
+        }
+      }
+      for (const grp of pathwayObj.electiveGroups) {
+        for (const opt of grp.options) {
+          if (
+            selectedSubjectsRaw.some((n) => n.toLowerCase() === opt.subjectName.toLowerCase()) &&
+            !existingNames.has(opt.subjectName.toLowerCase())
+          ) {
+            existingNames.add(opt.subjectName.toLowerCase());
+            subsToCreate.push({
+              schoolId,
+              subjectName: opt.subjectName,
+              shortName: opt.shortName,
+              curriculumType: 'CBC',
+              category: 'Pathway Elective',
+              levelBand: 'secondary_cbc',
+            });
+          }
+        }
+      }
+    }
+
+    for (const subName of selectedSubjectsRaw) {
+      if (!existingNames.has(subName.toLowerCase())) {
+        existingNames.add(subName.toLowerCase());
+        subsToCreate.push({
+          schoolId,
+          subjectName: subName,
+          shortName: subName
+            .replace(/[^A-Za-z0-9\s]/g, '')
+            .split(/\s+/)
+            .map((w) => w.slice(0, 3))
+            .join('')
+            .slice(0, 6)
+            .toUpperCase() || 'SUB',
+          curriculumType,
+          category: curriculumType === 'CBC' ? pathwayObj?.name || 'CBC Subject' : 'OBC Subject',
+          levelBand: educationStage,
+        });
+      }
+    }
+
+    if (subsToCreate.length > 0) {
+      await db.insert(subjects).values(subsToCreate);
+    }
+
+    // Also sync matching existing enrollments with curriculum_type & cbc_pathway
+    await db
+      .update(studentEnrollments)
+      .set({ curriculumType, cbcPathway })
+      .where(
+        and(
+          eq(studentEnrollments.schoolId, schoolId),
+          ciLike(studentEnrollments.gradeLevel, gradeLevel),
+          ciLike(studentEnrollments.className, className)
+        )
+      );
+
+    await db.update(schools).set({ gradeSetupDone: 1 }).where(eq(schools.id, schoolId));
+
+    res.status(201).json({
+      config: saved,
+      subjectsAddedCount: subsToCreate.length,
+      message: `${gradeLevel} ${className} set to ${curriculumType}${cbcPathway ? ` (${pathwayObj?.name ?? cbcPathway})` : ''}.`,
+    });
+  } catch (err) {
+    sendServerError(res, 'Save class curriculum config failed:', err);
+  }
+});
+
+itRouter.delete('/setup/class-curricula/:id', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'school_it')) return;
+  try {
+    const schoolId = req.dbUser!.linkedSchoolId!;
+    const id = parsePositiveInt(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Invalid configuration ID.' });
+    const [deleted] = await deleteReturning(
+      db,
+      classCurriculumConfigs,
+      and(eq(classCurriculumConfigs.id, id), eq(classCurriculumConfigs.schoolId, schoolId))
+    );
+    if (!deleted) return res.status(404).json({ error: 'Configuration not found.' });
+    res.json({ success: true });
+  } catch (err) {
+    sendServerError(res, 'Delete class curriculum config failed:', err);
+  }
+});
+
+itRouter.post('/setup/apply-zambian-preset', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'school_it')) return;
+  try {
+    const schoolId = req.dbUser!.linkedSchoolId!;
+    const presetId = String(req.body?.presetId ?? '').trim();
+    const defaultClassName = String(req.body?.defaultClassName ?? 'A').trim() || 'A';
+    const pathwayId = String(req.body?.pathwayId ?? '').trim();
+    const pack = CURRICULUM_PRESET_PACKS.find((p) => p.id === presetId);
+    if (!pack) {
+      return res.status(400).json({ error: 'Unknown Zambian curriculum preset selected.' });
+    }
+
+    const [existingGrades, existingSubjects, existingClasses] = await Promise.all([
+      db.select().from(gradeLevels).where(eq(gradeLevels.schoolId, schoolId)),
+      db.select().from(subjects).where(eq(subjects.schoolId, schoolId)),
+      db.select().from(classNames).where(eq(classNames.schoolId, schoolId)),
+    ]);
+
+    const gradeSet = new Set(existingGrades.map((g) => g.gradeName.trim().toLowerCase()));
+    const gradesAdded: string[] = [];
+    for (const gName of pack.grades) {
+      if (!gradeSet.has(gName.toLowerCase())) {
+        gradeSet.add(gName.toLowerCase());
+        await db.insert(gradeLevels).values({
+          schoolId,
+          gradeName: gName,
+          curriculumType: pack.curriculumType,
+          educationStage: pack.stage,
+        });
+        gradesAdded.push(gName);
+      }
+    }
+
+    const classSet = new Set(existingClasses.map((c) => c.className.trim().toLowerCase()));
+    if (!classSet.has(defaultClassName.toLowerCase())) {
+      await db.insert(classNames).values({ schoolId, className: defaultClassName });
+    }
+
+    // If a specific CBC pathway was requested for Secondary CBC, narrow subjects to that pathway + electives, else load full pack subjects
+    const pathwayObj = pathwayId
+      ? CBC_CAREER_PATHWAYS.find((p) => p.id === pathwayId)
+      : undefined;
+
+    const targetSubjects = pathwayObj
+      ? [
+          ...pathwayObj.compulsorySubjects.map((s) => ({
+            subjectName: s.subjectName,
+            shortName: s.shortName,
+            curriculumType: 'CBC' as const,
+            category: pathwayObj.name,
+            levelBand: pack.stage,
+          })),
+        ]
+      : pack.subjects;
+
+    const subSet = new Set(existingSubjects.map((s) => s.subjectName.trim().toLowerCase()));
+    const subsAdded: string[] = [];
+    for (const s of targetSubjects) {
+      if (!subSet.has(s.subjectName.toLowerCase())) {
+        subSet.add(s.subjectName.toLowerCase());
+        await db.insert(subjects).values({
+          schoolId,
+          subjectName: s.subjectName,
+          shortName: s.shortName,
+          curriculumType: s.curriculumType,
+          category: s.category,
+          levelBand: s.levelBand,
+        });
+        subsAdded.push(s.subjectName);
+      }
+    }
+
+    // Create default class curriculum config entries for defaultClassName across pack.grades if missing
+    for (const gName of pack.grades) {
+      const [existingCfg] = await db
+        .select({ id: classCurriculumConfigs.id })
+        .from(classCurriculumConfigs)
+        .where(
+          and(
+            eq(classCurriculumConfigs.schoolId, schoolId),
+            sql`LOWER(${classCurriculumConfigs.gradeLevel}) = LOWER(${gName})`,
+            sql`LOWER(${classCurriculumConfigs.className}) = LOWER(${defaultClassName})`
+          )
+        )
+        .limit(1);
+      if (!existingCfg) {
+        await db.insert(classCurriculumConfigs).values({
+          schoolId,
+          gradeLevel: gName,
+          className: defaultClassName,
+          curriculumType: pack.curriculumType,
+          educationStage: pack.stage,
+          cbcPathway: pathwayObj?.id ?? null,
+          selectedSubjectsJson: JSON.stringify(targetSubjects.map((t) => t.subjectName)),
+        });
+      }
+    }
+
+    await db.update(schools).set({ gradeSetupDone: 1 }).where(eq(schools.id, schoolId));
+
+    res.json({
+      success: true,
+      presetId: pack.id,
+      gradesAdded,
+      subjectsAdded: subsAdded,
+      message: `Applied ${pack.label}: added ${gradesAdded.length} grade(s) and ${subsAdded.length} official Zambian curriculum subject(s).`,
+    });
+  } catch (err) {
+    sendServerError(res, 'Apply Zambian curriculum preset failed:', err);
   }
 });
 
@@ -422,7 +811,7 @@ itRouter.get('/teachers', requireAuth, async (req: AuthRequest, res) => {
         }));
       return {
         id: t.id,
-        fullName: t.fullName,
+        fullName: toUpperName(t.fullName),
         email: t.email,
         phoneNumber: t.phoneNumber,
         gender: t.gender,
@@ -443,9 +832,9 @@ itRouter.post('/teachers', requireAuth, async (req: AuthRequest, res) => {
   if (!requireRole(req, res, 'school_it')) return;
   try {
     const schoolId = req.dbUser!.linkedSchoolId!;
-    const surname = String(req.body?.surname ?? '').trim().toUpperCase();
-    const otherNames = String(req.body?.otherNames ?? '').trim();
-    const fullName = String(req.body?.fullName ?? `${surname} ${otherNames}`).trim();
+    const surname = toUpperName(req.body?.surname ?? '');
+    const otherNames = toUpperName(req.body?.otherNames ?? '');
+    const fullName = toUpperName(req.body?.fullName ?? `${surname} ${otherNames}`);
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? '').trim();
@@ -462,7 +851,7 @@ itRouter.post('/teachers', requireAuth, async (req: AuthRequest, res) => {
         and(
           eq(teachers.schoolId, schoolId),
           email
-            ? or(eq(teachers.phoneNumber, phoneNumber), ilike(teachers.email, email))
+            ? or(eq(teachers.phoneNumber, phoneNumber), ciLike(teachers.email, email))
             : eq(teachers.phoneNumber, phoneNumber)
         )
       )
@@ -474,10 +863,16 @@ itRouter.post('/teachers', requireAuth, async (req: AuthRequest, res) => {
     }
 
     const passwordHash = await bcrypt.hash('123456', 10);
-    const [created] = await db
-      .insert(teachers)
-      .values({ schoolId, fullName, email, phoneNumber, gender, level, passwordHash, requiresReset: 1 })
-      .returning();
+    const [created] = await insertReturning(db, teachers, {
+      schoolId,
+      fullName,
+      email,
+      phoneNumber,
+      gender,
+      level,
+      passwordHash,
+      requiresReset: 1,
+    });
 
     res.status(201).json({
       teacher: created,
@@ -494,7 +889,7 @@ itRouter.put('/teachers/:id', requireAuth, async (req: AuthRequest, res) => {
     const schoolId = req.dbUser!.linkedSchoolId!;
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid teacher ID.' });
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim() || 'Male';
@@ -519,11 +914,12 @@ itRouter.put('/teachers/:id', requireAuth, async (req: AuthRequest, res) => {
       updateData.passwordHash = await bcrypt.hash(newPassword.trim(), 10);
     }
 
-    const [updated] = await db
-      .update(teachers)
-      .set(updateData)
-      .where(and(eq(teachers.id, id), eq(teachers.schoolId, schoolId)))
-      .returning();
+    const [updated] = await updateReturning(
+      db,
+      teachers,
+      updateData,
+      and(eq(teachers.id, id), eq(teachers.schoolId, schoolId))
+    );
     if (!updated) return res.status(404).json({ error: 'Teacher not found in this school.' });
 
     res.json({ teacher: updated });
@@ -538,10 +934,11 @@ itRouter.delete('/teachers/:id', requireAuth, async (req: AuthRequest, res) => {
     const schoolId = req.dbUser!.linkedSchoolId!;
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'Invalid teacher ID.' });
-    const [deleted] = await db
-      .delete(teachers)
-      .where(and(eq(teachers.id, id), eq(teachers.schoolId, schoolId)))
-      .returning();
+    const [deleted] = await deleteReturning(
+      db,
+      teachers,
+      and(eq(teachers.id, id), eq(teachers.schoolId, schoolId))
+    );
     if (!deleted) return res.status(404).json({ error: 'Teacher not found in this school.' });
     res.json({ success: true });
   } catch (err) {
@@ -567,13 +964,16 @@ itRouter.get('/assignments', requireAuth, async (req: AuthRequest, res) => {
 
     res.json({
       schoolLevel: school?.schoolLevel ?? 'secondary',
-      teachers: teacherRows,
+      teachers: teacherRows.map((t) => ({
+        ...t,
+        fullName: toUpperName(t.fullName),
+      })),
       grades: gradeRows,
       classes: classRows,
       subjects: subjectRows,
       assignments: assignRows.map((a) => ({
         ...a,
-        teacherName: tMap.get(a.teacherId)?.fullName ?? 'Unknown',
+        teacherName: toUpperName(tMap.get(a.teacherId)?.fullName ?? 'Unknown'),
         teacherLevel: tMap.get(a.teacherId)?.level ?? 'secondary',
         subjectName: sMap.get(a.subjectId) ?? 'Unknown',
       })),
@@ -628,10 +1028,13 @@ itRouter.post('/assignments', requireAuth, async (req: AuthRequest, res) => {
       return res.status(409).json({ error: 'This assignment already exists for the selected teacher.' });
     }
 
-    const [created] = await db
-      .insert(teacherAssignments)
-      .values({ schoolId, teacherId, subjectId, gradeLevel, className })
-      .returning();
+    const [created] = await insertReturning(db, teacherAssignments, {
+      schoolId,
+      teacherId,
+      subjectId,
+      gradeLevel,
+      className,
+    });
 
     res.status(201).json({ assignment: created });
   } catch (err) {
@@ -669,11 +1072,14 @@ itRouter.get('/students', requireAuth, async (req: AuthRequest, res) => {
   if (!requireRole(req, res, 'school_it')) return;
   try {
     const schoolId = req.dbUser!.linkedSchoolId!;
-    const [studentRows, enrollmentRows, gradeRows, classRows] = await Promise.all([
+    const previewYear = String(req.query.academicYear ?? '').trim() || String(new Date().getFullYear());
+    await ensureSchoolStudentsHaveSystemIds(schoolId);
+    const [studentRows, enrollmentRows, gradeRows, classRows, nextSystemId] = await Promise.all([
       db.select().from(students).where(eq(students.schoolId, schoolId)).orderBy(asc(students.fullName)),
       db.select().from(studentEnrollments).where(eq(studentEnrollments.schoolId, schoolId)).orderBy(desc(studentEnrollments.id)),
       db.select().from(gradeLevels).where(eq(gradeLevels.schoolId, schoolId)).orderBy(asc(gradeLevels.gradeName)),
       db.select().from(classNames).where(eq(classNames.schoolId, schoolId)).orderBy(asc(classNames.className)),
+      previewNextStudentSystemIdForSchool(schoolId, previewYear),
     ]);
 
     const latestEnrollmentMap = new Map<number, typeof studentEnrollments.$inferSelect>();
@@ -691,6 +1097,7 @@ itRouter.get('/students', requireAuth, async (req: AuthRequest, res) => {
       const enr = latestEnrollmentMap.get(s.id);
       return {
         ...s,
+        fullName: toUpperName(s.fullName),
         enrollmentId: enr?.id ?? null,
         academicYear: enr?.academicYear ?? '',
         gradeLevel: enr?.gradeLevel ?? '',
@@ -700,7 +1107,7 @@ itRouter.get('/students', requireAuth, async (req: AuthRequest, res) => {
       };
     });
 
-    res.json({ students: list, grades: gradeRows, classes: classRows, years });
+    res.json({ students: list, grades: gradeRows, classes: classRows, years, nextSystemId });
   } catch (err) {
     sendServerError(res, 'Fetch students failed:', err);
   }
@@ -718,7 +1125,6 @@ itRouter.post('/students/enroll', requireAuth, async (req: AuthRequest, res) => 
       gradeLevel: String(req.body?.gradeLevel ?? ''),
       className: String(req.body?.className ?? ''),
       academicYear: String(req.body?.academicYear ?? new Date().getFullYear()),
-      studentIdNumber: String(req.body?.studentIdNumber ?? ''),
     });
 
     res.status(201).json(result);
@@ -739,7 +1145,8 @@ itRouter.post('/students/import', requireAuth, async (req: AuthRequest, res) => 
 
     res.status(201).json({
       importedCount: createdStudents.length,
-      message: `Successfully enrolled ${createdStudents.length} ${createdStudents.length === 1 ? 'student' : 'students'} from Excel.`,
+      students: createdStudents,
+      message: `Successfully enrolled ${createdStudents.length} ${createdStudents.length === 1 ? 'student' : 'students'} and assigned System ID numbers.`,
     });
   } catch (err) {
     if (err instanceof ServiceValidationError) {
@@ -758,7 +1165,7 @@ itRouter.put('/students/:id', requireAuth, async (req: AuthRequest, res) => {
     const schoolId = req.dbUser!.linkedSchoolId!;
     const studentId = parsePositiveInt(req.params.id);
     if (!studentId) return res.status(400).json({ error: 'Invalid student ID.' });
-    const fullName = String(req.body?.fullName ?? '').trim().toUpperCase();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const gender = String(req.body?.gender ?? '').trim();
     const dob = String(req.body?.dob ?? '').trim() || null;
     const gradeLevel = String(req.body?.gradeLevel ?? '').trim();
@@ -769,11 +1176,12 @@ itRouter.put('/students/:id', requireAuth, async (req: AuthRequest, res) => {
       return res.status(400).json({ error: 'Student full name and gender are required.' });
     }
 
-    const [updatedStudent] = await db
-      .update(students)
-      .set({ fullName, gender, dob })
-      .where(and(eq(students.id, studentId), eq(students.schoolId, schoolId)))
-      .returning();
+    const [updatedStudent] = await updateReturning(
+      db,
+      students,
+      { fullName, gender, dob },
+      and(eq(students.id, studentId), eq(students.schoolId, schoolId))
+    );
     if (!updatedStudent) {
       return res.status(404).json({ error: 'Student not found in this school.' });
     }
@@ -895,10 +1303,11 @@ itRouter.delete('/students/:id', requireAuth, async (req: AuthRequest, res) => {
     const schoolId = req.dbUser!.linkedSchoolId!;
     const studentId = parsePositiveInt(req.params.id);
     if (!studentId) return res.status(400).json({ error: 'Invalid student ID.' });
-    const [deleted] = await db
-      .delete(students)
-      .where(and(eq(students.id, studentId), eq(students.schoolId, schoolId)))
-      .returning();
+    const [deleted] = await deleteReturning(
+      db,
+      students,
+      and(eq(students.id, studentId), eq(students.schoolId, schoolId))
+    );
     if (!deleted) return res.status(404).json({ error: 'Student not found in this school.' });
     res.json({ success: true });
   } catch (err) {
@@ -916,7 +1325,9 @@ itRouter.get('/parents', requireAuth, async (req: AuthRequest, res) => {
       db.select().from(parentStudents).where(eq(parentStudents.schoolId, schoolId)),
       db.select().from(students).where(eq(students.schoolId, schoolId)).orderBy(asc(students.fullName)),
     ]);
-    const studentMap = new Map(studentRows.map((s) => [s.id, s]));
+    const studentMap = new Map(
+      studentRows.map((s) => [s.id, { ...s, fullName: toUpperName(s.fullName) }])
+    );
 
     res.json({
       parents: parentRows.map((p) => ({
@@ -930,7 +1341,7 @@ itRouter.get('/parents', requireAuth, async (req: AuthRequest, res) => {
           .map((l) => studentMap.get(l.studentId))
           .filter(Boolean),
       })),
-      students: studentRows,
+      students: studentRows.map((s) => ({ ...s, fullName: toUpperName(s.fullName) })),
     });
   } catch (err) {
     sendServerError(res, 'Fetch parents failed:', err);
@@ -958,7 +1369,7 @@ itRouter.post('/parents', requireAuth, async (req: AuthRequest, res) => {
         and(
           eq(parents.schoolId, schoolId),
           email
-            ? or(eq(parents.phoneNumber, phoneNumber), ilike(parents.email, email))
+            ? or(eq(parents.phoneNumber, phoneNumber), ciLike(parents.email, email))
             : eq(parents.phoneNumber, phoneNumber)
         )
       )
@@ -981,10 +1392,14 @@ itRouter.post('/parents', requireAuth, async (req: AuthRequest, res) => {
     }
 
     const passwordHash = await bcrypt.hash('123456', 10);
-    const [created] = await db
-      .insert(parents)
-      .values({ schoolId, fullName, phoneNumber, email, relationship, passwordHash })
-      .returning();
+    const [created] = await insertReturning(db, parents, {
+      schoolId,
+      fullName,
+      phoneNumber,
+      email,
+      relationship,
+      passwordHash,
+    });
 
     if (studentId > 0) {
       await db.insert(parentStudents).values({ schoolId, parentId: created.id, studentId });
@@ -1042,7 +1457,9 @@ itRouter.get('/reports/filters', requireAuth, async (req: AuthRequest, res) => {
     const years = Array.from(new Set(filteredEnr.map((e) => e.academicYear))).sort((a, b) =>
       b.localeCompare(a)
     );
-    const grades = Array.from(new Set(filteredEnr.map((e) => e.gradeLevel))).sort();
+    const grades = Array.from(new Set(filteredEnr.map((e) => e.gradeLevel))).sort(
+      compareZambianGrades
+    );
     const classesByGrade: Record<string, string[]> = {};
     for (const e of filteredEnr) {
       if (!classesByGrade[e.gradeLevel]) classesByGrade[e.gradeLevel] = [];
@@ -1169,6 +1586,7 @@ itRouter.get('/assistants', requireAuth, async (req: AuthRequest, res) => {
       currentOfficerRoleType: me?.roleType === 'assistant' ? 'assistant' : 'primary',
       officers: rows.map((r) => ({
         ...r,
+        fullName: toUpperName(r.fullName),
         requiresReset: r.requiresReset || r.forcePasswordChange,
       })),
     });

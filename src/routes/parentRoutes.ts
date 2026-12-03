@@ -1,5 +1,6 @@
-import { and, desc, eq, ilike, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { Router } from 'express';
+import { ciLike } from '../db/compat.ts';
 import { db } from '../db/index.ts';
 import {
   parents,
@@ -11,7 +12,7 @@ import {
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
 import { buildResultComparisonAnalysis } from '../services/analyticsService.ts';
 import { buildClassAcademicData } from '../services/reportService.ts';
-import { parsePositiveInt, requireRole, sendServerError } from './helpers.ts';
+import { parsePositiveInt, requireRole, sendServerError, toUpperName } from './helpers.ts';
 
 export const parentRouter = Router();
 
@@ -100,6 +101,7 @@ parentRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
         const latest = enrollments.find((e) => e.studentId === c.id);
         return {
           ...c,
+          fullName: toUpperName(c.fullName),
           gradeLevel: latest?.gradeLevel ?? '',
           className: latest?.className ?? '',
           academicYear: latest?.academicYear ?? '',
@@ -133,7 +135,7 @@ parentRouter.post('/link-child', requireAuth, async (req: AuthRequest, res) => {
       .where(
         and(
           eq(students.schoolId, schoolId),
-          ilike(students.studentIdNumber, studentIdNumber)
+          ciLike(students.studentIdNumber, studentIdNumber)
         )
       )
       .limit(1);
@@ -162,7 +164,13 @@ parentRouter.post('/link-child', requireAuth, async (req: AuthRequest, res) => {
         .values({ schoolId, parentId, studentId: student.id });
     }
 
-    res.json({ success: true, student });
+    res.json({
+      success: true,
+      student: {
+        ...student,
+        fullName: toUpperName(student.fullName),
+      },
+    });
   } catch (err) {
     sendServerError(res, 'Link child failed:', err);
   }

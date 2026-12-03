@@ -586,7 +586,7 @@ export function DistrictAdminLeadershipPanel({ onChanged }: DistrictAdminLeaders
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="text-sm font-bold text-slate-900">
-                        {o.fullName}
+                        <span className="uppercase">{o.fullName}</span>
                         {o.isActive === 0 && (
                           <span className="text-xs font-semibold text-red-700 ml-1.5">
                             · Inactive
@@ -670,7 +670,7 @@ export function DistrictAdminLeadershipPanel({ onChanged }: DistrictAdminLeaders
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="text-sm font-bold text-slate-900">
-                        {u.fullName}
+                        <span className="uppercase">{u.fullName}</span>
                         {roleTab === 'it' && (
                           <span className="text-xs font-semibold text-[#1e3a8a] ml-1.5">
                             · {u.roleLabel || (u.roleType === 'assistant' ? 'Assistant IT' : 'Senior School IT')}

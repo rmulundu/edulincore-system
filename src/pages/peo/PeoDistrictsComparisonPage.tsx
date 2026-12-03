@@ -557,7 +557,10 @@ export function PeoDistrictsComparisonPage({ onIssueDirective }: PeoDistrictsCom
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 mt-1">
                   <span className="inline-flex items-center gap-1 font-semibold text-slate-800">
                     <UserCheck className="w-3.5 h-3.5 text-emerald-700" />
-                    <span>DEBS: {activeDetail.debsOfficer.fullName}</span>
+                    <span>
+                      DEBS:{' '}
+                      <span className="uppercase">{activeDetail.debsOfficer.fullName}</span>
+                    </span>
                   </span>
                   <span>&middot; {activeDetail.debsOfficer.email}</span>
                   <span className="inline-flex items-center gap-1">

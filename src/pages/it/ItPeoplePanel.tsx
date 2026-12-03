@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, FileSpreadsheet, Plus, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
 import { getSectionForGrade, isCombinedSchoolLevel } from '../../lib/grading.ts';
@@ -27,6 +27,12 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
   const [err, setErr] = useState('');
   const [confirmDeleteStudentId, setConfirmDeleteStudentId] = useState<number | null>(null);
   const [confirmDeleteAssignmentId, setConfirmDeleteAssignmentId] = useState<number | null>(null);
+  const [lastEnrolled, setLastEnrolled] = useState<{
+    fullName: string;
+    studentIdNumber: string;
+    classLabel: string;
+  } | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
 
   // Students state
   const [studentsList, setStudentsList] = useState<Array<{
@@ -47,6 +53,7 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
   const [stuGrade, setStuGrade] = useState('');
   const [stuClass, setStuClass] = useState('');
   const [stuYear, setStuYear] = useState('2026');
+  const [nextSystemId, setNextSystemId] = useState('');
   const [importModalOpen, setImportModalOpen] = useState(false);
 
   // Teachers & Assignments state
@@ -101,14 +108,17 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
     if (!idToken) return;
     try {
       if (section === 'students') {
+        const yrParam = /^\d{4}$/.test(stuYear.trim()) ? `?academicYear=${encodeURIComponent(stuYear.trim())}` : '';
         const res = await apiRequest<{
           students: typeof studentsList;
           grades: typeof grades;
           classes: typeof classes;
-        }>('/api/it/students', { token: idToken });
+          nextSystemId?: string;
+        }>(`/api/it/students${yrParam}`, { token: idToken });
         setStudentsList(res.students || []);
         setGrades(res.grades || []);
         setClasses(res.classes || []);
+        setNextSystemId(res.nextSystemId || '');
         if (res.grades?.length) {
           setStuGrade((prev) => prev || res.grades[0].gradeName);
         }
@@ -155,7 +165,7 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Unable to load records.');
     }
-  }, [idToken, section]);
+  }, [idToken, section, stuYear]);
 
   useEffect(() => {
     setMsg('');
@@ -195,8 +205,12 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
     e.preventDefault();
     setErr('');
     setMsg('');
+    setCopiedId(false);
     try {
-      await apiRequest('/api/it/students/enroll', {
+      const res = await apiRequest<{
+        student: { fullName: string; studentIdNumber: string };
+        enrollment: { gradeLevel: string; className: string };
+      }>('/api/it/students/enroll', {
         method: 'POST',
         token: idToken,
         body: {
@@ -208,7 +222,15 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
         },
       });
       setStuName('');
-      setMsg('Student enrolled and assigned ID number.');
+      const classLabel = `${res.enrollment.gradeLevel} ${res.enrollment.className}`.trim();
+      setLastEnrolled({
+        fullName: res.student.fullName,
+        studentIdNumber: res.student.studentIdNumber,
+        classLabel,
+      });
+      setMsg(
+        `Student enrolled in ${classLabel} · Assigned System ID: ${res.student.studentIdNumber}`
+      );
       await load();
       onChanged();
     } catch (e) {
@@ -383,7 +405,29 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
           </button>
         </div>
       )}
-      {msg && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">{msg}</div>}
+      {msg && (
+        <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold">{msg}</span>
+          {section === 'students' && lastEnrolled && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(lastEnrolled.studentIdNumber);
+                  setCopiedId(true);
+                  setTimeout(() => setCopiedId(false), 2000);
+                } catch {
+                  // Ignore clipboard restrictions
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-emerald-300 text-emerald-900 font-mono font-bold hover:bg-emerald-100 cursor-pointer whitespace-nowrap"
+            >
+              {copiedId ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedId ? 'Copied' : `Copy ID: ${lastEnrolled.studentIdNumber}`}</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {section === 'students' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -477,9 +521,19 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
                   </select>
                 </div>
               </div>
-              <p className="text-[11px] text-slate-500">
-                Student IDs are auto-generated as Admission Year + School Code + Serial (e.g. 2650093).
-              </p>
+              <div>
+                <span className="block text-xs font-semibold text-slate-700 mb-1">
+                  System ID (Autogenerated)
+                </span>
+                <div className="w-full px-3 py-2 border border-blue-200 bg-blue-50/70 rounded-lg text-xs flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-[#1e3a8a] tabular-nums">
+                    {nextSystemId || 'Autogenerated on save'}
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-600">
+                    Assigned automatically
+                  </span>
+                </div>
+              </div>
               <button
                 type="submit"
                 className="w-full py-2.5 rounded-lg bg-[#1e3a8a] text-white text-sm font-semibold hover:bg-blue-950 cursor-pointer whitespace-nowrap"
@@ -520,7 +574,7 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
               <table className="w-full text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
-                    <th className="text-left px-3 py-2">ID</th>
+                    <th className="text-left px-3 py-2">System ID</th>
                     <th className="text-left px-3 py-2">Name</th>
                     <th className="text-left px-3 py-2">Class</th>
                     <th className="text-left px-3 py-2">Year</th>
@@ -547,10 +601,10 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
                     }
                     return filtered.map((s) => (
                       <tr key={s.id} className="border-b border-slate-100">
-                        <td className="px-3 py-2.5 font-mono text-slate-600 tabular-nums">
+                        <td className="px-3 py-2.5 font-mono font-bold text-[#1e3a8a] tabular-nums">
                           {s.studentIdNumber}
                         </td>
-                        <td className="px-3 py-2.5 font-semibold text-slate-900">
+                        <td className="px-3 py-2.5 font-semibold text-slate-900 uppercase">
                           {s.fullName}
                         </td>
                         <td className="px-3 py-2.5">
@@ -749,13 +803,15 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
                   <option value="">Select Teacher</option>
                   {teachersList.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.fullName} ({t.level === 'primary' ? 'Primary' : 'Secondary'})
+                      {t.fullName.toUpperCase()} ({t.level === 'primary' ? 'Primary' : 'Secondary'})
                     </option>
                   ))}
                 </select>
                 {selectedAssignTeacher && (
                   <div className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-semibold text-[#1e3a8a]">
-                    Section Rule: <strong>{selectedAssignTeacher.fullName}</strong> is registered under{' '}
+                    Section Rule:{' '}
+                    <strong className="uppercase">{selectedAssignTeacher.fullName}</strong> is
+                    registered under{' '}
                     <span className="uppercase">{selectedAssignTeacher.level}</span> and can only be
                     assigned {selectedAssignTeacher.level === 'primary' ? 'ECE – Grade 7' : 'Form 1–5 / Grade 8–12'} classes.
                   </div>
@@ -854,7 +910,7 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
                     key={t.id}
                     className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs flex items-center gap-2 tabular-nums"
                   >
-                    <span className="font-bold text-slate-900">{t.fullName}</span>
+                    <span className="font-bold text-slate-900 uppercase">{t.fullName}</span>
                     <span className="text-slate-400" aria-hidden="true">&middot;</span>
                     <span
                       className={`text-[11px] font-bold uppercase ${
@@ -893,7 +949,7 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
                       const sec = getSectionForGrade(a.gradeLevel);
                       return (
                         <tr key={a.id} className="border-b border-slate-100">
-                          <td className="px-3 py-2.5 font-semibold">{a.teacherName}</td>
+                          <td className="px-3 py-2.5 font-semibold uppercase">{a.teacherName}</td>
                           <td className="px-3 py-2.5">
                             <span
                               className={`text-[11px] font-bold uppercase ${
@@ -1023,7 +1079,7 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
                   <option value="">Link Student (Optional)</option>
                   {studentsList.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.fullName} ({s.studentIdNumber})
+                      {s.fullName.toUpperCase()} ({s.studentIdNumber})
                     </option>
                   ))}
                 </select>
@@ -1071,7 +1127,9 @@ export function ItPeoplePanel({ section, onChanged }: ItPeoplePanelProps) {
                           {p.children.length === 0 ? (
                             <span className="text-slate-400">None linked</span>
                           ) : (
-                            p.children.map((c) => `${c.fullName} (${c.studentIdNumber})`).join(', ')
+                            p.children
+                              .map((c) => `${c.fullName.toUpperCase()} (${c.studentIdNumber})`)
+                              .join(', ')
                           )}
                         </td>
                       </tr>

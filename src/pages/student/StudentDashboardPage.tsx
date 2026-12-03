@@ -103,7 +103,7 @@ export function StudentDashboardPage({ session, onLogout }: StudentDashboardPage
           <div className="no-print bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs">
             <div>
               <h1 className="text-xl font-extrabold text-[#1e3a8a]">
-                Welcome, {session.profile.fullName}
+                Welcome, <span className="uppercase">{session.profile.fullName}</span>
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
                 Student ID:{' '}

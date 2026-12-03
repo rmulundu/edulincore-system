@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Mail, Phone, Send, ShieldCheck, X } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
+import { ProvinceDistrictSelect } from './ProvinceDistrictSelect.tsx';
 
 interface DemoRequestModalProps {
   open: boolean;
@@ -31,7 +32,8 @@ export function DemoRequestModal({
       ? 'debs_district'
       : 'school_secondary'
   );
-  const [district, setDistrict] = useState('');
+  const [province, setProvince] = useState('Lusaka');
+  const [district, setDistrict] = useState('Lusaka');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -261,39 +263,29 @@ export function DemoRequestModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="demo-district"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
-                  >
-                    District
-                  </label>
-                  <input
-                    id="demo-district"
-                    type="text"
-                    value={district}
-                    onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="e.g. Mansa"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="demo-email"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
-                  >
-                    Email (Optional)
-                  </label>
-                  <input
-                    id="demo-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@school.edu.zm"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
-                  />
-                </div>
+              <ProvinceDistrictSelect
+                province={province}
+                onProvinceChange={setProvince}
+                district={district}
+                onDistrictChange={setDistrict}
+                canAddDistrict={false}
+              />
+
+              <div>
+                <label
+                  htmlFor="demo-email"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Email (Optional)
+                </label>
+                <input
+                  id="demo-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@school.edu.zm"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+                />
               </div>
 
               <div>

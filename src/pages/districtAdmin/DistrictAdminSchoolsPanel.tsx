@@ -254,15 +254,16 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label htmlFor="da-school-code" className="block text-xs font-semibold text-slate-700 mb-1">
-                  School ID Code
+                  School Center Code <span className="text-red-600">*</span>
                 </label>
                 <input
                   id="da-school-code"
                   type="text"
+                  required
                   value={schoolCode}
-                  onChange={(e) => setSchoolCode(e.target.value)}
-                  placeholder="e.g. 502"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono"
+                  onChange={(e) => setSchoolCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. ECZ-502"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono uppercase"
                 />
               </div>
               <div>
@@ -277,9 +278,9 @@ export function DistrictAdminSchoolsPanel({ onChanged }: DistrictAdminSchoolsPan
                   }
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                 >
-                  <option value="primary">Primary</option>
-                  <option value="secondary">Secondary</option>
-                  <option value="combined">Combined</option>
+                  <option value="primary">Primary (Grades 1–7)</option>
+                  <option value="secondary">Secondary (Form 1–6 / Grade 10–12)</option>
+                  <option value="combined">Combined (Primary &amp; Secondary)</option>
                 </select>
               </div>
             </div>

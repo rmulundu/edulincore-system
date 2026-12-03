@@ -49,6 +49,7 @@ interface ValidatedMarkImportRow {
 }
 
 const REQUIRED_MARK_HEADERS = ['Student ID', 'Full Name', 'Score', 'Absent'];
+const MAX_BATCH_SAVE_SIZE = 20;
 
 export function MarkExcelImportModal({
   assignments,
@@ -80,6 +81,12 @@ export function MarkExcelImportModal({
   const [previewRows, setPreviewRows] = useState<ValidatedMarkImportRow[]>([]);
   const [confirmedComplete, setConfirmedComplete] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitProgress, setSubmitProgress] = useState<{
+    currentBatch: number;
+    totalBatches: number;
+    savedSoFar: number;
+    totalToSave: number;
+  } | null>(null);
 
   const gradeList = useMemo(
     () => Array.from(new Set(assignments.map((a) => a.gradeLevel))).sort(),
@@ -181,7 +188,7 @@ export function MarkExcelImportModal({
         name: 'Marks',
         rows: [
           ['Student ID', 'Full Name', 'Score', 'Absent'],
-          ...roster.map((s) => [s.studentIdNumber, s.fullName, '', 'NO']),
+          ...roster.map((s) => [s.studentIdNumber, s.fullName.toUpperCase(), '', 'NO']),
         ],
         colWidths: [18, 30, 12, 12],
       },
@@ -324,38 +331,76 @@ export function MarkExcelImportModal({
 
   const handleFinalSubmit = async () => {
     if (!idToken || !ready || previewRows.length === 0 || !confirmedComplete) return;
+    const orderedRows = [...previewRows].sort((a, b) => a.enrollmentId - b.enrollmentId);
+    const totalBatches = Math.ceil(orderedRows.length / MAX_BATCH_SAVE_SIZE);
+
     setSubmitting(true);
     setValidationErrors([]);
+    setSubmitProgress({
+      currentBatch: 1,
+      totalBatches,
+      savedSoFar: 0,
+      totalToSave: orderedRows.length,
+    });
+
+    let savedSoFar = 0;
+    let completedBatches = 0;
+
     try {
-      await apiRequest('/api/teacher/marks/batch', {
-        method: 'POST',
-        token: idToken,
-        idempotent: true,
-        maxRetries: 3,
-        timeoutMs: 30000,
-        body: {
-          academicYear: year,
-          term,
-          assessmentType,
-          gradeLevel: grade,
-          className,
-          subjectId,
-          entries: previewRows.map((r) => ({
-            enrollmentId: r.enrollmentId,
-            studentId: r.studentId,
-            studentIdNumber: r.studentIdNumber,
-            score: r.absent ? '' : r.score,
-            absent: r.absent,
-          })),
-        },
-      });
-      onImported(previewRows.length);
+      for (let offset = 0; offset < orderedRows.length; offset += MAX_BATCH_SAVE_SIZE) {
+        const chunk = orderedRows.slice(offset, offset + MAX_BATCH_SAVE_SIZE);
+        const currentBatch = Math.floor(offset / MAX_BATCH_SAVE_SIZE) + 1;
+
+        setSubmitProgress({
+          currentBatch,
+          totalBatches,
+          savedSoFar,
+          totalToSave: orderedRows.length,
+        });
+
+        await apiRequest('/api/teacher/marks/batch', {
+          method: 'POST',
+          token: idToken,
+          idempotent: true,
+          maxRetries: 3,
+          timeoutMs: 30000,
+          body: {
+            academicYear: year,
+            term,
+            assessmentType,
+            gradeLevel: grade,
+            className,
+            subjectId,
+            entries: chunk.map((r) => ({
+              enrollmentId: r.enrollmentId,
+              studentId: r.studentId,
+              studentIdNumber: r.studentIdNumber,
+              score: r.absent ? '' : r.score,
+              absent: r.absent,
+            })),
+          },
+        });
+
+        savedSoFar += chunk.length;
+        completedBatches = currentBatch;
+        setSubmitProgress({
+          currentBatch,
+          totalBatches,
+          savedSoFar,
+          totalToSave: orderedRows.length,
+        });
+      }
+      onImported(orderedRows.length);
     } catch (e) {
+      const baseMsg = e instanceof Error ? e.message : 'Unable to submit imported marks.';
       setValidationErrors([
-        e instanceof Error ? e.message : 'Unable to submit imported marks.',
+        completedBatches > 0
+          ? `${baseMsg} (${savedSoFar} of ${orderedRows.length} marks across ${completedBatches} batch(es) already saved).`
+          : baseMsg,
       ]);
     } finally {
       setSubmitting(false);
+      setSubmitProgress(null);
     }
   };
 
@@ -607,7 +652,7 @@ export function MarkExcelImportModal({
                     {previewRows.map((r) => (
                       <tr key={r.enrollmentId}>
                         <td className="px-3 py-2 font-mono text-slate-600">{r.studentIdNumber}</td>
-                        <td className="px-3 py-2 font-bold text-slate-900">{r.fullName}</td>
+                        <td className="px-3 py-2 font-bold text-slate-900 uppercase">{r.fullName}</td>
                         <td className="px-3 py-2 text-center font-bold">
                           {r.absent ? 'ABS' : r.score}
                         </td>
@@ -671,7 +716,13 @@ export function MarkExcelImportModal({
             className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{submitting ? 'Submitting Marks...' : `Submit Final Marks (${previewRows.length || 0})`}</span>
+            <span>
+              {submitting
+                ? submitProgress && submitProgress.totalBatches > 1
+                  ? `Submitting Batch ${submitProgress.currentBatch}/${submitProgress.totalBatches} (${submitProgress.savedSoFar}/${submitProgress.totalToSave})...`
+                  : 'Submitting Marks...'
+                : `Submit Final Marks (${previewRows.length || 0})`}
+            </span>
           </button>
         </div>
       </div>

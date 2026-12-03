@@ -492,7 +492,8 @@ export function ResultComparisonAnalyticsSection({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-extrabold text-[#1e3a8a]">
-                Personal Progress: {data.learnerSummary.studentName}
+                Personal Progress:{' '}
+                <span className="uppercase">{data.learnerSummary.studentName}</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Student ID {data.learnerSummary.studentIdNumber} &middot; {data.learnerSummary.gender}

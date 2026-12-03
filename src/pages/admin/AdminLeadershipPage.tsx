@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, KeyRound, Landmark, Pencil, Search, Shield, Trash2, UserPlus } from 'lucide-react';
 import { PasswordInput } from '../../components/PasswordInput.tsx';
 import { PasswordStrengthMeter } from '../../components/PasswordStrengthMeter.tsx';
+import { ProvinceDistrictSelect } from '../../components/ProvinceDistrictSelect.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
 
@@ -12,12 +13,16 @@ interface AdminLeadershipPageProps {
 interface SchoolOption {
   id: number;
   schoolName: string;
+  schoolCode?: string | null;
+  district?: string | null;
+  province?: string | null;
 }
 
 interface StaffItem {
   id: number;
   schoolId: number;
   schoolName: string;
+  schoolCode?: string | null;
   fullName: string;
   email: string | null;
   phoneNumber: string;
@@ -624,6 +629,8 @@ export function AdminLeadershipPage({ onChanged }: AdminLeadershipPageProps) {
                     {schools.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.schoolName}
+                        {s.schoolCode ? ` · ${s.schoolCode}` : ''}
+                        {s.district ? ` (${s.district})` : ''}
                       </option>
                     ))}
                   </select>
@@ -649,42 +656,15 @@ export function AdminLeadershipPage({ onChanged }: AdminLeadershipPageProps) {
               </>
             ) : roleTab === 'debs' || roleTab === 'district_admins' ? (
               <>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label htmlFor="ldr-dist" className="block text-xs font-semibold text-slate-700 mb-1">
-                      Assigned District
-                    </label>
-                    <input
-                      id="ldr-dist"
-                      type="text"
-                      required
-                      list="edulin-districts-list"
-                      value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                      placeholder="e.g. Mansa"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                    />
-                    <datalist id="edulin-districts-list">
-                      {districts.map((d) => (
-                        <option key={d} value={d} />
-                      ))}
-                    </datalist>
-                  </div>
-                  <div>
-                    <label htmlFor="ldr-prov" className="block text-xs font-semibold text-slate-700 mb-1">
-                      Province
-                    </label>
-                    <input
-                      id="ldr-prov"
-                      type="text"
-                      list="edulin-provinces-list"
-                      value={province}
-                      onChange={(e) => setProvince(e.target.value)}
-                      placeholder="Luapula"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                    />
-                  </div>
-                </div>
+                <ProvinceDistrictSelect
+                  province={province}
+                  onProvinceChange={setProvince}
+                  district={district}
+                  onDistrictChange={setDistrict}
+                  required
+                  provinceLabel="Province"
+                  districtLabel="Assigned District"
+                />
                 <div>
                   <label htmlFor="ldr-debs-title" className="block text-xs font-semibold text-slate-700 mb-1">
                     Office Title
@@ -706,26 +686,15 @@ export function AdminLeadershipPage({ onChanged }: AdminLeadershipPageProps) {
               </>
             ) : (
               <>
-                <div>
-                  <label htmlFor="ldr-peo-prov" className="block text-xs font-semibold text-slate-700 mb-1">
-                    Assigned Province
-                  </label>
-                  <input
-                    id="ldr-peo-prov"
-                    type="text"
-                    required
-                    list="edulin-provinces-list"
-                    value={province}
-                    onChange={(e) => setProvince(e.target.value)}
-                    placeholder="e.g. Luapula"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                  />
-                  <datalist id="edulin-provinces-list">
-                    {provinces.map((p) => (
-                      <option key={p} value={p} />
-                    ))}
-                  </datalist>
-                </div>
+                <ProvinceDistrictSelect
+                  mode="province-only"
+                  province={province}
+                  onProvinceChange={setProvince}
+                  district={district}
+                  onDistrictChange={setDistrict}
+                  required
+                  provinceLabel="Assigned Province"
+                />
                 <div>
                   <label htmlFor="ldr-peo-title" className="block text-xs font-semibold text-slate-700 mb-1">
                     Office Title
@@ -911,6 +880,8 @@ export function AdminLeadershipPage({ onChanged }: AdminLeadershipPageProps) {
                   {schools.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.schoolName}
+                      {s.schoolCode ? ` · ${s.schoolCode}` : ''}
+                      {s.district ? ` (${s.district})` : ''}
                     </option>
                   ))}
                 </select>
@@ -975,7 +946,7 @@ export function AdminLeadershipPage({ onChanged }: AdminLeadershipPageProps) {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-slate-900 text-sm">{u.fullName}</span>
+                        <span className="font-bold text-slate-900 text-sm uppercase">{u.fullName}</span>
                         {roleTab === 'it' && (
                           <span className="text-xs font-semibold text-[#1e3a8a]">
                             &middot; {u.roleLabel || (u.roleType === 'assistant' ? 'Assistant IT' : 'Senior School IT')}
@@ -1057,7 +1028,7 @@ export function AdminLeadershipPage({ onChanged }: AdminLeadershipPageProps) {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-slate-900 text-sm">{o.fullName}</span>
+                        <span className="font-bold text-slate-900 text-sm uppercase">{o.fullName}</span>
                         <span className="text-xs font-semibold text-[#1e3a8a]">
                           &middot; {o.district}
                         </span>
@@ -1138,7 +1109,7 @@ export function AdminLeadershipPage({ onChanged }: AdminLeadershipPageProps) {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-slate-900 text-sm">{o.fullName}</span>
+                        <span className="font-bold text-slate-900 text-sm uppercase">{o.fullName}</span>
                         <span className="text-xs font-semibold text-[#1e3a8a]">
                           &middot; {o.province} Province
                         </span>
@@ -1218,7 +1189,7 @@ export function AdminLeadershipPage({ onChanged }: AdminLeadershipPageProps) {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-slate-900 text-sm">{o.fullName}</span>
+                        <span className="font-bold text-slate-900 text-sm uppercase">{o.fullName}</span>
                         <span className="text-xs font-semibold text-[#1e3a8a]">
                           &middot; {o.district}
                         </span>

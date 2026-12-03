@@ -103,7 +103,7 @@ export function TeacherDashboardPage({ session, onLogout }: TeacherDashboardPage
           <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h1 className="text-2xl font-extrabold text-[#1e3a8a]">
-                Welcome, {session.profile.fullName}
+                Welcome, <span className="uppercase">{session.profile.fullName}</span>
               </h1>
               <p className="text-sm text-slate-600 mt-1">
                 {session.schoolName} &middot; Section &amp; Grading:{' '}

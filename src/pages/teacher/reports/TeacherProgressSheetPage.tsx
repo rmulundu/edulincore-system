@@ -414,7 +414,7 @@ export function TeacherProgressSheetPage({
                       <td className="px-4 py-3 text-center text-slate-400 font-medium">
                         {idx + 1}
                       </td>
-                      <td className="px-4 py-3 font-medium text-slate-800">{row.fullName}</td>
+                      <td className="px-4 py-3 font-medium text-slate-800 uppercase">{row.fullName}</td>
                       <td className="px-4 py-3 text-center uppercase">{row.gender}</td>
                       <td className="px-4 py-3 text-center font-bold text-slate-800">
                         {row.singleScoreDisplay}

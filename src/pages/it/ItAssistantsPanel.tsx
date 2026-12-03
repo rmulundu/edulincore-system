@@ -222,8 +222,8 @@ export function ItAssistantsPanel({ onChanged }: ItAssistantsPanelProps) {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Chanda Mulenga"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  placeholder="e.g. CHANDA MULENGA"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm uppercase"
                 />
               </div>
 
@@ -319,7 +319,7 @@ export function ItAssistantsPanel({ onChanged }: ItAssistantsPanelProps) {
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm text-slate-900">
+                        <span className="font-bold text-sm text-slate-900 uppercase">
                           {officer.fullName}
                         </span>
                         {isSelf && (

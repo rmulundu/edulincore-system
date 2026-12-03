@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { updateReturning, upsertUserByUid } from './compat.ts';
 import { db, withDbRetry } from './index.ts';
 import { SYSTEM_SESSION_KEY_UID } from '../lib/portalToken.ts';
 import { users } from './schema.ts';
@@ -29,23 +30,7 @@ export async function getOrCreateUser(
         }
       }
 
-      const result = await db
-        .insert(users)
-        .values({
-          uid,
-          email,
-          displayName: normalizedDisplay,
-        })
-        .onConflictDoUpdate({
-          target: users.uid,
-          set: {
-            email,
-            ...(normalizedDisplay ? { displayName: normalizedDisplay } : {}),
-          },
-        })
-        .returning();
-
-      return result[0];
+      return await upsertUserByUid(db, users, uid, email, normalizedDisplay);
     });
   } catch (error) {
     console.error('Database query failed in getOrCreateUser:', error);
@@ -61,15 +46,16 @@ export async function updateUserPortalLink(
 ) {
   try {
     return await withDbRetry(async () => {
-      const result = await db
-        .update(users)
-        .set({
+      const result = await updateReturning(
+        db,
+        users,
+        {
           linkedRole,
           linkedSchoolId,
           linkedEntityId,
-        })
-        .where(eq(users.uid, uid))
-        .returning();
+        },
+        eq(users.uid, uid)
+      );
 
       return result[0] ?? null;
     });

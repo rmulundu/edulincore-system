@@ -2,8 +2,13 @@ import React, { useState } from 'react';
 import { KeyRound, Landmark } from 'lucide-react';
 import { AlertBanner, AuthCardFrame } from '../../components/MotionPrimitives.tsx';
 import { PasswordInput } from '../../components/PasswordInput.tsx';
+import {
+  QuickAccessAuthPanel,
+  RememberDeviceCheckbox,
+} from '../../components/QuickAccessAuthPanel.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
+import { getDashboardPathForSession } from '../../lib/portalNavigation.ts';
 import { PortalSession } from '../../types/edulincore.ts';
 
 interface PeoLoginPageProps {
@@ -27,6 +32,7 @@ export function PeoLoginPage({ onNavigate }: PeoLoginPageProps) {
   const { idToken, completePortalLogin } = useAuth();
   const [identity, setIdentity] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberDevice, setRememberDevice] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -43,7 +49,7 @@ export function PeoLoginPage({ onNavigate }: PeoLoginPageProps) {
       }>('/api/auth/peo-login', {
         method: 'POST',
         token: idToken,
-        body: { identity, password },
+        body: { identity, password, rememberDevice },
       });
 
       completePortalLogin(res.portalSession, res.authToken);
@@ -83,6 +89,13 @@ export function PeoLoginPage({ onNavigate }: PeoLoginPageProps) {
           {error}
         </AlertBanner>
 
+        <QuickAccessAuthPanel
+          preferredRole="peo"
+          rememberDevice={rememberDevice}
+          onSuccess={(session) => onNavigate(getDashboardPathForSession(session))}
+          onError={setError}
+        />
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="peo-identity" className="block text-xs font-bold text-[#1e3a8a] mb-1">
@@ -112,6 +125,8 @@ export function PeoLoginPage({ onNavigate }: PeoLoginPageProps) {
               placeholder="Enter your password"
             />
           </div>
+
+          <RememberDeviceCheckbox checked={rememberDevice} onChange={setRememberDevice} />
 
           <button
             type="submit"

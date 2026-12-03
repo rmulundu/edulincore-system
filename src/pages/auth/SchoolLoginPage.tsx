@@ -1,10 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertBanner, AuthCardFrame, EASE_SETTLE } from '../../components/MotionPrimitives.tsx';
 import { PasswordInput } from '../../components/PasswordInput.tsx';
+import {
+  QuickAccessAuthPanel,
+  RememberDeviceCheckbox,
+} from '../../components/QuickAccessAuthPanel.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
+import { getDashboardPathForSession } from '../../lib/portalNavigation.ts';
 import { PartnerSchool, PortalRole, PortalSession } from '../../types/edulincore.ts';
 
 interface SchoolLoginPageProps {
@@ -73,13 +78,24 @@ const DEMO_ACCOUNTS = [
   },
 ];
 
+function formatSchoolChoice(s: PartnerSchool): string {
+  const parts = [s.schoolName];
+  if (s.schoolCode) parts.push(`Code: ${s.schoolCode}`);
+  if (s.district || s.province) {
+    parts.push([s.district, s.province].filter(Boolean).join(', '));
+  }
+  return parts.join(' · ');
+}
+
 export function SchoolLoginPage({ onNavigate, initialRole }: SchoolLoginPageProps) {
   const { idToken, completePortalLogin } = useAuth();
   const [role, setRole] = useState<string>(initialRole || '');
-  const [schoolName, setSchoolName] = useState('');
+  const [selectedSchoolId, setSelectedSchoolId] = useState<string>('');
+  const [schoolSearch, setSchoolSearch] = useState('');
   const [identity, setIdentity] = useState('');
   const [password, setPassword] = useState('');
   const [schoolsList, setSchoolsList] = useState<PartnerSchool[]>([]);
+  const [rememberDevice, setRememberDevice] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -97,6 +113,25 @@ export function SchoolLoginPage({ onNavigate, initialRole }: SchoolLoginPageProp
       .catch(() => {});
   }, []);
 
+  const filteredSchools = useMemo(() => {
+    const q = schoolSearch.trim().toLowerCase();
+    if (!q) return schoolsList;
+    return schoolsList.filter(
+      (s) =>
+        s.schoolName.toLowerCase().includes(q) ||
+        (s.schoolCode || '').toLowerCase().includes(q) ||
+        (s.district || '').toLowerCase().includes(q) ||
+        (s.province || '').toLowerCase().includes(q)
+    );
+  }, [schoolsList, schoolSearch]);
+
+  const selectedSchoolObj = useMemo(() => {
+    if (selectedSchoolId) {
+      return schoolsList.find((s) => String(s.id) === selectedSchoolId) || null;
+    }
+    return null;
+  }, [schoolsList, selectedSchoolId]);
+
   const headerMeta =
     (role && ROLE_TITLES[role as PortalRole]) || {
       title: 'School Portal Login',
@@ -106,6 +141,15 @@ export function SchoolLoginPage({ onNavigate, initialRole }: SchoolLoginPageProp
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const chosenId = selectedSchoolObj?.id || (filteredSchools.length === 1 ? filteredSchools[0].id : undefined);
+    const chosenCode = selectedSchoolObj?.schoolCode || undefined;
+    const chosenName = selectedSchoolObj?.schoolName || schoolSearch.trim();
+
+    if (!chosenId && !chosenName) {
+      setError('Please select your school or enter its Center Code.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await apiRequest<{
@@ -116,7 +160,15 @@ export function SchoolLoginPage({ onNavigate, initialRole }: SchoolLoginPageProp
       }>('/api/auth/school-login', {
         method: 'POST',
         token: idToken,
-        body: { role, schoolName, identity, password },
+        body: {
+          role,
+          schoolId: chosenId,
+          schoolCode: chosenCode,
+          schoolName: chosenName,
+          identity,
+          password,
+          rememberDevice,
+        },
       });
 
       completePortalLogin(res.portalSession, res.authToken);
@@ -153,6 +205,13 @@ export function SchoolLoginPage({ onNavigate, initialRole }: SchoolLoginPageProp
           {error}
         </AlertBanner>
 
+        <QuickAccessAuthPanel
+          preferredRole={role || undefined}
+          rememberDevice={rememberDevice}
+          onSuccess={(session) => onNavigate(getDashboardPathForSession(session))}
+          onError={setError}
+        />
+
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -173,24 +232,42 @@ export function SchoolLoginPage({ onNavigate, initialRole }: SchoolLoginPageProp
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              2. Which school do you belong to?
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-slate-700">
+              2. Select Your School (by Name, Center Code, or District)
             </label>
             <input
               type="text"
-              required
-              list="edulincore-schools-datalist"
-              value={schoolName}
-              onChange={(e) => setSchoolName(e.target.value)}
-              placeholder="Start typing your school name..."
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+              value={schoolSearch}
+              onChange={(e) => {
+                setSchoolSearch(e.target.value);
+                if (selectedSchoolId) setSelectedSchoolId('');
+              }}
+              placeholder="Filter by school name, center code, or district..."
+              className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
             />
-            <datalist id="edulincore-schools-datalist">
-              {schoolsList.map((s) => (
-                <option key={s.id} value={s.schoolName} />
+            <select
+              required={!schoolSearch.trim()}
+              value={selectedSchoolId}
+              onChange={(e) => {
+                const idVal = e.target.value;
+                setSelectedSchoolId(idVal);
+                const found = schoolsList.find((s) => String(s.id) === idVal);
+                if (found) setSchoolSearch(found.schoolName);
+              }}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+            >
+              <option value="">
+                {filteredSchools.length === 0
+                  ? '-- No matching schools found --'
+                  : `-- Select School (${filteredSchools.length}) --`}
+              </option>
+              {filteredSchools.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {formatSchoolChoice(s)}
+                </option>
               ))}
-            </datalist>
+            </select>
           </div>
 
           <div>
@@ -282,6 +359,8 @@ export function SchoolLoginPage({ onNavigate, initialRole }: SchoolLoginPageProp
             </div>
           </div>
 
+          <RememberDeviceCheckbox checked={rememberDevice} onChange={setRememberDevice} />
+
           <button
             type="submit"
             disabled={submitting}
@@ -303,8 +382,12 @@ export function SchoolLoginPage({ onNavigate, initialRole }: SchoolLoginPageProp
                 key={d.role}
                 type="button"
                 onClick={() => {
+                  const demoSchool = schoolsList.find(
+                    (s) => s.schoolName.toLowerCase() === d.schoolName.toLowerCase()
+                  );
                   setRole(d.role);
-                  setSchoolName(d.schoolName);
+                  setSelectedSchoolId(demoSchool ? String(demoSchool.id) : '');
+                  setSchoolSearch(d.schoolName);
                   setIdentity(d.identity);
                   setPassword(d.password);
                   setError('');

@@ -2,8 +2,13 @@ import React, { useState } from 'react';
 import { Building2, KeyRound } from 'lucide-react';
 import { AlertBanner, AuthCardFrame } from '../../components/MotionPrimitives.tsx';
 import { PasswordInput } from '../../components/PasswordInput.tsx';
+import {
+  QuickAccessAuthPanel,
+  RememberDeviceCheckbox,
+} from '../../components/QuickAccessAuthPanel.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
+import { getDashboardPathForSession } from '../../lib/portalNavigation.ts';
 import { PortalSession } from '../../types/edulincore.ts';
 
 interface DebsLoginPageProps {
@@ -27,6 +32,7 @@ export function DebsLoginPage({ onNavigate }: DebsLoginPageProps) {
   const { idToken, completePortalLogin } = useAuth();
   const [identity, setIdentity] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberDevice, setRememberDevice] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -43,7 +49,7 @@ export function DebsLoginPage({ onNavigate }: DebsLoginPageProps) {
       }>('/api/auth/debs-login', {
         method: 'POST',
         token: idToken,
-        body: { identity, password },
+        body: { identity, password, rememberDevice },
       });
 
       completePortalLogin(res.portalSession, res.authToken);
@@ -81,6 +87,13 @@ export function DebsLoginPage({ onNavigate }: DebsLoginPageProps) {
           {error}
         </AlertBanner>
 
+        <QuickAccessAuthPanel
+          preferredRole="debs"
+          rememberDevice={rememberDevice}
+          onSuccess={(session) => onNavigate(getDashboardPathForSession(session))}
+          onError={setError}
+        />
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-[#1e3a8a] mb-1">
@@ -106,6 +119,8 @@ export function DebsLoginPage({ onNavigate }: DebsLoginPageProps) {
               placeholder="Enter your password"
             />
           </div>
+
+          <RememberDeviceCheckbox checked={rememberDevice} onChange={setRememberDevice} />
 
           <button
             type="submit"

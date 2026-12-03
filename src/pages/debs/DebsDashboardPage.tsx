@@ -180,8 +180,10 @@ export function DebsDashboardPage({ session, onLogout }: DebsDashboardPageProps)
               </h1>
               <p className="text-xs text-slate-500 mt-1">
                 {data?.officer.officeTitle || session.profile.officeTitle || 'DEBS Officer'} &bull;{' '}
-                {data?.officer.fullName || session.profile.fullName} &bull; School &amp; subject
-                summaries only (student names are hidden)
+                <span className="uppercase">
+                  {data?.officer.fullName || session.profile.fullName}
+                </span>{' '}
+                &bull; School &amp; subject summaries only (student names are hidden)
               </p>
             </div>
             <div className="no-print flex flex-wrap items-center gap-2">

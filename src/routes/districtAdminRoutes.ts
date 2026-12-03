@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
-import { and, asc, count, desc, eq, ilike, inArray, ne, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { Response, Router } from 'express';
+import { ciLike, insertReturning, updateReturning } from '../db/compat.ts';
 import { db } from '../db/index.ts';
 import {
   adminAuditLogs,
@@ -19,7 +20,7 @@ import {
 } from '../db/schema.ts';
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
 import { buildResultComparisonAnalysis } from '../services/analyticsService.ts';
-import { parsePositiveInt, requireRole, sendServerError } from './helpers.ts';
+import { parsePositiveInt, requireRole, sendServerError, toUpperName } from './helpers.ts';
 
 export const districtAdminRouter = Router();
 
@@ -72,7 +73,7 @@ async function getDistrictSchools(district: string, includeDemo = true) {
   const rows = await db
     .select()
     .from(schools)
-    .where(and(eq(schools.isDeleted, 0), ilike(schools.district, district)))
+    .where(and(eq(schools.isDeleted, 0), ciLike(schools.district, district)))
     .orderBy(asc(schools.schoolName));
   return includeDemo ? rows : rows.filter((s) => s.isDemo === 0);
 }
@@ -81,7 +82,7 @@ async function verifySchoolInDistrict(schoolId: number, district: string) {
   const [row] = await db
     .select()
     .from(schools)
-    .where(and(eq(schools.id, schoolId), eq(schools.isDeleted, 0), ilike(schools.district, district)))
+    .where(and(eq(schools.id, schoolId), eq(schools.isDeleted, 0), ciLike(schools.district, district)))
     .limit(1);
   return row ?? null;
 }
@@ -129,7 +130,7 @@ async function evaluateDistrictCompliance(district: string, targetSchoolId?: num
         .where(
           and(
             eq(schools.isDeleted, 0),
-            ilike(schools.district, district),
+            ciLike(schools.district, district),
             eq(schools.id, targetSchoolId)
           )
         )
@@ -242,7 +243,7 @@ districtAdminRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res)
   try {
     const [districtSchools, debsList, recentLogs] = await Promise.all([
       getDistrictSchools(ctx.district, true),
-      db.select().from(debsOfficers).where(ilike(debsOfficers.district, ctx.district)),
+      db.select().from(debsOfficers).where(ciLike(debsOfficers.district, ctx.district)),
       db
         .select()
         .from(adminAuditLogs)
@@ -391,16 +392,29 @@ districtAdminRouter.post('/schools', requireAuth, async (req: AuthRequest, res) 
 
   try {
     const schoolName = String(req.body?.schoolName ?? '').trim();
-    const schoolCode = String(req.body?.schoolCode ?? '').trim() || null;
+    const schoolCode = String(req.body?.schoolCode ?? '').trim().toUpperCase();
     const schoolLevel = String(req.body?.schoolLevel ?? 'secondary').trim();
     const pricingPlanId = parsePositiveInt(req.body?.pricingPlanId);
     const complianceNotes = String(req.body?.complianceNotes ?? '').trim() || null;
 
-    if (!schoolName || !pricingPlanId) {
-      return res.status(400).json({ error: 'School name and pricing plan are required.' });
+    if (!schoolName || !schoolCode || !pricingPlanId) {
+      return res
+        .status(400)
+        .json({ error: 'School name, school center code, and pricing plan are required.' });
     }
     if (!['primary', 'secondary', 'both', 'combined'].includes(schoolLevel)) {
       return res.status(400).json({ error: 'Invalid school level.' });
+    }
+
+    const [dupCode] = await db
+      .select({ id: schools.id, schoolName: schools.schoolName, district: schools.district })
+      .from(schools)
+      .where(and(eq(schools.isDeleted, 0), sql`LOWER(${schools.schoolCode}) = LOWER(${schoolCode})`))
+      .limit(1);
+    if (dupCode) {
+      return res.status(409).json({
+        error: `School Center Code "${schoolCode}" is already registered to ${dupCode.schoolName} (${dupCode.district || 'Unknown District'}).`,
+      });
     }
 
     const [plan] = await db
@@ -412,20 +426,17 @@ districtAdminRouter.post('/schools', requireAuth, async (req: AuthRequest, res) 
       return res.status(400).json({ error: 'Selected pricing plan is not active.' });
     }
 
-    const [created] = await db
-      .insert(schools)
-      .values({
-        schoolName,
-        schoolCode,
-        schoolLevel,
-        pricingPlanId,
-        district: ctx.district,
-        province: ctx.province,
-        complianceStatus: 'compliant',
-        complianceNotes,
-        isDemo: ctx.officer.isDemo === 1 ? 1 : 0,
-      })
-      .returning();
+    const [created] = await insertReturning(db, schools, {
+      schoolName,
+      schoolCode,
+      schoolLevel,
+      pricingPlanId,
+      district: ctx.district,
+      province: ctx.province,
+      complianceStatus: 'compliant',
+      complianceNotes,
+      isDemo: ctx.officer.isDemo === 1 ? 1 : 0,
+    });
 
     await logDistrictAdminAction(
       ctx,
@@ -433,7 +444,7 @@ districtAdminRouter.post('/schools', requireAuth, async (req: AuthRequest, res) 
       'school',
       created.id,
       created.schoolName,
-      `Level: ${schoolLevel}, District: ${ctx.district}`
+      `Code: ${schoolCode}, Level: ${schoolLevel}, District: ${ctx.district}`
     );
 
     res.status(201).json({ school: created });
@@ -456,22 +467,40 @@ districtAdminRouter.put('/schools/:id', requireAuth, async (req: AuthRequest, re
     }
 
     const schoolName = String(req.body?.schoolName ?? '').trim();
-    const schoolCode = String(req.body?.schoolCode ?? '').trim() || null;
+    const schoolCode = String(req.body?.schoolCode ?? '').trim().toUpperCase();
     const schoolLevel = String(req.body?.schoolLevel ?? existing.schoolLevel).trim();
     const pricingPlanId = parsePositiveInt(req.body?.pricingPlanId) ?? existing.pricingPlanId;
     const complianceStatus = String(req.body?.complianceStatus ?? '').trim();
     const complianceNotes = String(req.body?.complianceNotes ?? '').trim() || null;
 
-    if (!schoolName) {
-      return res.status(400).json({ error: 'School name is required.' });
+    if (!schoolName || !schoolCode) {
+      return res.status(400).json({ error: 'School name and school center code are required.' });
     }
     if (!['primary', 'secondary', 'both', 'combined'].includes(schoolLevel)) {
       return res.status(400).json({ error: 'Invalid school level.' });
     }
 
-    const [updated] = await db
-      .update(schools)
-      .set({
+    const [dupCode] = await db
+      .select({ id: schools.id, schoolName: schools.schoolName, district: schools.district })
+      .from(schools)
+      .where(
+        and(
+          eq(schools.isDeleted, 0),
+          ne(schools.id, id),
+          sql`LOWER(${schools.schoolCode}) = LOWER(${schoolCode})`
+        )
+      )
+      .limit(1);
+    if (dupCode) {
+      return res.status(409).json({
+        error: `School Center Code "${schoolCode}" is already assigned to ${dupCode.schoolName} (${dupCode.district || 'Unknown District'}).`,
+      });
+    }
+
+    const [updated] = await updateReturning(
+      db,
+      schools,
+      {
         schoolName,
         schoolCode,
         schoolLevel,
@@ -482,9 +511,9 @@ districtAdminRouter.put('/schools/:id', requireAuth, async (req: AuthRequest, re
           ? complianceStatus
           : existing.complianceStatus,
         complianceNotes,
-      })
-      .where(eq(schools.id, id))
-      .returning();
+      },
+      eq(schools.id, id)
+    );
 
     await logDistrictAdminAction(
       ctx,
@@ -492,7 +521,7 @@ districtAdminRouter.put('/schools/:id', requireAuth, async (req: AuthRequest, re
       'school',
       updated.id,
       updated.schoolName,
-      `Level: ${updated.schoolLevel}, Status: ${updated.complianceStatus}`
+      `Code: ${schoolCode}, Level: ${updated.schoolLevel}, Status: ${updated.complianceStatus}`
     );
 
     res.json({ school: updated });
@@ -518,17 +547,18 @@ districtAdminRouter.post('/schools/:id/suspend', requireAuth, async (req: AuthRe
       String(req.body?.reason ?? '').trim() ||
       `Administrative suspension by ${ctx.district} District System Admin`;
 
-    const [updated] = await db
-      .update(schools)
-      .set({
+    const [updated] = await updateReturning(
+      db,
+      schools,
+      {
         isSuspended: 1,
         suspensionReason: reason,
         suspendedAt: new Date(),
         complianceStatus: 'non_compliant',
         complianceNotes: reason,
-      })
-      .where(eq(schools.id, id))
-      .returning();
+      },
+      eq(schools.id, id)
+    );
 
     await revokeSchoolSessions(id);
     await logDistrictAdminAction(ctx, 'Suspend School', 'school', id, updated.schoolName, reason);
@@ -552,17 +582,18 @@ districtAdminRouter.post('/schools/:id/activate', requireAuth, async (req: AuthR
       return res.status(404).json({ error: 'School not found in your assigned district.' });
     }
 
-    const [updated] = await db
-      .update(schools)
-      .set({
+    const [updated] = await updateReturning(
+      db,
+      schools,
+      {
         isSuspended: 0,
         suspensionReason: null,
         suspendedAt: null,
         complianceStatus: 'compliant',
         complianceNotes: `Cleared by ${ctx.district} District System Admin`,
-      })
-      .where(eq(schools.id, id))
-      .returning();
+      },
+      eq(schools.id, id)
+    );
 
     await logDistrictAdminAction(
       ctx,
@@ -653,7 +684,7 @@ districtAdminRouter.get('/leadership', requireAuth, async (req: AuthRequest, res
       db
         .select()
         .from(debsOfficers)
-        .where(ilike(debsOfficers.district, ctx.district))
+        .where(ciLike(debsOfficers.district, ctx.district))
         .orderBy(asc(debsOfficers.fullName)),
     ]);
 
@@ -681,7 +712,7 @@ districtAdminRouter.get('/leadership', requireAuth, async (req: AuthRequest, res
       schools: districtSchools.map((s) => ({ id: s.id, schoolName: s.schoolName })),
       debsOfficers: debsList.map((o) => ({
         id: o.id,
-        fullName: o.fullName,
+        fullName: toUpperName(o.fullName),
         email: o.email,
         phoneNumber: o.phoneNumber,
         district: o.district,
@@ -694,7 +725,7 @@ districtAdminRouter.get('/leadership', requireAuth, async (req: AuthRequest, res
         id: h.id,
         schoolId: h.schoolId,
         schoolName: schoolMap.get(h.schoolId) ?? 'Unknown',
-        fullName: h.fullName,
+        fullName: toUpperName(h.fullName),
         email: h.email,
         phoneNumber: h.phoneNumber,
         gender: h.gender,
@@ -705,7 +736,7 @@ districtAdminRouter.get('/leadership', requireAuth, async (req: AuthRequest, res
         id: o.id,
         schoolId: o.schoolId,
         schoolName: schoolMap.get(o.schoolId) ?? 'Unknown',
-        fullName: o.fullName,
+        fullName: toUpperName(o.fullName),
         email: o.email,
         phoneNumber: o.phoneNumber,
         gender: o.gender,
@@ -726,7 +757,7 @@ districtAdminRouter.post('/debs-officers', requireAuth, async (req: AuthRequest,
   if (!ctx) return;
 
   try {
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const officeTitle =
@@ -743,28 +774,25 @@ districtAdminRouter.post('/debs-officers', requireAuth, async (req: AuthRequest,
     const [dupDebs] = await db
       .select({ id: debsOfficers.id })
       .from(debsOfficers)
-      .where(ilike(debsOfficers.email, email))
+      .where(ciLike(debsOfficers.email, email))
       .limit(1);
     if (dupDebs) {
       return res.status(409).json({ error: 'A DEBS officer with this email already exists.' });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const [created] = await db
-      .insert(debsOfficers)
-      .values({
-        fullName,
-        email,
-        phoneNumber,
-        district: ctx.district,
-        province: ctx.province,
-        officeTitle,
-        passwordHash,
-        requiresReset,
-        isActive: 1,
-        isDemo: ctx.officer.isDemo === 1 ? 1 : 0,
-      })
-      .returning();
+    const [created] = await insertReturning(db, debsOfficers, {
+      fullName,
+      email,
+      phoneNumber,
+      district: ctx.district,
+      province: ctx.province,
+      officeTitle,
+      passwordHash,
+      requiresReset,
+      isActive: 1,
+      isDemo: ctx.officer.isDemo === 1 ? 1 : 0,
+    });
 
     await logDistrictAdminAction(
       ctx,
@@ -792,13 +820,13 @@ districtAdminRouter.put('/debs-officers/:id', requireAuth, async (req: AuthReque
     const [existing] = await db
       .select()
       .from(debsOfficers)
-      .where(and(eq(debsOfficers.id, id), ilike(debsOfficers.district, ctx.district)))
+      .where(and(eq(debsOfficers.id, id), ciLike(debsOfficers.district, ctx.district)))
       .limit(1);
     if (!existing) {
       return res.status(404).json({ error: 'DEBS officer not found in your assigned district.' });
     }
 
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim();
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim() || null;
     const officeTitle =
@@ -823,7 +851,7 @@ districtAdminRouter.put('/debs-officers/:id', requireAuth, async (req: AuthReque
     const [dupDebs] = await db
       .select({ id: debsOfficers.id })
       .from(debsOfficers)
-      .where(and(ilike(debsOfficers.email, email), ne(debsOfficers.id, id)))
+      .where(and(ciLike(debsOfficers.email, email), ne(debsOfficers.id, id)))
       .limit(1);
     if (dupDebs) {
       return res.status(409).json({ error: 'Another DEBS officer with this email already exists.' });
@@ -841,11 +869,7 @@ districtAdminRouter.put('/debs-officers/:id', requireAuth, async (req: AuthReque
     };
     if (password) updateSet.passwordHash = await bcrypt.hash(password, 10);
 
-    const [updated] = await db
-      .update(debsOfficers)
-      .set(updateSet)
-      .where(eq(debsOfficers.id, id))
-      .returning();
+    const [updated] = await updateReturning(db, debsOfficers, updateSet, eq(debsOfficers.id, id));
 
     if (isActive === 0) {
       await revokeEntitySessions('debs', id);
@@ -878,11 +902,12 @@ districtAdminRouter.post(
       if (!id) return res.status(400).json({ error: 'Invalid DEBS officer ID.' });
 
       const hash = await bcrypt.hash('123456', 10);
-      const [updated] = await db
-        .update(debsOfficers)
-        .set({ passwordHash: hash, requiresReset: 1 })
-        .where(and(eq(debsOfficers.id, id), ilike(debsOfficers.district, ctx.district)))
-        .returning();
+      const [updated] = await updateReturning(
+        db,
+        debsOfficers,
+        { passwordHash: hash, requiresReset: 1 },
+        and(eq(debsOfficers.id, id), ciLike(debsOfficers.district, ctx.district))
+      );
       if (!updated) {
         return res.status(404).json({ error: 'DEBS officer not found in your assigned district.' });
       }
@@ -906,7 +931,7 @@ districtAdminRouter.delete('/debs-officers/:id', requireAuth, async (req: AuthRe
     const [existing] = await db
       .select()
       .from(debsOfficers)
-      .where(and(eq(debsOfficers.id, id), ilike(debsOfficers.district, ctx.district)))
+      .where(and(eq(debsOfficers.id, id), ciLike(debsOfficers.district, ctx.district)))
       .limit(1);
     if (!existing) {
       return res.status(404).json({ error: 'DEBS officer not found in your assigned district.' });
@@ -928,7 +953,7 @@ districtAdminRouter.post('/headteachers', requireAuth, async (req: AuthRequest, 
 
   try {
     const schoolId = parsePositiveInt(req.body?.schoolId);
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim();
@@ -953,7 +978,7 @@ districtAdminRouter.post('/headteachers', requireAuth, async (req: AuthRequest, 
         and(
           eq(headteachers.schoolId, schoolId),
           email
-            ? or(eq(headteachers.phoneNumber, phoneNumber), ilike(headteachers.email, email))
+            ? or(eq(headteachers.phoneNumber, phoneNumber), ciLike(headteachers.email, email))
             : eq(headteachers.phoneNumber, phoneNumber)
         )
       )
@@ -965,19 +990,16 @@ districtAdminRouter.post('/headteachers', requireAuth, async (req: AuthRequest, 
     }
 
     const hash = await bcrypt.hash(password, 10);
-    const [created] = await db
-      .insert(headteachers)
-      .values({
-        schoolId,
-        fullName,
-        email,
-        phoneNumber,
-        gender,
-        passwordHash: hash,
-        requiresReset,
-        mustChangePassword: requiresReset,
-      })
-      .returning();
+    const [created] = await insertReturning(db, headteachers, {
+      schoolId,
+      fullName,
+      email,
+      phoneNumber,
+      gender,
+      passwordHash: hash,
+      requiresReset,
+      mustChangePassword: requiresReset,
+    });
 
     await logDistrictAdminAction(
       ctx,
@@ -1011,7 +1033,7 @@ districtAdminRouter.put('/headteachers/:id', requireAuth, async (req: AuthReques
     }
 
     const schoolId = parsePositiveInt(req.body?.schoolId);
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim();
@@ -1039,7 +1061,7 @@ districtAdminRouter.put('/headteachers/:id', requireAuth, async (req: AuthReques
           eq(headteachers.schoolId, schoolId),
           ne(headteachers.id, id),
           email
-            ? or(eq(headteachers.phoneNumber, phoneNumber), ilike(headteachers.email, email))
+            ? or(eq(headteachers.phoneNumber, phoneNumber), ciLike(headteachers.email, email))
             : eq(headteachers.phoneNumber, phoneNumber)
         )
       )
@@ -1063,11 +1085,7 @@ districtAdminRouter.put('/headteachers/:id', requireAuth, async (req: AuthReques
       updateSet.mustChangePassword = requiresReset;
     }
 
-    const [updated] = await db
-      .update(headteachers)
-      .set(updateSet)
-      .where(eq(headteachers.id, id))
-      .returning();
+    const [updated] = await updateReturning(db, headteachers, updateSet, eq(headteachers.id, id));
 
     if (existing.schoolId !== schoolId) {
       await revokeEntitySessions('headteacher', id);
@@ -1175,7 +1193,7 @@ districtAdminRouter.post('/school-it', requireAuth, async (req: AuthRequest, res
 
   try {
     const schoolId = parsePositiveInt(req.body?.schoolId);
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim();
@@ -1201,7 +1219,7 @@ districtAdminRouter.post('/school-it', requireAuth, async (req: AuthRequest, res
         and(
           eq(schoolIt.schoolId, schoolId),
           email
-            ? or(eq(schoolIt.phoneNumber, phoneNumber), ilike(schoolIt.email, email))
+            ? or(eq(schoolIt.phoneNumber, phoneNumber), ciLike(schoolIt.email, email))
             : eq(schoolIt.phoneNumber, phoneNumber)
         )
       )
@@ -1213,20 +1231,17 @@ districtAdminRouter.post('/school-it', requireAuth, async (req: AuthRequest, res
     }
 
     const hash = await bcrypt.hash(password, 10);
-    const [created] = await db
-      .insert(schoolIt)
-      .values({
-        schoolId,
-        fullName,
-        email,
-        phoneNumber,
-        gender,
-        roleType,
-        passwordHash: hash,
-        forcePasswordChange,
-        requiresReset: forcePasswordChange,
-      })
-      .returning();
+    const [created] = await insertReturning(db, schoolIt, {
+      schoolId,
+      fullName,
+      email,
+      phoneNumber,
+      gender,
+      roleType,
+      passwordHash: hash,
+      forcePasswordChange,
+      requiresReset: forcePasswordChange,
+    });
 
     await logDistrictAdminAction(
       ctx,
@@ -1260,7 +1275,7 @@ districtAdminRouter.put('/school-it/:id', requireAuth, async (req: AuthRequest, 
     }
 
     const schoolId = parsePositiveInt(req.body?.schoolId);
-    const fullName = String(req.body?.fullName ?? '').trim();
+    const fullName = toUpperName(req.body?.fullName ?? '');
     const email = String(req.body?.email ?? '').trim() || null;
     const phoneNumber = String(req.body?.phoneNumber ?? '').trim();
     const gender = String(req.body?.gender ?? 'Male').trim();
@@ -1298,7 +1313,7 @@ districtAdminRouter.put('/school-it/:id', requireAuth, async (req: AuthRequest, 
           eq(schoolIt.schoolId, schoolId),
           ne(schoolIt.id, id),
           email
-            ? or(eq(schoolIt.phoneNumber, phoneNumber), ilike(schoolIt.email, email))
+            ? or(eq(schoolIt.phoneNumber, phoneNumber), ciLike(schoolIt.email, email))
             : eq(schoolIt.phoneNumber, phoneNumber)
         )
       )
@@ -1323,11 +1338,7 @@ districtAdminRouter.put('/school-it/:id', requireAuth, async (req: AuthRequest, 
       updateSet.requiresReset = forcePasswordChange;
     }
 
-    const [updated] = await db
-      .update(schoolIt)
-      .set(updateSet)
-      .where(eq(schoolIt.id, id))
-      .returning();
+    const [updated] = await updateReturning(db, schoolIt, updateSet, eq(schoolIt.id, id));
 
     if (existing.schoolId !== schoolId) {
       await revokeEntitySessions('school_it', id);
@@ -1446,7 +1457,7 @@ districtAdminRouter.get('/directory', requireAuth, async (req: AuthRequest, res)
       liveIds.length
         ? db.select().from(schoolIt).where(inArray(schoolIt.schoolId, liveIds)).orderBy(asc(schoolIt.fullName))
         : Promise.resolve([]),
-      db.select().from(debsOfficers).where(ilike(debsOfficers.district, ctx.district)),
+      db.select().from(debsOfficers).where(ciLike(debsOfficers.district, ctx.district)),
       db
         .select()
         .from(adminAuditLogs)
@@ -1461,7 +1472,7 @@ districtAdminRouter.get('/directory', requireAuth, async (req: AuthRequest, res)
         .map((d) => ({
           role: 'debs',
           id: d.id,
-          fullName: d.fullName,
+          fullName: toUpperName(d.fullName),
           identity: d.email,
           schoolName: `${ctx.district} DEBS Office`,
         })),
@@ -1470,7 +1481,7 @@ districtAdminRouter.get('/directory', requireAuth, async (req: AuthRequest, res)
         .map((h) => ({
           role: 'headteacher',
           id: h.id,
-          fullName: h.fullName,
+          fullName: toUpperName(h.fullName),
           identity: h.email || h.phoneNumber,
           schoolName: schoolMap.get(h.schoolId) ?? 'Unknown',
         })),
@@ -1479,7 +1490,7 @@ districtAdminRouter.get('/directory', requireAuth, async (req: AuthRequest, res)
         .map((o) => ({
           role: 'school_it',
           id: o.id,
-          fullName: o.fullName,
+          fullName: toUpperName(o.fullName),
           identity: o.email || o.phoneNumber,
           schoolName: schoolMap.get(o.schoolId) ?? 'Unknown',
         })),
@@ -1488,7 +1499,7 @@ districtAdminRouter.get('/directory', requireAuth, async (req: AuthRequest, res)
         .map((t) => ({
           role: 'teacher',
           id: t.id,
-          fullName: t.fullName,
+          fullName: toUpperName(t.fullName),
           identity: t.email || t.phoneNumber,
           schoolName: schoolMap.get(t.schoolId) ?? 'Unknown',
         })),
@@ -1508,7 +1519,7 @@ districtAdminRouter.get('/directory', requireAuth, async (req: AuthRequest, res)
       teachers: allTeachers.map((t) => ({
         id: t.id,
         schoolId: t.schoolId,
-        fullName: t.fullName,
+        fullName: toUpperName(t.fullName),
         email: t.email,
         phoneNumber: t.phoneNumber,
         gender: t.gender,
@@ -1520,7 +1531,7 @@ districtAdminRouter.get('/directory', requireAuth, async (req: AuthRequest, res)
         id: s.id,
         schoolId: s.schoolId,
         studentIdNumber: s.studentIdNumber,
-        fullName: s.fullName,
+        fullName: toUpperName(s.fullName),
         gender: s.gender,
         status: s.status,
         schoolName: schoolMap.get(s.schoolId) ?? 'Unknown',
@@ -1561,11 +1572,12 @@ districtAdminRouter.post(
       let targetName = `User #${id}`;
 
       if (role === 'debs') {
-        const [u] = await db
-          .update(debsOfficers)
-          .set({ passwordHash: hash, requiresReset: 1 })
-          .where(and(eq(debsOfficers.id, id), ilike(debsOfficers.district, ctx.district)))
-          .returning();
+        const [u] = await updateReturning(
+          db,
+          debsOfficers,
+          { passwordHash: hash, requiresReset: 1 },
+          and(eq(debsOfficers.id, id), ciLike(debsOfficers.district, ctx.district))
+        );
         if (!u) return res.status(404).json({ error: 'DEBS officer not found in your district.' });
         targetName = u.fullName;
       } else if (role === 'headteacher') {

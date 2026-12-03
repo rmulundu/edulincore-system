@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertBanner, AuthCardFrame } from '../../components/MotionPrimitives.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
+import { PartnerSchool } from '../../types/edulincore.ts';
 
 interface ForgotPasswordPageProps {
   onNavigate: (path: string) => void;
@@ -10,20 +11,35 @@ interface ForgotPasswordPageProps {
 export function ForgotPasswordPage({ onNavigate }: ForgotPasswordPageProps) {
   const { idToken } = useAuth();
   const [role, setRole] = useState('teacher');
-  const [schoolName, setSchoolName] = useState('');
+  const [schoolsList, setSchoolsList] = useState<PartnerSchool[]>([]);
+  const [schoolId, setSchoolId] = useState('');
+  const [schoolCodeOrName, setSchoolCodeOrName] = useState('');
   const [identity, setIdentity] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    apiRequest<{ partnerSchools: PartnerSchool[] }>('/api/public/landing')
+      .then((res) => setSchoolsList(res.partnerSchools || []))
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setMessage('');
+    const chosen = schoolsList.find((s) => String(s.id) === schoolId);
     try {
       const res = await apiRequest<{ message: string }>('/api/auth/forgot-password', {
         method: 'POST',
         token: idToken,
-        body: { role, schoolName, identity },
+        body: {
+          role,
+          schoolId: chosen ? chosen.id : undefined,
+          schoolCode: chosen?.schoolCode || undefined,
+          schoolName: chosen ? chosen.schoolName : schoolCodeOrName.trim(),
+          identity,
+        },
       });
       setMessage(res.message);
     } catch (err) {
@@ -41,7 +57,7 @@ export function ForgotPasswordPage({ onNavigate }: ForgotPasswordPageProps) {
         />
         <h1 className="text-xl font-extrabold text-[#1e3a8a]">Reset Account Password</h1>
         <p className="text-xs text-slate-500 mt-1">
-          Enter your school account details to request a password reset.
+          Select your school (by Center Code &amp; District) to submit a password reset request.
         </p>
 
         <AlertBanner
@@ -63,7 +79,7 @@ export function ForgotPasswordPage({ onNavigate }: ForgotPasswordPageProps) {
             <select
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
             >
               <option value="parent">Parent / Guardian</option>
               <option value="teacher">Teacher</option>
@@ -72,15 +88,33 @@ export function ForgotPasswordPage({ onNavigate }: ForgotPasswordPageProps) {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">School Name</label>
-            <input
-              type="text"
-              required
-              value={schoolName}
-              onChange={(e) => setSchoolName(e.target.value)}
-              placeholder="e.g. Mansa Secondary School"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-            />
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              School (Name &amp; Center Code)
+            </label>
+            <select
+              value={schoolId}
+              onChange={(e) => setSchoolId(e.target.value)}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white mb-2"
+            >
+              <option value="">-- Select School from Directory --</option>
+              {schoolsList.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.schoolName}
+                  {s.schoolCode ? ` · ${s.schoolCode}` : ''}
+                  {s.district ? ` (${s.district})` : ''}
+                </option>
+              ))}
+            </select>
+            {!schoolId && (
+              <input
+                type="text"
+                required
+                value={schoolCodeOrName}
+                onChange={(e) => setSchoolCodeOrName(e.target.value)}
+                placeholder="Or enter School Center Code / Name"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+              />
+            )}
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">

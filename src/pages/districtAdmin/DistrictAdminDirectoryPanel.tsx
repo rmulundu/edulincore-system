@@ -269,7 +269,7 @@ export function DistrictAdminDirectoryPanel({ onChanged }: DistrictAdminDirector
               >
                 <div>
                   <div className="font-bold text-slate-900 text-sm">
-                    {r.fullName}{' '}
+                    <span className={r.role !== 'parent' ? 'uppercase' : ''}>{r.fullName}</span>{' '}
                     <span className="text-xs font-semibold text-amber-700 capitalize ml-1">
                       · {r.role.replace('_', ' ')}
                     </span>
@@ -326,7 +326,7 @@ export function DistrictAdminDirectoryPanel({ onChanged }: DistrictAdminDirector
                   className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-slate-800 truncate">{t.fullName}</div>
+                    <div className="font-bold text-slate-800 truncate uppercase">{t.fullName}</div>
                     <div className="text-slate-500 truncate">
                       {t.schoolName} · {t.level}
                     </div>
@@ -368,7 +368,7 @@ export function DistrictAdminDirectoryPanel({ onChanged }: DistrictAdminDirector
                   className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-slate-800 truncate">
+                    <div className="font-bold text-slate-800 truncate uppercase">
                       {s.fullName} ({s.studentIdNumber})
                     </div>
                     <div className="text-slate-500 truncate">

@@ -1,9 +1,12 @@
 import bcrypt from 'bcryptjs';
-import { and, eq, ilike } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import { ciLike, insertReturning } from '../db/compat.ts';
 import { db } from '../db/index.ts';
 import {
+  classCurriculumConfigs,
   classNames,
   gradeLevels,
+  marks,
   schoolIt,
   schools,
   studentEnrollments,
@@ -68,6 +71,111 @@ function getStartingSerialForSchoolYear(
   return Math.max(maxMatchedSerial, totalExistingCount);
 }
 
+export async function ensureSchoolStudentsHaveSystemIds(schoolId: number): Promise<number> {
+  const missingStudents = await db
+    .select({ id: students.id })
+    .from(students)
+    .where(and(eq(students.schoolId, schoolId), sql`TRIM(COALESCE(${students.studentIdNumber}, '')) = ''`));
+
+  if (missingStudents.length === 0) return 0;
+
+  const [[school], allSchoolStudents, enrollments] = await Promise.all([
+    db.select().from(schools).where(eq(schools.id, schoolId)).limit(1),
+    db
+      .select({ id: students.id, studentIdNumber: students.studentIdNumber })
+      .from(students)
+      .where(eq(students.schoolId, schoolId)),
+    db
+      .select({ studentId: studentEnrollments.studentId, academicYear: studentEnrollments.academicYear })
+      .from(studentEnrollments)
+      .where(eq(studentEnrollments.schoolId, schoolId))
+      .orderBy(desc(studentEnrollments.id)),
+  ]);
+
+  const schoolNumericCode = extractSchoolNumericCode(school?.schoolCode, schoolId);
+  const usedIds = new Set(
+    allSchoolStudents.map((s) => (s.studentIdNumber || '').trim().toUpperCase()).filter(Boolean)
+  );
+  const existingIdsList = Array.from(usedIds);
+  const latestYearByStudent = new Map<number, string>();
+  for (const enr of enrollments) {
+    if (!latestYearByStudent.has(enr.studentId) && enr.academicYear) {
+      latestYearByStudent.set(enr.studentId, enr.academicYear);
+    }
+  }
+
+  const defaultYear = String(new Date().getFullYear());
+  const seqByYear = new Map<string, number>();
+
+  await db.transaction(async (tx) => {
+    for (const ms of missingStudents) {
+      const yr = latestYearByStudent.get(ms.id) || defaultYear;
+      const yearDigits = yr.trim().slice(-2).padStart(2, '0');
+      let seqCounter =
+        seqByYear.get(yearDigits) ??
+        getStartingSerialForSchoolYear(
+          existingIdsList,
+          yearDigits,
+          schoolNumericCode,
+          allSchoolStudents.length
+        );
+      let candidate = '';
+      do {
+        seqCounter++;
+        candidate = formatGeneratedStudentId(yr, schoolNumericCode, seqCounter);
+      } while (usedIds.has(candidate));
+      seqByYear.set(yearDigits, seqCounter);
+      usedIds.add(candidate);
+
+      await tx
+        .update(students)
+        .set({ studentIdNumber: candidate })
+        .where(and(eq(students.id, ms.id), eq(students.schoolId, schoolId)));
+      await tx
+        .update(marks)
+        .set({ studentIdNumber: candidate })
+        .where(and(eq(marks.studentId, ms.id), eq(marks.schoolId, schoolId)));
+    }
+  });
+
+  return missingStudents.length;
+}
+
+export async function previewNextStudentSystemIdForSchool(
+  schoolId: number,
+  academicYear?: string
+): Promise<string> {
+  const yearStr = /^\d{4}$/.test((academicYear || '').trim())
+    ? (academicYear || '').trim()
+    : String(new Date().getFullYear());
+  const yearDigits = yearStr.slice(-2).padStart(2, '0');
+
+  const [[school], existingSchoolStudents] = await Promise.all([
+    db.select({ schoolCode: schools.schoolCode }).from(schools).where(eq(schools.id, schoolId)).limit(1),
+    db
+      .select({ studentIdNumber: students.studentIdNumber })
+      .from(students)
+      .where(eq(students.schoolId, schoolId)),
+  ]);
+
+  const schoolNumericCode = extractSchoolNumericCode(school?.schoolCode, schoolId);
+  const existingSet = new Set(
+    existingSchoolStudents.map((s) => (s.studentIdNumber || '').trim().toUpperCase()).filter(Boolean)
+  );
+  let seqNum = getStartingSerialForSchoolYear(
+    Array.from(existingSet),
+    yearDigits,
+    schoolNumericCode,
+    existingSchoolStudents.length
+  );
+  let candidate = '';
+  do {
+    seqNum++;
+    candidate = formatGeneratedStudentId(yearStr, schoolNumericCode, seqNum);
+  } while (existingSet.has(candidate));
+  return candidate;
+}
+
 export async function enrollSingleStudentForSchool(input: {
   schoolId: number;
   fullName: string;
@@ -76,9 +184,8 @@ export async function enrollSingleStudentForSchool(input: {
   gradeLevel: string;
   className: string;
   academicYear: string;
-  studentIdNumber?: string;
 }) {
-  const fullName = input.fullName.trim().toUpperCase();
+  const fullName = input.fullName.trim().replace(/\s+/g, ' ').toUpperCase();
   const rawGender = input.gender.trim().toLowerCase();
   const gender =
     rawGender === 'male' || rawGender === 'm'
@@ -103,76 +210,70 @@ export async function enrollSingleStudentForSchool(input: {
     throw new ServiceValidationError('Date of Birth must follow YYYY-MM-DD format.');
   }
 
-  const [school] = await db.select().from(schools).where(eq(schools.id, input.schoolId)).limit(1);
-  const schoolNumericCode = extractSchoolNumericCode(school?.schoolCode, input.schoolId);
-  const yearDigits = academicYear.slice(-2).padStart(2, '0');
-
-  let studentIdNumber = (input.studentIdNumber || '').trim().toUpperCase();
-  if (studentIdNumber) {
-    const [dupId] = await db
-      .select({ id: students.id })
-      .from(students)
+  const [[school], [classCurriculum], existingSchoolStudents] = await Promise.all([
+    db.select().from(schools).where(eq(schools.id, input.schoolId)).limit(1),
+    db
+      .select()
+      .from(classCurriculumConfigs)
       .where(
-        and(eq(students.schoolId, input.schoolId), ilike(students.studentIdNumber, studentIdNumber))
+        and(
+          eq(classCurriculumConfigs.schoolId, input.schoolId),
+          sql`LOWER(${classCurriculumConfigs.gradeLevel}) = LOWER(${gradeLevel})`,
+          sql`LOWER(${classCurriculumConfigs.className}) = LOWER(${className})`
+        )
       )
-      .limit(1);
-    if (dupId) {
-      throw new ServiceValidationError(
-        `Student ID "${studentIdNumber}" is already assigned to another student in this school.`,
-        409
-      );
-    }
-  } else {
-    const existingSchoolStudents = await db
+      .limit(1),
+    db
       .select({ studentIdNumber: students.studentIdNumber })
       .from(students)
-      .where(eq(students.schoolId, input.schoolId));
-    let seqNum = getStartingSerialForSchoolYear(
-      existingSchoolStudents.map((s) => s.studentIdNumber),
-      yearDigits,
-      schoolNumericCode,
-      existingSchoolStudents.length
-    );
-    let candidate = '';
-    let collision = true;
-    while (collision) {
-      seqNum++;
-      candidate = formatGeneratedStudentId(academicYear, schoolNumericCode, seqNum);
-      const [dup] = await db
-        .select({ id: students.id })
-        .from(students)
-        .where(and(eq(students.schoolId, input.schoolId), ilike(students.studentIdNumber, candidate)))
-        .limit(1);
-      collision = Boolean(dup);
-    }
-    studentIdNumber = candidate;
+      .where(eq(students.schoolId, input.schoolId)),
+  ]);
+  const schoolNumericCode = extractSchoolNumericCode(school?.schoolCode, input.schoolId);
+  const yearDigits = academicYear.slice(-2).padStart(2, '0');
+  const existingSet = new Set(
+    existingSchoolStudents.map((s) => (s.studentIdNumber || '').trim().toUpperCase()).filter(Boolean)
+  );
+  let seqNum = getStartingSerialForSchoolYear(
+    Array.from(existingSet),
+    yearDigits,
+    schoolNumericCode,
+    existingSchoolStudents.length
+  );
+  let studentIdNumber = '';
+  let collision = true;
+  while (collision) {
+    seqNum++;
+    studentIdNumber = formatGeneratedStudentId(academicYear, schoolNumericCode, seqNum);
+    if (existingSet.has(studentIdNumber)) continue;
+    const [dup] = await db
+      .select({ id: students.id })
+      .from(students)
+      .where(and(eq(students.schoolId, input.schoolId), ciLike(students.studentIdNumber, studentIdNumber)))
+      .limit(1);
+    collision = Boolean(dup);
   }
 
   return db.transaction(async (tx) => {
-    const [newStudent] = await tx
-      .insert(students)
-      .values({
-        schoolId: input.schoolId,
-        studentIdNumber,
-        fullName,
-        gender,
-        dob,
-        status: 'active',
-      })
-      .returning();
+    const [newStudent] = await insertReturning(tx, students, {
+      schoolId: input.schoolId,
+      studentIdNumber,
+      fullName,
+      gender,
+      dob,
+      status: 'active',
+    });
 
-    const [newEnrollment] = await tx
-      .insert(studentEnrollments)
-      .values({
-        studentId: newStudent.id,
-        schoolId: input.schoolId,
-        academicYear,
-        gradeLevel,
-        className,
-        promotionStatus: 'Pending',
-        verificationStatus: 'Verified',
-      })
-      .returning();
+    const [newEnrollment] = await insertReturning(tx, studentEnrollments, {
+      studentId: newStudent.id,
+      schoolId: input.schoolId,
+      academicYear,
+      gradeLevel,
+      className,
+      curriculumType: classCurriculum?.curriculumType || null,
+      cbcPathway: classCurriculum?.cbcPathway || null,
+      promotionStatus: 'Pending',
+      verificationStatus: 'Verified',
+    });
 
     return { student: newStudent, enrollment: newEnrollment };
   });
@@ -191,29 +292,43 @@ export async function importStudentsFromRowsForSchool(
     throw new ServiceValidationError('Import rejected: Maximum 500 students per upload batch.');
   }
 
-  const [[school], configuredGrades, configuredClasses, existingStudents, existingEnrollments] =
-    await Promise.all([
-      db.select().from(schools).where(eq(schools.id, schoolId)).limit(1),
-      db.select().from(gradeLevels).where(eq(gradeLevels.schoolId, schoolId)),
-      db.select().from(classNames).where(eq(classNames.schoolId, schoolId)),
-      db
-        .select({
-          id: students.id,
-          fullName: students.fullName,
-          studentIdNumber: students.studentIdNumber,
-        })
-        .from(students)
-        .where(eq(students.schoolId, schoolId)),
-      db
-        .select({
-          studentId: studentEnrollments.studentId,
-          academicYear: studentEnrollments.academicYear,
-          gradeLevel: studentEnrollments.gradeLevel,
-          className: studentEnrollments.className,
-        })
-        .from(studentEnrollments)
-        .where(eq(studentEnrollments.schoolId, schoolId)),
-    ]);
+  const [
+    [school],
+    configuredGrades,
+    configuredClasses,
+    classCurricula,
+    existingStudents,
+    existingEnrollments,
+  ] = await Promise.all([
+    db.select().from(schools).where(eq(schools.id, schoolId)).limit(1),
+    db.select().from(gradeLevels).where(eq(gradeLevels.schoolId, schoolId)),
+    db.select().from(classNames).where(eq(classNames.schoolId, schoolId)),
+    db.select().from(classCurriculumConfigs).where(eq(classCurriculumConfigs.schoolId, schoolId)),
+    db
+      .select({
+        id: students.id,
+        fullName: students.fullName,
+        studentIdNumber: students.studentIdNumber,
+      })
+      .from(students)
+      .where(eq(students.schoolId, schoolId)),
+    db
+      .select({
+        studentId: studentEnrollments.studentId,
+        academicYear: studentEnrollments.academicYear,
+        gradeLevel: studentEnrollments.gradeLevel,
+        className: studentEnrollments.className,
+      })
+      .from(studentEnrollments)
+      .where(eq(studentEnrollments.schoolId, schoolId)),
+  ]);
+
+  const curriculumMap = new Map(
+    classCurricula.map((c) => [
+      `${c.gradeLevel.trim().toLowerCase()}|${c.className.trim().toLowerCase()}`,
+      c,
+    ])
+  );
 
   const gradeByLower = new Map(
     configuredGrades.map((g) => [g.gradeName.trim().toLowerCase(), g.gradeName])
@@ -221,7 +336,9 @@ export async function importStudentsFromRowsForSchool(
   const classByLower = new Map(
     configuredClasses.map((c) => [c.className.trim().toLowerCase(), c.className])
   );
-  const existingIdSet = new Set(existingStudents.map((s) => s.studentIdNumber.trim().toUpperCase()));
+  const existingIdSet = new Set(
+    existingStudents.map((s) => s.studentIdNumber.trim().toUpperCase()).filter(Boolean)
+  );
   const studentNameMap = new Map(
     existingStudents.map((s) => [s.id, s.fullName.trim().toUpperCase()])
   );
@@ -253,13 +370,12 @@ export async function importStudentsFromRowsForSchool(
 
   rawRows.forEach((raw, idx) => {
     const rowNumber = Number(raw?.rowNumber ?? idx + 2);
-    const fullName = String(raw?.fullName ?? '').trim().toUpperCase();
+    const fullName = String(raw?.fullName ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
     const rawGender = String(raw?.gender ?? '').trim().toLowerCase();
     const rawGrade = String(raw?.gradeLevel ?? '').trim();
     const rawClass = String(raw?.className ?? '').trim();
     const academicYear = String(raw?.academicYear ?? '').trim();
     const dob = String(raw?.dob ?? '').trim() || null;
-    const providedId = String(raw?.studentIdNumber ?? '').trim().toUpperCase();
 
     if (!fullName) {
       rowErrors.push({ rowNumber, message: 'Full Name is blank or missing.' });
@@ -311,31 +427,21 @@ export async function importStudentsFromRowsForSchool(
       return;
     }
 
-    let finalId = providedId;
-    if (finalId) {
-      if (existingIdSet.has(finalId) || seenIdsInBatch.has(finalId)) {
-        rowErrors.push({
-          rowNumber,
-          message: `Student ID "${finalId}" already exists in the school or is duplicated in this file.`,
-        });
-        return;
-      }
-    } else {
-      const yearDigits = academicYear.slice(-2).padStart(2, '0');
-      let seqCounter =
-        seqByYear.get(yearDigits) ??
-        getStartingSerialForSchoolYear(
-          existingIdsList,
-          yearDigits,
-          schoolNumericCode,
-          existingStudents.length
-        );
-      do {
-        seqCounter++;
-        finalId = formatGeneratedStudentId(academicYear, schoolNumericCode, seqCounter);
-      } while (existingIdSet.has(finalId) || seenIdsInBatch.has(finalId));
-      seqByYear.set(yearDigits, seqCounter);
-    }
+    const yearDigits = academicYear.slice(-2).padStart(2, '0');
+    let seqCounter =
+      seqByYear.get(yearDigits) ??
+      getStartingSerialForSchoolYear(
+        existingIdsList,
+        yearDigits,
+        schoolNumericCode,
+        existingStudents.length
+      );
+    let finalId = '';
+    do {
+      seqCounter++;
+      finalId = formatGeneratedStudentId(academicYear, schoolNumericCode, seqCounter);
+    } while (existingIdSet.has(finalId) || seenIdsInBatch.has(finalId));
+    seqByYear.set(yearDigits, seqCounter);
 
     const rosterKey = `${fullName}|${academicYear}|${canonicalGrade.toLowerCase()}|${canonicalClass.toLowerCase()}`;
     if (existingEnrollmentSet.has(rosterKey) || seenRosterKeysInBatch.has(rosterKey)) {
@@ -368,35 +474,45 @@ export async function importStudentsFromRowsForSchool(
   }
 
   return db.transaction(async (tx) => {
-    const results: Array<{ id: number; studentIdNumber: string; fullName: string }> = [];
+    const results: Array<{
+      id: number;
+      studentIdNumber: string;
+      fullName: string;
+      gradeLevel: string;
+      className: string;
+      academicYear: string;
+    }> = [];
     for (const item of validated) {
-      const [newStu] = await tx
-        .insert(students)
-        .values({
-          schoolId,
-          studentIdNumber: item.studentIdNumber,
-          fullName: item.fullName,
-          gender: item.gender,
-          dob: item.dob,
-          status: 'active',
-        })
-        .returning({
-          id: students.id,
-          studentIdNumber: students.studentIdNumber,
-          fullName: students.fullName,
-        });
+      const [newStu] = await insertReturning(tx, students, {
+        schoolId,
+        studentIdNumber: item.studentIdNumber,
+        fullName: item.fullName,
+        gender: item.gender,
+        dob: item.dob,
+        status: 'active',
+      });
 
+      const classCurr = curriculumMap.get(
+        `${item.gradeLevel.trim().toLowerCase()}|${item.className.trim().toLowerCase()}`
+      );
       await tx.insert(studentEnrollments).values({
         studentId: newStu.id,
         schoolId,
         academicYear: item.academicYear,
         gradeLevel: item.gradeLevel,
         className: item.className,
+        curriculumType: classCurr?.curriculumType || null,
+        cbcPathway: classCurr?.cbcPathway || null,
         promotionStatus: 'Pending',
         verificationStatus: 'Verified',
       });
 
-      results.push(newStu);
+      results.push({
+        ...newStu,
+        gradeLevel: item.gradeLevel,
+        className: item.className,
+        academicYear: item.academicYear,
+      });
     }
     return results;
   });
@@ -411,7 +527,7 @@ export async function createSchoolItAccount(input: {
   roleType: 'primary' | 'assistant';
   password?: string;
 }) {
-  const fullName = input.fullName.trim();
+  const fullName = input.fullName.trim().replace(/\s+/g, ' ').toUpperCase();
   const phoneNumber = input.phoneNumber.trim();
   const email = input.email ? input.email.trim() : null;
   const gender = (input.gender || 'Male').trim() || 'Male';
@@ -453,21 +569,18 @@ export async function createSchoolItAccount(input: {
   const passwordToHash = rawPassword || '123456';
   const passwordHash = await bcrypt.hash(passwordToHash, 10);
 
-  const [created] = await db
-    .insert(schoolIt)
-    .values({
-      schoolId: input.schoolId,
-      fullName,
-      email,
-      phoneNumber,
-      gender,
-      roleType,
-      isActive: 1,
-      passwordHash,
-      forcePasswordChange: 1,
-      requiresReset: 1,
-    })
-    .returning();
+  const [created] = await insertReturning(db, schoolIt, {
+    schoolId: input.schoolId,
+    fullName,
+    email,
+    phoneNumber,
+    gender,
+    roleType,
+    isActive: 1,
+    passwordHash,
+    forcePasswordChange: 1,
+    requiresReset: 1,
+  });
 
   return {
     id: created.id,

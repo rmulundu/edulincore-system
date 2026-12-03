@@ -1,5 +1,6 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { Router } from 'express';
+import { ciLike, upsertMarksChunk } from '../db/compat.ts';
 import { db, withDbRetry } from '../db/index.ts';
 import {
   marks,
@@ -24,7 +25,8 @@ import {
 } from '../lib/grading.ts';
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
 import { buildResultComparisonAnalysis } from '../services/analyticsService.ts';
-import { requireRole, sendServerError } from './helpers.ts';
+import { ensureSchoolStudentsHaveSystemIds } from '../services/schoolManagementService.ts';
+import { requireRole, sendServerError, toUpperName } from './helpers.ts';
 
 export const teacherRouter = Router();
 
@@ -78,7 +80,7 @@ teacherRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
     res.json({
       teacher: {
         id: teacher?.id,
-        fullName: teacher?.fullName,
+        fullName: teacher?.fullName ? toUpperName(teacher.fullName) : undefined,
         phoneNumber: teacher?.phoneNumber,
         gender: teacher?.gender,
         level: teacher?.level,
@@ -107,6 +109,8 @@ teacherRouter.get('/marks', requireAuth, async (req: AuthRequest, res) => {
     const gradeLevel = String(req.query.gradeLevel ?? '').trim();
     const className = String(req.query.className ?? '').trim();
     const subjectId = Number(req.query.subjectId || 0);
+
+    await ensureSchoolStudentsHaveSystemIds(schoolId);
 
     const [[assigned], stuRows, classYearRows] = await Promise.all([
       db
@@ -190,6 +194,7 @@ teacherRouter.get('/marks', requireAuth, async (req: AuthRequest, res) => {
         const m = markMap.get(s.enrollmentId);
         return {
           ...s,
+          fullName: toUpperName(s.fullName),
           score: m ? (m.absent === 1 ? '' : String(m.score)) : '',
           absent: m ? m.absent === 1 : false,
         };
@@ -197,6 +202,86 @@ teacherRouter.get('/marks', requireAuth, async (req: AuthRequest, res) => {
     });
   } catch (err) {
     sendServerError(res, 'Fetch teacher marks failed:', err);
+  }
+});
+
+teacherRouter.get('/students/lookup', requireAuth, async (req: AuthRequest, res) => {
+  if (!requireRole(req, res, 'teacher')) return;
+  try {
+    const schoolId = req.dbUser!.linkedSchoolId!;
+    const teacherId = req.dbUser!.linkedEntityId!;
+    const q = String(req.query.q ?? '').trim();
+    const preferredYear = String(req.query.academicYear ?? '').trim();
+
+    if (!q) {
+      return res.json({ results: [] });
+    }
+
+    await ensureSchoolStudentsHaveSystemIds(schoolId);
+
+    const pattern = `%${q}%`;
+    const matchedRows = await db
+      .select({
+        enrollmentId: studentEnrollments.id,
+        studentId: students.id,
+        studentIdNumber: students.studentIdNumber,
+        fullName: students.fullName,
+        gender: students.gender,
+        academicYear: studentEnrollments.academicYear,
+        gradeLevel: studentEnrollments.gradeLevel,
+        className: studentEnrollments.className,
+        subjectId: subjects.id,
+        subjectName: subjects.subjectName,
+      })
+      .from(teacherAssignments)
+      .innerJoin(subjects, eq(teacherAssignments.subjectId, subjects.id))
+      .innerJoin(
+        studentEnrollments,
+        and(
+          eq(studentEnrollments.schoolId, teacherAssignments.schoolId),
+          sql`LOWER(${studentEnrollments.gradeLevel}) = LOWER(${teacherAssignments.gradeLevel})`,
+          sql`LOWER(${studentEnrollments.className}) = LOWER(${teacherAssignments.className})`
+        )
+      )
+      .innerJoin(students, eq(studentEnrollments.studentId, students.id))
+      .where(
+        and(
+          eq(teacherAssignments.schoolId, schoolId),
+          eq(teacherAssignments.teacherId, teacherId),
+          or(ciLike(students.studentIdNumber, pattern), ciLike(students.fullName, pattern))
+        )
+      )
+      .orderBy(asc(students.fullName), asc(subjects.subjectName))
+      .limit(60);
+
+    const qUpper = q.toUpperCase();
+    const sorted = matchedRows
+      .sort((a, b) => {
+        const aExactId = a.studentIdNumber.toUpperCase() === qUpper ? 0 : 1;
+        const bExactId = b.studentIdNumber.toUpperCase() === qUpper ? 0 : 1;
+        if (aExactId !== bExactId) return aExactId - bExactId;
+
+        const aPrefId = a.studentIdNumber.toUpperCase().startsWith(qUpper) ? 0 : 1;
+        const bPrefId = b.studentIdNumber.toUpperCase().startsWith(qUpper) ? 0 : 1;
+        if (aPrefId !== bPrefId) return aPrefId - bPrefId;
+
+        if (preferredYear) {
+          const aYr = a.academicYear === preferredYear ? 0 : 1;
+          const bYr = b.academicYear === preferredYear ? 0 : 1;
+          if (aYr !== bYr) return aYr - bYr;
+        }
+        return a.fullName.localeCompare(b.fullName);
+      })
+      .slice(0, 25);
+
+    res.json({
+      results: sorted.map((r) => ({
+        ...r,
+        fullName: toUpperName(r.fullName),
+      })),
+    });
+  } catch (err) {
+    sendServerError(res, 'Teacher student System ID lookup failed:', err);
   }
 });
 
@@ -219,6 +304,13 @@ teacherRouter.post('/marks/batch', requireAuth, async (req: AuthRequest, res) =>
 
     if (entries.length === 0) {
       return res.json({ success: true, savedCount: 0, deletedCount: 0 });
+    }
+
+    const MAX_BATCH_ENTRIES = 20;
+    if (entries.length > MAX_BATCH_ENTRIES) {
+      return res.status(400).json({
+        error: `Maximum ${MAX_BATCH_ENTRIES} marks allowed per batch save request. Split larger classes into batches of ${MAX_BATCH_ENTRIES}.`,
+      });
     }
 
     const [[assigned], [teacher], validEnrollments] = await withDbRetry(() =>
@@ -335,7 +427,7 @@ teacherRouter.post('/marks/batch', requireAuth, async (req: AuthRequest, res) =>
       }
     }
 
-    const CHUNK_SIZE = 400;
+    const CHUNK_SIZE = 20;
     await withDbRetry(async () => {
       await db.transaction(async (tx) => {
         if (deleteEnrollmentIds.length > 0) {
@@ -359,26 +451,7 @@ teacherRouter.post('/marks/batch', requireAuth, async (req: AuthRequest, res) =>
         if (upsertRows.length > 0) {
           for (let i = 0; i < upsertRows.length; i += CHUNK_SIZE) {
             const chunk = upsertRows.slice(i, i + CHUNK_SIZE);
-            await tx
-              .insert(marks)
-              .values(chunk)
-              .onConflictDoUpdate({
-                target: [
-                  marks.enrollmentId,
-                  marks.subjectId,
-                  marks.term,
-                  marks.academicYear,
-                  marks.assessmentType,
-                  marks.schoolId,
-                ],
-                set: {
-                  score: sql`excluded.score`,
-                  absent: sql`excluded.absent`,
-                  teacherId: sql`excluded.teacher_id`,
-                  enteredBy: sql`excluded.entered_by`,
-                  className: sql`excluded.class_name`,
-                },
-              });
+            await upsertMarksChunk(tx, marks, chunk);
           }
         }
       });
@@ -631,11 +704,14 @@ teacherRouter.get('/progress', requireAuth, async (req: AuthRequest, res) => {
         schoolName: school?.schoolName ?? 'School',
         district: school?.district ?? '',
       },
-      teacherName: teacher?.fullName ?? '',
+      teacherName: toUpperName(teacher?.fullName ?? ''),
       subjectName: subject?.subjectName ?? '',
       isPrimary,
       activeAssessments,
-      rows,
+      rows: rows.map((r) => ({
+        ...r,
+        fullName: toUpperName(r.fullName),
+      })),
       summary: {
         overall: calcStats(rows),
         boys: calcStats(boys),
@@ -784,7 +860,7 @@ teacherRouter.get('/analysis', requireAuth, async (req: AuthRequest, res) => {
         schoolName: school?.schoolName ?? 'School',
         district: school?.district ?? '',
       },
-      teacherName: teacher?.fullName ?? '',
+      teacherName: toUpperName(teacher?.fullName ?? ''),
       scheme: {
         labels: scheme.labels,
         passLabel1: scheme.passLabel1,

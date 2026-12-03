@@ -17,6 +17,8 @@ USE `edulincore_db`;
 START TRANSACTION;
 
 -- 1. Core Users
+DROP TABLE IF EXISTS `class_curriculum_configs`;
+DROP TABLE IF EXISTS `zambia_districts`;
 DROP TABLE IF EXISTS `peo_directives`;
 DROP TABLE IF EXISTS `debs_followups`;
 DROP TABLE IF EXISTS `school_payment_submissions`;
@@ -39,6 +41,8 @@ DROP TABLE IF EXISTS `admin_audit_logs`;
 DROP TABLE IF EXISTS `debs_officers`;
 DROP TABLE IF EXISTS `district_admins`;
 DROP TABLE IF EXISTS `peo_officers`;
+DROP TABLE IF EXISTS `social_links`;
+DROP TABLE IF EXISTS `trusted_devices`;
 DROP TABLE IF EXISTS `admins`;
 DROP TABLE IF EXISTS `pricing_plans`;
 DROP TABLE IF EXISTS `users`;
@@ -82,9 +86,50 @@ CREATE TABLE `admins` (
   `password_hash` VARCHAR(255) NOT NULL,
   `role_label` VARCHAR(120) NOT NULL DEFAULT 'Super Admin',
   `requires_reset` TINYINT NOT NULL DEFAULT 0,
+  `is_default_seeded` TINYINT NOT NULL DEFAULT 0,
+  `setup_completed` TINYINT NOT NULL DEFAULT 0,
+  `secret_code_hash` VARCHAR(255) DEFAULT NULL,
+  `secret_code_updated_at` DATETIME DEFAULT NULL,
+  `secret_verify_attempts` INT NOT NULL DEFAULT 0,
+  `secret_locked_until` DATETIME DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `admins_email_unique` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `trusted_devices` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `device_token_hash` VARCHAR(191) NOT NULL,
+  `role` VARCHAR(64) NOT NULL,
+  `school_id` INT DEFAULT NULL,
+  `entity_id` INT NOT NULL,
+  `display_name` VARCHAR(191) NOT NULL,
+  `identity_label` VARCHAR(191) NOT NULL,
+  `school_name` VARCHAR(191) DEFAULT NULL,
+  `school_code` VARCHAR(64) DEFAULT NULL,
+  `stay_signed_in` TINYINT NOT NULL DEFAULT 1,
+  `last_used_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `expires_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `trusted_devices_token_hash_idx` (`device_token_hash`),
+  KEY `trusted_devices_role_entity_idx` (`role`, `entity_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `social_links` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `firebase_uid` VARCHAR(191) NOT NULL,
+  `provider` VARCHAR(32) NOT NULL DEFAULT 'google',
+  `email` VARCHAR(191) NOT NULL,
+  `display_name` VARCHAR(191) DEFAULT NULL,
+  `role` VARCHAR(64) NOT NULL,
+  `school_id` INT DEFAULT NULL,
+  `entity_id` INT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `social_links_uid_idx` (`firebase_uid`),
+  KEY `social_links_email_idx` (`email`),
+  KEY `social_links_role_entity_idx` (`role`, `entity_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Provincial Education Officers - PEO (Tier 2)
@@ -185,6 +230,7 @@ CREATE TABLE `schools` (
   `school_name` VARCHAR(191) NOT NULL,
   `school_code` VARCHAR(64) DEFAULT NULL,
   `school_level` VARCHAR(32) NOT NULL DEFAULT 'secondary',
+  `curriculum_mode` VARCHAR(16) NOT NULL DEFAULT 'DUAL',
   `district` VARCHAR(120) DEFAULT NULL,
   `province` VARCHAR(120) DEFAULT NULL,
   `class_naming_system` VARCHAR(64) DEFAULT NULL,
@@ -201,11 +247,22 @@ CREATE TABLE `schools` (
   `is_demo` TINYINT NOT NULL DEFAULT 0,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `schools_name_unique` (`school_name`),
+  KEY `schools_name_idx` (`school_name`),
+  KEY `schools_code_idx` (`school_code`),
   KEY `schools_district_idx` (`district`),
   KEY `schools_province_idx` (`province`),
   KEY `schools_pricing_plan_idx` (`pricing_plan_id`),
   CONSTRAINT `fk_schools_pricing_plan` FOREIGN KEY (`pricing_plan_id`) REFERENCES `pricing_plans` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `zambia_districts` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `province` VARCHAR(120) NOT NULL,
+  `district_name` VARCHAR(120) NOT NULL,
+  `is_custom` TINYINT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `zambia_districts_prov_dist_uq` (`province`, `district_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 9. School Leadership & Staff (Headteachers, School IT, Teachers)
@@ -311,6 +368,8 @@ CREATE TABLE `student_enrollments` (
   `academic_year` VARCHAR(20) NOT NULL,
   `grade_level` VARCHAR(64) NOT NULL,
   `class_name` VARCHAR(64) NOT NULL,
+  `curriculum_type` VARCHAR(16) DEFAULT NULL,
+  `cbc_pathway` VARCHAR(120) DEFAULT NULL,
   `promotion_status` VARCHAR(32) NOT NULL DEFAULT 'Pending',
   `verification_status` VARCHAR(32) NOT NULL DEFAULT 'Verified',
   `enrolled_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -326,6 +385,8 @@ CREATE TABLE `grade_levels` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `school_id` INT NOT NULL,
   `grade_name` VARCHAR(64) NOT NULL,
+  `curriculum_type` VARCHAR(16) NOT NULL DEFAULT 'CBC',
+  `education_stage` VARCHAR(64) DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `grade_levels_school_idx` (`school_id`),
@@ -342,11 +403,31 @@ CREATE TABLE `class_names` (
   CONSTRAINT `fk_class_names_school` FOREIGN KEY (`school_id`) REFERENCES `schools` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `class_curriculum_configs` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `school_id` INT NOT NULL,
+  `grade_level` VARCHAR(64) NOT NULL,
+  `class_name` VARCHAR(64) NOT NULL,
+  `curriculum_type` VARCHAR(16) NOT NULL DEFAULT 'CBC',
+  `education_stage` VARCHAR(64) DEFAULT NULL,
+  `cbc_pathway` VARCHAR(120) DEFAULT NULL,
+  `selected_subjects_json` TEXT DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `class_curriculum_school_idx` (`school_id`),
+  UNIQUE KEY `class_curriculum_unique_idx` (`school_id`, `grade_level`, `class_name`),
+  CONSTRAINT `fk_class_curriculum_school` FOREIGN KEY (`school_id`) REFERENCES `schools` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `subjects` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `school_id` INT NOT NULL,
   `subject_name` VARCHAR(120) NOT NULL,
   `short_name` VARCHAR(32) NOT NULL,
+  `curriculum_type` VARCHAR(16) NOT NULL DEFAULT 'BOTH',
+  `category` VARCHAR(64) DEFAULT NULL,
+  `level_band` VARCHAR(64) DEFAULT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `subjects_school_idx` (`school_id`),

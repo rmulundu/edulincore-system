@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { AlertBanner, StaggerGroup, StaggerItem } from '../../components/MotionPrimitives.tsx';
 import { PortalShell } from '../../components/PortalShell.tsx';
+import { SuperAdminSetupPanel } from '../../components/SuperAdminSetupPanel.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
 import { PortalSession } from '../../types/edulincore.ts';
@@ -159,6 +160,8 @@ export function AdminDashboardPage({ session, onLogout }: AdminDashboardPageProp
 
       {activeTab === 'overview' && (
         <div className="space-y-6">
+          <SuperAdminSetupPanel mode="banner" onDataChanged={load} />
+
           <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h1 className="text-2xl font-extrabold text-[#1e3a8a]">

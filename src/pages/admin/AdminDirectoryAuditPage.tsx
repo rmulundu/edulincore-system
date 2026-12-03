@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { History, KeyRound, Pencil, Search, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { PasswordInput } from '../../components/PasswordInput.tsx';
 import { PasswordStrengthMeter } from '../../components/PasswordStrengthMeter.tsx';
+import { SuperAdminSetupPanel } from '../../components/SuperAdminSetupPanel.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
 
@@ -45,6 +46,9 @@ interface DirectoryResponse {
     email: string;
     phoneNumber: string | null;
     roleLabel: string;
+    setupCompleted?: number;
+    isDefaultSeeded?: number;
+    hasSecretCode?: boolean;
   }>;
   pendingResets: Array<{
     role: string;
@@ -337,7 +341,16 @@ export function AdminDirectoryAuditPage({ onChanged }: AdminDirectoryAuditPagePr
       )}
 
       {subTab === 'admins' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="space-y-6">
+          <SuperAdminSetupPanel
+            mode="full"
+            onDataChanged={() => {
+              void load();
+              onChanged();
+            }}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs h-fit">
             <h2 className="font-bold text-slate-900 flex items-center gap-2 mb-3">
               <ShieldCheck className="w-4 h-4 text-[#1e3a8a]" />
@@ -431,9 +444,14 @@ export function AdminDirectoryAuditPage({ onChanged }: AdminDirectoryAuditPagePr
               {(directory?.admins || []).map((a) => (
                 <div key={a.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="font-bold text-slate-900 text-sm">{a.fullName}</div>
+                    <div className="font-bold text-slate-900 text-sm uppercase">{a.fullName}</div>
                     <div className="text-xs text-slate-500">
                       {a.email} &middot; {a.phoneNumber || 'No phone'} &middot; {a.roleLabel}
+                      {a.setupCompleted === 1
+                        ? a.hasSecretCode
+                          ? ' · Setup complete · 4-digit secret active'
+                          : ' · Setup complete'
+                        : ' · First-time setup pending'}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -467,6 +485,7 @@ export function AdminDirectoryAuditPage({ onChanged }: AdminDirectoryAuditPagePr
               ))}
             </div>
           </div>
+          </div>
         </div>
       )}
 
@@ -484,7 +503,7 @@ export function AdminDirectoryAuditPage({ onChanged }: AdminDirectoryAuditPagePr
               >
                 <div>
                   <div className="font-bold text-slate-900 text-sm">
-                    {r.fullName}{' '}
+                    <span className={r.role !== 'parent' ? 'uppercase' : ''}>{r.fullName}</span>{' '}
                     <span className="text-xs font-semibold text-amber-700 capitalize ml-1">
                       &middot; {r.role.replace('_', ' ')}
                     </span>
@@ -541,7 +560,7 @@ export function AdminDirectoryAuditPage({ onChanged }: AdminDirectoryAuditPagePr
                   className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-slate-800 truncate">{t.fullName}</div>
+                    <div className="font-bold text-slate-800 truncate uppercase">{t.fullName}</div>
                     <div className="text-slate-500 truncate">
                       {t.schoolName} &middot; {t.level}
                     </div>
@@ -583,7 +602,7 @@ export function AdminDirectoryAuditPage({ onChanged }: AdminDirectoryAuditPagePr
                   className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-slate-800 truncate">
+                    <div className="font-bold text-slate-800 truncate uppercase">
                       {s.fullName} ({s.studentIdNumber})
                     </div>
                     <div className="text-slate-500 truncate">

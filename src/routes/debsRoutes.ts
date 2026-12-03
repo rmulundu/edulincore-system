@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, ilike, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { Router } from 'express';
+import { ciLike, insertReturning, updateReturning } from '../db/compat.ts';
 import { db } from '../db/index.ts';
 import {
   debsFollowups,
@@ -9,7 +10,11 @@ import {
   studentEnrollments,
 } from '../db/schema.ts';
 import { AuthRequest, requireAuth } from '../middleware/auth.ts';
-import { ASSESSMENT_TYPES, isCombinedSchoolLevel } from '../lib/grading.ts';
+import {
+  ASSESSMENT_TYPES,
+  compareZambianGrades,
+  isCombinedSchoolLevel,
+} from '../lib/grading.ts';
 import {
   buildResultComparisonAnalysis,
   computeSchoolPeriodMetrics,
@@ -20,7 +25,7 @@ import type {
   DebsGenderDisparityBreakdown,
   DebsGenderYearDisparity,
 } from '../types/edulincore.ts';
-import { parsePositiveInt, requireRole, roundToOneDecimal, sendServerError } from './helpers.ts';
+import { parsePositiveInt, requireRole, roundToOneDecimal, sendServerError, toUpperName } from './helpers.ts';
 
 export const debsRouter = Router();
 
@@ -100,7 +105,9 @@ async function getDistrictFilterOptions(scopedSchools: Array<typeof schools.$inf
     new Set([...scopedEnr.map((e) => e.academicYear), ...scopedMarks.map((m) => m.academicYear)])
   ).sort((a, b) => b.localeCompare(a));
 
-  const grades = Array.from(new Set(scopedEnr.map((e) => e.gradeLevel))).sort();
+  const grades = Array.from(new Set(scopedEnr.map((e) => e.gradeLevel))).sort(
+    compareZambianGrades
+  );
   const periodKeys = Array.from(
     new Set(scopedMarks.map((m) => `${m.academicYear}|${m.term}`))
   ).sort();
@@ -528,7 +535,7 @@ debsRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
       .from(debsFollowups)
       .where(
         and(
-          ilike(debsFollowups.district, scope.effectiveDistrict),
+          ciLike(debsFollowups.district, scope.effectiveDistrict),
           eq(debsFollowups.status, 'open')
         )
       )
@@ -565,7 +572,7 @@ debsRouter.get('/dashboard', requireAuth, async (req: AuthRequest, res) => {
 
     res.json({
       officer: {
-        fullName: scope.officer.fullName,
+        fullName: toUpperName(scope.officer.fullName),
         officeTitle: scope.officer.officeTitle,
         assignedDistrict: scope.officer.district,
         effectiveDistrict: scope.effectiveDistrict,
@@ -1241,21 +1248,18 @@ debsRouter.post('/followups', requireAuth, async (req: AuthRequest, res) => {
         .json({ error: 'Valid district school and follow-up directive notes are required.' });
     }
 
-    const [created] = await db
-      .insert(debsFollowups)
-      .values({
-        debsOfficerId: scope.officer.id,
-        schoolId: targetSchool.id,
-        district: targetSchool.district || scope.officer.district,
-        academicYear,
-        term,
-        category,
-        subjectOrGrade,
-        priority,
-        status: 'open',
-        notes,
-      })
-      .returning();
+    const [created] = await insertReturning(db, debsFollowups, {
+      debsOfficerId: scope.officer.id,
+      schoolId: targetSchool.id,
+      district: targetSchool.district || scope.officer.district,
+      academicYear,
+      term,
+      category,
+      subjectOrGrade,
+      priority,
+      status: 'open',
+      notes,
+    });
 
     res.status(201).json({ followup: created });
   } catch (err) {
@@ -1285,14 +1289,15 @@ debsRouter.patch('/followups/:id', requireAuth, async (req: AuthRequest, res) =>
       return res.status(404).json({ error: 'Follow-up directive not found in your district.' });
     }
 
-    const [updated] = await db
-      .update(debsFollowups)
-      .set({
+    const [updated] = await updateReturning(
+      db,
+      debsFollowups,
+      {
         status,
         resolvedAt: status === 'resolved' ? new Date() : null,
-      })
-      .where(eq(debsFollowups.id, id))
-      .returning();
+      },
+      eq(debsFollowups.id, id)
+    );
 
     res.json({ followup: updated });
   } catch (err) {

@@ -1,6 +1,8 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
+  classCurriculumConfigs,
+  gradeLevels,
   marks,
   schools,
   studentEnrollments,
@@ -20,12 +22,19 @@ import {
   isPrimaryGrade,
   MarkEntryLike,
 } from '../lib/grading.ts';
+import {
+  CBC_CAREER_PATHWAYS,
+  CurriculumType,
+  formatEducationStageLabel,
+  inferDefaultCurriculumForGrade,
+  inferEducationStage,
+} from '../lib/zambiaCurriculum.ts';
 
 function formatTeacherShort(fullName: string): string {
   const parts = fullName.trim().split(/\s+/);
   if (!parts[0]) return '';
-  if (!parts[1]) return parts[0];
-  return `${parts[0]} ${parts[1][0].toUpperCase()}.`;
+  if (!parts[1]) return parts[0].toUpperCase();
+  return `${parts[0].toUpperCase()} ${parts[1][0].toUpperCase()}.`;
 }
 
 function computeBestSix(
@@ -81,13 +90,32 @@ export async function buildClassAcademicData(
   gradeLevel: string,
   className: string
 ) {
-  const [school] = await db
-    .select()
-    .from(schools)
-    .where(eq(schools.id, schoolId))
-    .limit(1);
-
   const isAllClasses = !className || className.toUpperCase() === 'ALL';
+
+  const [[school], classConfigs, gradeCfgRows] = await Promise.all([
+    db.select().from(schools).where(eq(schools.id, schoolId)).limit(1),
+    !isAllClasses
+      ? db
+          .select()
+          .from(classCurriculumConfigs)
+          .where(
+            and(
+              eq(classCurriculumConfigs.schoolId, schoolId),
+              sql`LOWER(${classCurriculumConfigs.gradeLevel}) = LOWER(${gradeLevel})`,
+              sql`LOWER(${classCurriculumConfigs.className}) = LOWER(${className})`
+            )
+          )
+          .limit(1)
+      : Promise.resolve([]),
+    db
+      .select()
+      .from(gradeLevels)
+      .where(and(eq(gradeLevels.schoolId, schoolId), sql`LOWER(${gradeLevels.gradeName}) = LOWER(${gradeLevel})`))
+      .limit(1),
+  ]);
+
+  const activeClassCfg = classConfigs[0] ?? null;
+  const activeGradeCfg = gradeCfgRows[0] ?? null;
 
   const enrConditions = [
     eq(studentEnrollments.schoolId, schoolId),
@@ -109,6 +137,8 @@ export async function buildClassAcademicData(
       gradeLevel: studentEnrollments.gradeLevel,
       className: studentEnrollments.className,
       academicYear: studentEnrollments.academicYear,
+      enrollmentCurriculum: studentEnrollments.curriculumType,
+      enrollmentPathway: studentEnrollments.cbcPathway,
     })
     .from(studentEnrollments)
     .innerJoin(students, eq(studentEnrollments.studentId, students.id))
@@ -135,7 +165,7 @@ export async function buildClassAcademicData(
     .leftJoin(teachers, eq(teacherAssignments.teacherId, teachers.id))
     .where(and(...assignConditions));
 
-  const fallbackSubjects =
+  let fallbackSubjects =
     assignRows.length > 0
       ? assignRows
       : (
@@ -148,6 +178,21 @@ export async function buildClassAcademicData(
             .from(subjects)
             .where(eq(subjects.schoolId, schoolId))
         ).map((s) => ({ ...s, teacherName: null as string | null }));
+
+  if (assignRows.length === 0 && activeClassCfg?.selectedSubjectsJson) {
+    try {
+      const configuredNames = JSON.parse(activeClassCfg.selectedSubjectsJson) as string[];
+      if (Array.isArray(configuredNames) && configuredNames.length > 0) {
+        const lowerSet = new Set(configuredNames.map((n) => String(n).trim().toLowerCase()));
+        const narrowed = fallbackSubjects.filter((s) =>
+          lowerSet.has(s.subjectName.trim().toLowerCase())
+        );
+        if (narrowed.length > 0) fallbackSubjects = narrowed;
+      }
+    } catch {
+      // ignore malformed JSON
+    }
+  }
 
   const uniqueSubjects = Array.from(
     new Map(fallbackSubjects.map((s) => [s.subjectId, s])).values()
@@ -238,9 +283,36 @@ export async function buildClassAcademicData(
         ? 'Certificate'
         : 'Statement';
 
+    const gradeInferredCurr = inferDefaultCurriculumForGrade(gradeLevel);
+    const resolvedCurrRaw =
+      stu.enrollmentCurriculum ||
+      activeClassCfg?.curriculumType ||
+      (gradeInferredCurr === 'OBC' ? 'OBC' : activeGradeCfg?.curriculumType) ||
+      gradeInferredCurr;
+    const curriculumType: CurriculumType =
+      resolvedCurrRaw.toUpperCase() === 'OBC' ? 'OBC' : 'CBC';
+    const stageCode =
+      activeClassCfg?.educationStage ||
+      (curriculumType === 'OBC' ? inferEducationStage(gradeLevel, 'OBC') : activeGradeCfg?.educationStage) ||
+      inferEducationStage(gradeLevel, curriculumType);
+    const educationStage = formatEducationStageLabel(stageCode);
+    const rawPathway = stu.enrollmentPathway || activeClassCfg?.cbcPathway || null;
+    const pathwayObj = rawPathway
+      ? CBC_CAREER_PATHWAYS.find(
+          (p) => p.id === rawPathway || p.name.toLowerCase() === rawPathway.toLowerCase()
+        )
+      : null;
+    const cbcPathway = pathwayObj ? pathwayObj.name : rawPathway;
+
+    const upperFullName = stu.fullName.trim().replace(/\s+/g, ' ').toUpperCase();
+
     return {
       ...stu,
+      fullName: upperFullName,
       isPrimary,
+      curriculumType,
+      educationStage,
+      cbcPathway,
       activeAssessments: [...classActiveAssessments],
       subjects: subjectResults,
       overallAverage,
@@ -251,7 +323,7 @@ export async function buildClassAcademicData(
       subjectsPassed,
       bestSixAggregate,
       certification,
-      remark: generatePerformanceRemark(stu.fullName, stu.gender, overallAverage, isPrimary),
+      remark: generatePerformanceRemark(upperFullName, stu.gender, overallAverage, isPrimary),
       position: 0,
       totalInClass: enrRows.length,
       schoolPosition: 0,

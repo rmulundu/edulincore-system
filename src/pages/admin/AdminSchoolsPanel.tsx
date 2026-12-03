@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
+import { ProvinceDistrictSelect } from '../../components/ProvinceDistrictSelect.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiRequest } from '../../lib/api.ts';
 import { PricingPlan } from '../../types/edulincore.ts';
@@ -235,7 +236,8 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
       (s) =>
         s.schoolName.toLowerCase().includes(q) ||
         (s.schoolCode || '').toLowerCase().includes(q) ||
-        (s.district || '').toLowerCase().includes(q)
+        (s.district || '').toLowerCase().includes(q) ||
+        (s.province || '').toLowerCase().includes(q)
     );
   }, [schools, archivedSchools, viewFilter, query]);
 
@@ -245,8 +247,8 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
         <div>
           <h1 className="text-2xl font-extrabold text-[#1e3a8a]">Partner Schools Registry</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Register institutions, update licensing details, suspend non-compliant schools, remove,
-            or permanently delete records.
+            Register institutions by Province, District &amp; unique School Center Code (schools with
+            identical names are cleanly distinguished by Center Code and District).
           </p>
         </div>
 
@@ -309,7 +311,7 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
           <form onSubmit={saveSchool} className="space-y-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                School Name
+                School Name <span className="text-red-600">*</span>
               </label>
               <input
                 type="text"
@@ -323,14 +325,15 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  School Code
+                  School Center Code <span className="text-red-600">*</span>
                 </label>
                 <input
                   type="text"
+                  required
                   value={schoolCode}
-                  onChange={(e) => setSchoolCode(e.target.value)}
-                  placeholder="MSS-001"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                  onChange={(e) => setSchoolCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. ECZ-1042"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono uppercase"
                 />
               </div>
               <div>
@@ -340,9 +343,9 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                   onChange={(e) => setSchoolLevel(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                 >
-                  <option value="primary">Primary</option>
-                  <option value="secondary">Secondary</option>
-                  <option value="both">Combined</option>
+                  <option value="primary">Primary (Grades 1–7)</option>
+                  <option value="secondary">Secondary (Form 1–6 / Grade 10–12)</option>
+                  <option value="both">Combined (Primary &amp; Secondary)</option>
                 </select>
               </div>
             </div>
@@ -363,28 +366,15 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">District</label>
-                <input
-                  type="text"
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                  placeholder="Mansa"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Province</label>
-                <input
-                  type="text"
-                  value={province}
-                  onChange={(e) => setProvince(e.target.value)}
-                  placeholder="Luapula"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                />
-              </div>
-            </div>
+            <ProvinceDistrictSelect
+              province={province}
+              onProvinceChange={setProvince}
+              district={district}
+              onDistrictChange={setDistrict}
+              required
+              provinceLabel="Province"
+              districtLabel="District"
+            />
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Compliance Status
@@ -416,7 +406,7 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                 type="submit"
                 className="flex-1 py-2 rounded-lg bg-[#1e3a8a] text-white text-xs font-semibold hover:bg-blue-950 cursor-pointer"
               >
-                {editingId ? 'Save Changes' : 'Add School'}
+                {editingId ? 'Save Changes' : 'Register School'}
               </button>
               {editingId && (
                 <button
@@ -445,8 +435,8 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search school, code, district..."
-                className="pl-8 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs w-56"
+                placeholder="Search school, center code, district..."
+                className="pl-8 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs w-60"
               />
             </div>
           </div>
@@ -486,9 +476,16 @@ export function AdminSchoolsPanel({ onChanged }: AdminSchoolsPanelProps) {
                         )}
                       </div>
 
-                      <div className="text-xs text-slate-500 mt-1 tabular-nums">
-                        {s.schoolCode || 'No code'} &middot; {s.schoolLevel} &middot;{' '}
-                        {[s.district, s.province].filter(Boolean).join(', ') || 'Zambia'}
+                      <div className="text-xs text-slate-600 mt-1 tabular-nums">
+                        Center Code:{' '}
+                        <span className="font-mono font-semibold text-slate-900">
+                          {s.schoolCode || 'Unassigned'}
+                        </span>{' '}
+                        &middot;{' '}
+                        <span className="capitalize">{s.schoolLevel === 'both' ? 'Combined' : s.schoolLevel}</span>{' '}
+                        &middot;{' '}
+                        {s.district ? `${s.district} District` : 'District unset'}
+                        {s.province ? `, ${s.province} Province` : ''}
                       </div>
                       <div className="text-xs text-slate-600 mt-1 tabular-nums">
                         Plan: <span className="font-semibold">{s.pricingPlan?.planName || 'None'}</span>{' '}

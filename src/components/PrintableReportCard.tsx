@@ -138,14 +138,44 @@ export function PrintableReportCard({
       </div>
 
       {/* School Line */}
-      <div className="flex flex-wrap justify-between items-center text-[11px] font-bold mx-1 mb-2.5 gap-2">
+      <div className="flex flex-wrap justify-between items-center text-[11px] font-bold mx-1 mb-2 gap-x-4 gap-y-1">
         <span>
           SCHOOL NAME: <strong>{schoolName.toUpperCase()}</strong>
         </span>
+        {report.school?.schoolCode && (
+          <span className="tabular-nums">
+            CENTER CODE: <strong>{report.school.schoolCode.toUpperCase()}</strong>
+          </span>
+        )}
         <span>
           DISTRICT: <strong>{districtName.toUpperCase() || '—'}</strong>
+          {report.school?.province ? ` (${report.school.province.toUpperCase()} PROVINCE)` : ''}
         </span>
       </div>
+
+      {/* Curriculum & Pathway Metadata Bar */}
+      {(report.curriculumType || report.educationStage || report.cbcPathway) && (
+        <div className="flex flex-wrap justify-between items-center text-[10px] font-semibold mx-1 mb-2.5 px-2.5 py-1 border border-black/70 bg-slate-50 print:bg-white gap-x-4 gap-y-1">
+          <span>
+            CURRICULUM:{' '}
+            <strong>
+              {report.curriculumType === 'OBC'
+                ? 'OBC (Outcome-Based Curriculum — Phasing Out 2028)'
+                : 'CBC (Competency-Based Curriculum)'}
+            </strong>
+          </span>
+          {report.educationStage && (
+            <span>
+              LEVEL / STAGE: <strong>{report.educationStage.toUpperCase()}</strong>
+            </span>
+          )}
+          {report.cbcPathway && (
+            <span>
+              CAREER PATHWAY: <strong>{report.cbcPathway.toUpperCase()}</strong>
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Student Information 2-Row Table */}
       <div className="overflow-x-auto mb-3">
@@ -229,13 +259,21 @@ export function PrintableReportCard({
               <th className="border border-black px-2 py-1.5 text-center font-bold w-32">
                 REMARK
               </th>
-              {!report.isPrimary && (
-                <th className="border border-black px-1.5 py-1.5 text-center font-bold w-16 leading-tight">
-                  GRADE/
-                  <br />
-                  POINT
-                </th>
-              )}
+              <th className="border border-black px-1.5 py-1.5 text-center font-bold w-16 leading-tight">
+                {report.isPrimary ? (
+                  <>
+                    DIVISION/
+                    <br />
+                    GRADE
+                  </>
+                ) : (
+                  <>
+                    GRADE/
+                    <br />
+                    POINT
+                  </>
+                )}
+              </th>
               <th className="border border-black px-1.5 py-1.5 text-center font-bold w-24">
                 TEACHER
               </th>
@@ -245,7 +283,7 @@ export function PrintableReportCard({
             {report.subjects.length === 0 ? (
               <tr>
                 <td
-                  colSpan={displayAssessments.length + (report.isPrimary ? 6 : 7)}
+                  colSpan={displayAssessments.length + 7}
                   className="border border-black py-4 text-center text-xs"
                 >
                   No subjects or marks recorded for this term yet.
@@ -286,11 +324,9 @@ export function PrintableReportCard({
                     <td className="border border-black px-2 py-1 text-center font-bold">
                       {gradeLabel}
                     </td>
-                    {!report.isPrimary && (
-                      <td className="border border-black px-1.5 py-1 text-center font-bold">
-                        {pointLabel}
-                      </td>
-                    )}
+                    <td className="border border-black px-1.5 py-1 text-center font-bold">
+                      {pointLabel}
+                    </td>
                     <td className="border border-black px-1.5 py-1 text-center font-semibold">
                       {sub.teacherShortName || ''}
                     </td>
@@ -353,9 +389,26 @@ export function PrintableReportCard({
       </div>
 
       {/* Overall Remarks */}
-      <div className="border border-black px-2.5 py-1.5 mb-3 bg-slate-50/70 print:bg-white text-[11px] leading-snug">
+      <div className="border border-black px-2.5 py-1.5 mb-2.5 bg-slate-50/70 print:bg-white text-[11px] leading-snug">
         <span className="font-bold mr-1.5">OVERALL REMARKS:</span>
         <span className="font-semibold">{report.remark}</span>
+      </div>
+
+      {/* Official Zambian Grading Key */}
+      <div className="border border-black/60 px-2.5 py-1 mb-3 text-[9px] text-slate-800 print:text-black">
+        <span className="font-bold uppercase mr-1.5">GRADING KEY:</span>
+        {report.isPrimary ? (
+          <span>
+            Div 1: 75–100% (Excellent) &middot; Div 2: 60–74% (Very Good) &middot; Div 3: 50–59%
+            (Good) &middot; Div 4: 40–49% (Average) &middot; Fail: 0–39% (Below Average)
+          </span>
+        ) : (
+          <span>
+            1 (75–100%) &amp; 2 (70–74%) Distinction &middot; 3 (65–69%) &amp; 4 (60–64%) Merit
+            &middot; 5 (55–59%) &amp; 6 (50–54%) Credit &middot; 7 (45–49%) &amp; 8 (40–44%)
+            Satisfactory &middot; 9 (0–39%) Unsatisfactory
+          </span>
+        )}
       </div>
 
       {/* Footer Dates & Signatures */}

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { eq } from 'drizzle-orm';
+import { insertIgnore } from '../db/compat.ts';
 import { db, withDbRetry } from '../db/index.ts';
 import { users } from '../db/schema.ts';
 
@@ -47,14 +48,11 @@ async function getSigningKey(): Promise<Buffer> {
           }
 
           const generatedHex = crypto.randomBytes(32).toString('hex');
-          await db
-            .insert(users)
-            .values({
-              uid: SYSTEM_SESSION_KEY_UID,
-              email: 'system-key@edulincore.internal',
-              displayName: generatedHex,
-            })
-            .onConflictDoNothing();
+          await insertIgnore(db, users, {
+            uid: SYSTEM_SESSION_KEY_UID,
+            email: 'system-key@edulincore.internal',
+            displayName: generatedHex,
+          });
 
           const [confirmed] = await db
             .select({ displayName: users.displayName })

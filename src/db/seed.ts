@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { and, count, eq } from 'drizzle-orm';
+import { insertIgnore, insertReturning } from './compat.ts';
+import { ensureSchemaReady } from './ensureSchema.ts';
 import { db, withDbRetry } from './index.ts';
 import {
   admins,
@@ -24,7 +26,9 @@ import {
   subjects,
   teacherAssignments,
   teachers,
+  zambiaDistricts,
 } from './schema.ts';
+import { ZAMBIA_PROVINCES_AND_DISTRICTS } from '../lib/zambiaCurriculum.ts';
 import {
   extractSchoolNumericCode,
   formatGeneratedStudentId,
@@ -48,22 +52,19 @@ async function seedDebsAndDistrictDepth(): Promise<void> {
 
   const staffPassHash = await bcrypt.hash('123456', 10);
 
-  await db
-    .insert(debsOfficers)
-    .values([
-      {
-        fullName: 'KALUBA Mwape',
-        email: 'debs@mansa.edu.zm',
-        phoneNumber: '0977800800',
-        district: 'Mansa',
-        province: 'Luapula',
-        officeTitle: 'District Education Board Secretary (DEBS)',
-        passwordHash: staffPassHash,
-        requiresReset: 0,
-        isActive: 1,
-      },
-    ])
-    .onConflictDoNothing();
+  await insertIgnore(db, debsOfficers, [
+    {
+      fullName: 'KALUBA Mwape',
+      email: 'debs@mansa.edu.zm',
+      phoneNumber: '0977800800',
+      district: 'Mansa',
+      province: 'Luapula',
+      officeTitle: 'District Education Board Secretary (DEBS)',
+      passwordHash: staffPassHash,
+      requiresReset: 0,
+      isActive: 1,
+    },
+  ]);
 
   // Add 2025 Term 3 comparison baseline for Mansa Secondary School if none exist for 2025
   const [mansaSec] = await db
@@ -93,20 +94,19 @@ async function seedDebsAndDistrictDepth(): Promise<void> {
         .where(eq(teachers.schoolId, mansaSec.id));
 
       if (mansaStudents.length > 0 && mansaSubjects.length > 0) {
-        const enr2025 = await db
-          .insert(studentEnrollments)
-          .values(
-            mansaStudents.map((s) => ({
-              studentId: s.id,
-              schoolId: mansaSec.id,
-              academicYear: '2025',
-              gradeLevel: 'Form 2',
-              className: 'A',
-              promotionStatus: 'Promoted',
-              verificationStatus: 'Verified',
-            }))
-          )
-          .returning();
+        const enr2025 = await insertReturning(
+          db,
+          studentEnrollments,
+          mansaStudents.map((s) => ({
+            studentId: s.id,
+            schoolId: mansaSec.id,
+            academicYear: '2025',
+            gradeLevel: 'Form 2',
+            className: 'A',
+            promotionStatus: 'Promoted',
+            verificationStatus: 'Verified',
+          }))
+        );
 
         const tId = mansaTeachers[0]?.id ?? null;
         const histMarks: Array<typeof marks.$inferInsert> = [];
@@ -158,22 +158,19 @@ async function seedDebsAndDistrictDepth(): Promise<void> {
       .where(eq(pricingPlans.planCode, 'SEC-TERM'))
       .limit(1);
 
-    const [matanda] = await db
-      .insert(schools)
-      .values({
-        pricingPlanId: secPlan?.id ?? null,
-        schoolName: 'Matanda Secondary School',
-        schoolCode: 'MAT-004',
-        schoolLevel: 'secondary',
-        district: 'Mansa',
-        province: 'Luapula',
-        classNamingSystem: 'Alphabetical',
-        classNamingType: 'Letters',
-        gradeSetupDone: 1,
-        isDeleted: 0,
-        isSuspended: 0,
-      })
-      .returning();
+    const [matanda] = await insertReturning(db, schools, {
+      pricingPlanId: secPlan?.id ?? null,
+      schoolName: 'Matanda Secondary School',
+      schoolCode: 'MAT-004',
+      schoolLevel: 'secondary',
+      district: 'Mansa',
+      province: 'Luapula',
+      classNamingSystem: 'Alphabetical',
+      classNamingType: 'Letters',
+      gradeSetupDone: 1,
+      isDeleted: 0,
+      isSuspended: 0,
+    });
 
     await db.insert(headteachers).values({
       schoolId: matanda.id,
@@ -197,18 +194,15 @@ async function seedDebsAndDistrictDepth(): Promise<void> {
       requiresReset: 0,
     });
 
-    const [matTeacher] = await db
-      .insert(teachers)
-      .values({
-        schoolId: matanda.id,
-        fullName: 'LUBINDA Cephas',
-        email: 'teacher.matanda@mansa.edu.zm',
-        phoneNumber: '0977300400',
-        gender: 'Male',
-        level: 'secondary',
-        passwordHash: staffPassHash,
-      })
-      .returning();
+    const [matTeacher] = await insertReturning(db, teachers, {
+      schoolId: matanda.id,
+      fullName: 'LUBINDA Cephas',
+      email: 'teacher.matanda@mansa.edu.zm',
+      phoneNumber: '0977300400',
+      gender: 'Male',
+      level: 'secondary',
+      passwordHash: staffPassHash,
+    });
 
     await db.insert(gradeLevels).values([
       { schoolId: matanda.id, gradeName: 'Form 1' },
@@ -220,16 +214,13 @@ async function seedDebsAndDistrictDepth(): Promise<void> {
       { schoolId: matanda.id, className: 'B' },
     ]);
 
-    const matSubjects = await db
-      .insert(subjects)
-      .values([
-        { schoolId: matanda.id, subjectName: 'Mathematics', shortName: 'MATH' },
-        { schoolId: matanda.id, subjectName: 'English Language', shortName: 'ENG' },
-        { schoolId: matanda.id, subjectName: 'Agricultural Science', shortName: 'AGRI' },
-        { schoolId: matanda.id, subjectName: 'Computer Studies', shortName: 'COMP' },
-        { schoolId: matanda.id, subjectName: 'Biology', shortName: 'BIO' },
-      ])
-      .returning();
+    const matSubjects = await insertReturning(db, subjects, [
+      { schoolId: matanda.id, subjectName: 'Mathematics', shortName: 'MATH' },
+      { schoolId: matanda.id, subjectName: 'English Language', shortName: 'ENG' },
+      { schoolId: matanda.id, subjectName: 'Agricultural Science', shortName: 'AGRI' },
+      { schoolId: matanda.id, subjectName: 'Computer Studies', shortName: 'COMP' },
+      { schoolId: matanda.id, subjectName: 'Biology', shortName: 'BIO' },
+    ]);
 
     await db.insert(teacherAssignments).values(
       matSubjects.map((sub) => ({
@@ -241,31 +232,27 @@ async function seedDebsAndDistrictDepth(): Promise<void> {
       }))
     );
 
-    const matStudents = await db
-      .insert(students)
-      .values([
-        { schoolId: matanda.id, studentIdNumber: '2640001', fullName: 'MULENGA Joyce', gender: 'Female', dob: '2009-03-11', status: 'active' },
-        { schoolId: matanda.id, studentIdNumber: '2640002', fullName: 'NKONDE Peter', gender: 'Male', dob: '2009-07-19', status: 'active' },
-        { schoolId: matanda.id, studentIdNumber: '2640003', fullName: 'KANGWA Esther', gender: 'Female', dob: '2009-01-25', status: 'active' },
-        { schoolId: matanda.id, studentIdNumber: '2640004', fullName: 'BANDA Joseph', gender: 'Male', dob: '2009-05-04', status: 'active' },
-        { schoolId: matanda.id, studentIdNumber: '2640005', fullName: 'CHIPILI Alice', gender: 'Female', dob: '2009-10-12', status: 'active' },
-      ])
-      .returning();
+    const matStudents = await insertReturning(db, students, [
+      { schoolId: matanda.id, studentIdNumber: '2640001', fullName: 'MULENGA Joyce', gender: 'Female', dob: '2009-03-11', status: 'active' },
+      { schoolId: matanda.id, studentIdNumber: '2640002', fullName: 'NKONDE Peter', gender: 'Male', dob: '2009-07-19', status: 'active' },
+      { schoolId: matanda.id, studentIdNumber: '2640003', fullName: 'KANGWA Esther', gender: 'Female', dob: '2009-01-25', status: 'active' },
+      { schoolId: matanda.id, studentIdNumber: '2640004', fullName: 'BANDA Joseph', gender: 'Male', dob: '2009-05-04', status: 'active' },
+      { schoolId: matanda.id, studentIdNumber: '2640005', fullName: 'CHIPILI Alice', gender: 'Female', dob: '2009-10-12', status: 'active' },
+    ]);
 
-    const matEnr = await db
-      .insert(studentEnrollments)
-      .values(
-        matStudents.map((s) => ({
-          studentId: s.id,
-          schoolId: matanda.id,
-          academicYear: '2026',
-          gradeLevel: 'Form 3',
-          className: 'A',
-          promotionStatus: 'Pending',
-          verificationStatus: 'Verified',
-        }))
-      )
-      .returning();
+    const matEnr = await insertReturning(
+      db,
+      studentEnrollments,
+      matStudents.map((s) => ({
+        studentId: s.id,
+        schoolId: matanda.id,
+        academicYear: '2026',
+        gradeLevel: 'Form 3',
+        className: 'A',
+        promotionStatus: 'Pending',
+        verificationStatus: 'Verified',
+      }))
+    );
 
     // Note: Mathematics intentionally low & End of Term missing on Computer Studies to give realistic DEBS insights
     const matMatrix = [
@@ -424,7 +411,7 @@ async function ensureMultiTermMarksForSchool(schoolId: number, teacherOffset = 0
     });
 
     if (rows.length > 0) {
-      await db.insert(marks).values(rows).onConflictDoNothing();
+      await insertIgnore(db, marks, rows);
     }
   }
 }
@@ -434,93 +421,84 @@ async function seedPeoAndMultiTermDepth(): Promise<void> {
   const demoPassHash = await bcrypt.hash('demo123', 10);
 
   // Live + Demo PEO accounts
-  await db
-    .insert(peoOfficers)
-    .values([
-      {
-        fullName: 'MUMBA Musonda',
-        email: 'peo@luapula.edu.zm',
-        phoneNumber: '0977900900',
-        province: 'Luapula',
-        officeTitle: 'Provincial Education Officer (PEO)',
-        passwordHash: staffPassHash,
-        requiresReset: 0,
-        isActive: 1,
-        isDemo: 0,
-      },
-      {
-        fullName: 'KASONGO Mutale (Demo PEO)',
-        email: 'demo.peo@edulincore.com',
-        phoneNumber: '0970000050',
-        province: 'Demo Province',
-        officeTitle: 'Provincial Education Officer (Demo)',
-        passwordHash: demoPassHash,
-        requiresReset: 0,
-        isActive: 1,
-        isDemo: 1,
-      },
-    ])
-    .onConflictDoNothing();
-
-  // Second live district in Luapula (Samfya) for provincial district-to-district comparison
-  await db
-    .insert(debsOfficers)
-    .values({
-      fullName: 'CHILUFYA Francis',
-      email: 'debs@samfya.edu.zm',
-      phoneNumber: '0977800810',
-      district: 'Samfya',
+  await insertIgnore(db, peoOfficers, [
+    {
+      fullName: 'MUMBA Musonda',
+      email: 'peo@luapula.edu.zm',
+      phoneNumber: '0977900900',
       province: 'Luapula',
-      officeTitle: 'District Education Board Secretary (DEBS)',
+      officeTitle: 'Provincial Education Officer (PEO)',
       passwordHash: staffPassHash,
       requiresReset: 0,
       isActive: 1,
       isDemo: 0,
-    })
-    .onConflictDoNothing();
+    },
+    {
+      fullName: 'KASONGO Mutale (Demo PEO)',
+      email: 'demo.peo@edulincore.com',
+      phoneNumber: '0970000050',
+      province: 'Demo Province',
+      officeTitle: 'Provincial Education Officer (Demo)',
+      passwordHash: demoPassHash,
+      requiresReset: 0,
+      isActive: 1,
+      isDemo: 1,
+    },
+  ]);
+
+  // Second live district in Luapula (Samfya) for provincial district-to-district comparison
+  await insertIgnore(db, debsOfficers, {
+    fullName: 'CHILUFYA Francis',
+    email: 'debs@samfya.edu.zm',
+    phoneNumber: '0977800810',
+    district: 'Samfya',
+    province: 'Luapula',
+    officeTitle: 'District Education Board Secretary (DEBS)',
+    passwordHash: staffPassHash,
+    requiresReset: 0,
+    isActive: 1,
+    isDemo: 0,
+  });
 
   // Seed District System Administrators (District Technical & Administrative Operations)
-  await db
-    .insert(districtAdmins)
-    .values([
-      {
-        fullName: 'PHIRI Emmanuel',
-        email: 'districtadmin@mansa.edu.zm',
-        phoneNumber: '0977850850',
-        district: 'Mansa',
-        province: 'Luapula',
-        officeTitle: 'District System Administrator',
-        passwordHash: staffPassHash,
-        requiresReset: 0,
-        isActive: 1,
-        isDemo: 0,
-      },
-      {
-        fullName: 'KABWE Esther',
-        email: 'districtadmin@samfya.edu.zm',
-        phoneNumber: '0977850860',
-        district: 'Samfya',
-        province: 'Luapula',
-        officeTitle: 'District System Administrator',
-        passwordHash: staffPassHash,
-        requiresReset: 0,
-        isActive: 1,
-        isDemo: 0,
-      },
-      {
-        fullName: 'TEMBO Mwila (Demo District Admin)',
-        email: 'demo.districtadmin@edulincore.com',
-        phoneNumber: '0970000040',
-        district: 'Demo District',
-        province: 'Demo Province',
-        officeTitle: 'District System Administrator (Demo)',
-        passwordHash: demoPassHash,
-        requiresReset: 0,
-        isActive: 1,
-        isDemo: 1,
-      },
-    ])
-    .onConflictDoNothing();
+  await insertIgnore(db, districtAdmins, [
+    {
+      fullName: 'PHIRI Emmanuel',
+      email: 'districtadmin@mansa.edu.zm',
+      phoneNumber: '0977850850',
+      district: 'Mansa',
+      province: 'Luapula',
+      officeTitle: 'District System Administrator',
+      passwordHash: staffPassHash,
+      requiresReset: 0,
+      isActive: 1,
+      isDemo: 0,
+    },
+    {
+      fullName: 'KABWE Esther',
+      email: 'districtadmin@samfya.edu.zm',
+      phoneNumber: '0977850860',
+      district: 'Samfya',
+      province: 'Luapula',
+      officeTitle: 'District System Administrator',
+      passwordHash: staffPassHash,
+      requiresReset: 0,
+      isActive: 1,
+      isDemo: 0,
+    },
+    {
+      fullName: 'TEMBO Mwila (Demo District Admin)',
+      email: 'demo.districtadmin@edulincore.com',
+      phoneNumber: '0970000040',
+      district: 'Demo District',
+      province: 'Demo Province',
+      officeTitle: 'District System Administrator (Demo)',
+      passwordHash: demoPassHash,
+      requiresReset: 0,
+      isActive: 1,
+      isDemo: 1,
+    },
+  ]);
 
   const [existingSamfya] = await db
     .select()
@@ -535,22 +513,19 @@ async function seedPeoAndMultiTermDepth(): Promise<void> {
       .where(eq(pricingPlans.planCode, 'SEC-TERM'))
       .limit(1);
 
-    const [samfya] = await db
-      .insert(schools)
-      .values({
-        pricingPlanId: secPlan?.id ?? null,
-        schoolName: 'Samfya Day Secondary School',
-        schoolCode: 'SAM-005',
-        schoolLevel: 'secondary',
-        district: 'Samfya',
-        province: 'Luapula',
-        classNamingSystem: 'Alphabetical',
-        classNamingType: 'Letters',
-        gradeSetupDone: 1,
-        isDeleted: 0,
-        isSuspended: 0,
-      })
-      .returning();
+    const [samfya] = await insertReturning(db, schools, {
+      pricingPlanId: secPlan?.id ?? null,
+      schoolName: 'Samfya Day Secondary School',
+      schoolCode: 'SAM-005',
+      schoolLevel: 'secondary',
+      district: 'Samfya',
+      province: 'Luapula',
+      classNamingSystem: 'Alphabetical',
+      classNamingType: 'Letters',
+      gradeSetupDone: 1,
+      isDeleted: 0,
+      isSuspended: 0,
+    });
 
     await db.insert(headteachers).values({
       schoolId: samfya.id,
@@ -571,18 +546,15 @@ async function seedPeoAndMultiTermDepth(): Promise<void> {
       passwordHash: staffPassHash,
     });
 
-    const [samTeacher] = await db
-      .insert(teachers)
-      .values({
-        schoolId: samfya.id,
-        fullName: 'CHISHIMBA Martin',
-        email: 'teacher.samfya@luapula.edu.zm',
-        phoneNumber: '0977300500',
-        gender: 'Male',
-        level: 'secondary',
-        passwordHash: staffPassHash,
-      })
-      .returning();
+    const [samTeacher] = await insertReturning(db, teachers, {
+      schoolId: samfya.id,
+      fullName: 'CHISHIMBA Martin',
+      email: 'teacher.samfya@luapula.edu.zm',
+      phoneNumber: '0977300500',
+      gender: 'Male',
+      level: 'secondary',
+      passwordHash: staffPassHash,
+    });
 
     await db.insert(gradeLevels).values([
       { schoolId: samfya.id, gradeName: 'Form 2' },
@@ -590,15 +562,12 @@ async function seedPeoAndMultiTermDepth(): Promise<void> {
     ]);
     await db.insert(classNames).values([{ schoolId: samfya.id, className: 'A' }]);
 
-    const samSubjects = await db
-      .insert(subjects)
-      .values([
-        { schoolId: samfya.id, subjectName: 'Mathematics', shortName: 'MATH' },
-        { schoolId: samfya.id, subjectName: 'English Language', shortName: 'ENG' },
-        { schoolId: samfya.id, subjectName: 'Biology', shortName: 'BIO' },
-        { schoolId: samfya.id, subjectName: 'Civic Education', shortName: 'CIV' },
-      ])
-      .returning();
+    const samSubjects = await insertReturning(db, subjects, [
+      { schoolId: samfya.id, subjectName: 'Mathematics', shortName: 'MATH' },
+      { schoolId: samfya.id, subjectName: 'English Language', shortName: 'ENG' },
+      { schoolId: samfya.id, subjectName: 'Biology', shortName: 'BIO' },
+      { schoolId: samfya.id, subjectName: 'Civic Education', shortName: 'CIV' },
+    ]);
 
     await db.insert(teacherAssignments).values(
       samSubjects.map((sub) => ({
@@ -610,45 +579,40 @@ async function seedPeoAndMultiTermDepth(): Promise<void> {
       }))
     );
 
-    const samStudents = await db
-      .insert(students)
-      .values([
-        { schoolId: samfya.id, studentIdNumber: '2650001', fullName: 'MPUNDU Chileshe', gender: 'Female', dob: '2009-02-10', status: 'active' },
-        { schoolId: samfya.id, studentIdNumber: '2650002', fullName: 'CHAMA Derrick', gender: 'Male', dob: '2009-04-18', status: 'active' },
-        { schoolId: samfya.id, studentIdNumber: '2650003', fullName: 'MWEWA Sylvia', gender: 'Female', dob: '2009-08-27', status: 'active' },
-        { schoolId: samfya.id, studentIdNumber: '2650004', fullName: 'KATONGO Elias', gender: 'Male', dob: '2009-11-05', status: 'active' },
-      ])
-      .returning();
+    const samStudents = await insertReturning(db, students, [
+      { schoolId: samfya.id, studentIdNumber: '2650001', fullName: 'MPUNDU Chileshe', gender: 'Female', dob: '2009-02-10', status: 'active' },
+      { schoolId: samfya.id, studentIdNumber: '2650002', fullName: 'CHAMA Derrick', gender: 'Male', dob: '2009-04-18', status: 'active' },
+      { schoolId: samfya.id, studentIdNumber: '2650003', fullName: 'MWEWA Sylvia', gender: 'Female', dob: '2009-08-27', status: 'active' },
+      { schoolId: samfya.id, studentIdNumber: '2650004', fullName: 'KATONGO Elias', gender: 'Male', dob: '2009-11-05', status: 'active' },
+    ]);
 
-    const enr2026 = await db
-      .insert(studentEnrollments)
-      .values(
-        samStudents.map((s) => ({
-          studentId: s.id,
-          schoolId: samfya.id,
-          academicYear: '2026',
-          gradeLevel: 'Form 3',
-          className: 'A',
-          promotionStatus: 'Pending',
-          verificationStatus: 'Verified',
-        }))
-      )
-      .returning();
+    const enr2026 = await insertReturning(
+      db,
+      studentEnrollments,
+      samStudents.map((s) => ({
+        studentId: s.id,
+        schoolId: samfya.id,
+        academicYear: '2026',
+        gradeLevel: 'Form 3',
+        className: 'A',
+        promotionStatus: 'Pending',
+        verificationStatus: 'Verified',
+      }))
+    );
 
-    const enr2025 = await db
-      .insert(studentEnrollments)
-      .values(
-        samStudents.map((s) => ({
-          studentId: s.id,
-          schoolId: samfya.id,
-          academicYear: '2025',
-          gradeLevel: 'Form 2',
-          className: 'A',
-          promotionStatus: 'Promoted',
-          verificationStatus: 'Verified',
-        }))
-      )
-      .returning();
+    const enr2025 = await insertReturning(
+      db,
+      studentEnrollments,
+      samStudents.map((s) => ({
+        studentId: s.id,
+        schoolId: samfya.id,
+        academicYear: '2025',
+        gradeLevel: 'Form 2',
+        className: 'A',
+        promotionStatus: 'Promoted',
+        verificationStatus: 'Verified',
+      }))
+    );
 
     const samMarks: Array<typeof marks.$inferInsert> = [];
     const scores2026 = [
@@ -786,21 +750,18 @@ async function seedClientDemoSandbox(): Promise<void> {
   const demoPassHash = await bcrypt.hash('demo123', 10);
 
   // 1. Dedicated Demo District DEBS Account
-  await db
-    .insert(debsOfficers)
-    .values({
-      fullName: 'CHISHIMBA Evelyn (Demo DEBS)',
-      email: 'demo.debs@edulincore.com',
-      phoneNumber: '0970000100',
-      district: 'Demo District',
-      province: 'Demo Province',
-      officeTitle: 'District Education Board Secretary (Demo)',
-      passwordHash: demoPassHash,
-      requiresReset: 0,
-      isActive: 1,
-      isDemo: 1,
-    })
-    .onConflictDoNothing();
+  await insertIgnore(db, debsOfficers, {
+    fullName: 'CHISHIMBA Evelyn (Demo DEBS)',
+    email: 'demo.debs@edulincore.com',
+    phoneNumber: '0970000100',
+    district: 'Demo District',
+    province: 'Demo Province',
+    officeTitle: 'District Education Board Secretary (Demo)',
+    passwordHash: demoPassHash,
+    requiresReset: 0,
+    isActive: 1,
+    isDemo: 1,
+  });
 
   const [demoDebs] = await db
     .select({ id: debsOfficers.id })
@@ -827,23 +788,20 @@ async function seedClientDemoSandbox(): Promise<void> {
     .limit(1);
 
   if (!existingDemoComb) {
-    const [demoSchool] = await db
-      .insert(schools)
-      .values({
-        pricingPlanId: combPlan?.id ?? null,
-        schoolName: 'EduLinCore Demo Combined School',
-        schoolCode: 'DEMO-SCH-01',
-        schoolLevel: 'combined',
-        district: 'Demo District',
-        province: 'Demo Province',
-        classNamingSystem: 'Alphabetical',
-        classNamingType: 'Letters',
-        gradeSetupDone: 1,
-        isDeleted: 0,
-        isSuspended: 0,
-        isDemo: 1,
-      })
-      .returning();
+    const [demoSchool] = await insertReturning(db, schools, {
+      pricingPlanId: combPlan?.id ?? null,
+      schoolName: 'EduLinCore Demo Combined School',
+      schoolCode: 'DEMO-SCH-01',
+      schoolLevel: 'combined',
+      district: 'Demo District',
+      province: 'Demo Province',
+      classNamingSystem: 'Alphabetical',
+      classNamingType: 'Letters',
+      gradeSetupDone: 1,
+      isDeleted: 0,
+      isSuspended: 0,
+      isDemo: 1,
+    });
 
     await db.insert(headteachers).values({
       schoolId: demoSchool.id,
@@ -883,29 +841,26 @@ async function seedClientDemoSandbox(): Promise<void> {
       },
     ]);
 
-    const demoTeachers = await db
-      .insert(teachers)
-      .values([
-        {
-          schoolId: demoSchool.id,
-          fullName: 'MULENGA Joseph (Demo Teacher)',
-          email: 'demo.teacher@edulincore.com',
-          phoneNumber: '0970000204',
-          gender: 'Male',
-          level: 'secondary',
-          passwordHash: demoPassHash,
-        },
-        {
-          schoolId: demoSchool.id,
-          fullName: 'BANDA Martha (Demo Primary)',
-          email: 'demo.teacher.primary@edulincore.com',
-          phoneNumber: '0970000205',
-          gender: 'Female',
-          level: 'primary',
-          passwordHash: demoPassHash,
-        },
-      ])
-      .returning();
+    const demoTeachers = await insertReturning(db, teachers, [
+      {
+        schoolId: demoSchool.id,
+        fullName: 'MULENGA Joseph (Demo Teacher)',
+        email: 'demo.teacher@edulincore.com',
+        phoneNumber: '0970000204',
+        gender: 'Male',
+        level: 'secondary',
+        passwordHash: demoPassHash,
+      },
+      {
+        schoolId: demoSchool.id,
+        fullName: 'BANDA Martha (Demo Primary)',
+        email: 'demo.teacher.primary@edulincore.com',
+        phoneNumber: '0970000205',
+        gender: 'Female',
+        level: 'primary',
+        passwordHash: demoPassHash,
+      },
+    ]);
 
     await db.insert(gradeLevels).values([
       { schoolId: demoSchool.id, gradeName: 'Grade 7' },
@@ -918,18 +873,15 @@ async function seedClientDemoSandbox(): Promise<void> {
       { schoolId: demoSchool.id, className: 'B' },
     ]);
 
-    const demoSubs = await db
-      .insert(subjects)
-      .values([
-        { schoolId: demoSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
-        { schoolId: demoSchool.id, subjectName: 'English Language', shortName: 'ENG' },
-        { schoolId: demoSchool.id, subjectName: 'Biology', shortName: 'BIO' },
-        { schoolId: demoSchool.id, subjectName: 'Chemistry', shortName: 'CHEM' },
-        { schoolId: demoSchool.id, subjectName: 'Physics', shortName: 'PHY' },
-        { schoolId: demoSchool.id, subjectName: 'Civic Education', shortName: 'CIV' },
-        { schoolId: demoSchool.id, subjectName: 'Integrated Science', shortName: 'SCI' },
-      ])
-      .returning();
+    const demoSubs = await insertReturning(db, subjects, [
+      { schoolId: demoSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
+      { schoolId: demoSchool.id, subjectName: 'English Language', shortName: 'ENG' },
+      { schoolId: demoSchool.id, subjectName: 'Biology', shortName: 'BIO' },
+      { schoolId: demoSchool.id, subjectName: 'Chemistry', shortName: 'CHEM' },
+      { schoolId: demoSchool.id, subjectName: 'Physics', shortName: 'PHY' },
+      { schoolId: demoSchool.id, subjectName: 'Civic Education', shortName: 'CIV' },
+      { schoolId: demoSchool.id, subjectName: 'Integrated Science', shortName: 'SCI' },
+    ]);
 
     const secSubList = demoSubs.slice(0, 6);
     const priSubList = [demoSubs[0], demoSubs[1], demoSubs[6]];
@@ -951,37 +903,28 @@ async function seedClientDemoSandbox(): Promise<void> {
       })),
     ]);
 
-    const demoSecStudents = await db
-      .insert(students)
-      .values([
-        { schoolId: demoSchool.id, studentIdNumber: '2610001', fullName: 'MWANZA Faith', gender: 'Female', dob: '2009-02-14', status: 'active' },
-        { schoolId: demoSchool.id, studentIdNumber: '2610002', fullName: 'BANDA Kelvin', gender: 'Male', dob: '2009-06-21', status: 'active' },
-        { schoolId: demoSchool.id, studentIdNumber: '2610003', fullName: 'PHIRI Esther', gender: 'Female', dob: '2009-09-03', status: 'active' },
-        { schoolId: demoSchool.id, studentIdNumber: '2610004', fullName: 'LUNGU Brian', gender: 'Male', dob: '2009-04-18', status: 'active' },
-        { schoolId: demoSchool.id, studentIdNumber: '2610005', fullName: 'CHANDA Grace', gender: 'Female', dob: '2009-11-27', status: 'active' },
-        { schoolId: demoSchool.id, studentIdNumber: '2610006', fullName: 'TEMBO David', gender: 'Male', dob: '2009-01-12', status: 'active' },
-      ])
-      .returning();
+    const demoSecStudents = await insertReturning(db, students, [
+      { schoolId: demoSchool.id, studentIdNumber: '2610001', fullName: 'MWANZA Faith', gender: 'Female', dob: '2009-02-14', status: 'active' },
+      { schoolId: demoSchool.id, studentIdNumber: '2610002', fullName: 'BANDA Kelvin', gender: 'Male', dob: '2009-06-21', status: 'active' },
+      { schoolId: demoSchool.id, studentIdNumber: '2610003', fullName: 'PHIRI Esther', gender: 'Female', dob: '2009-09-03', status: 'active' },
+      { schoolId: demoSchool.id, studentIdNumber: '2610004', fullName: 'LUNGU Brian', gender: 'Male', dob: '2009-04-18', status: 'active' },
+      { schoolId: demoSchool.id, studentIdNumber: '2610005', fullName: 'CHANDA Grace', gender: 'Female', dob: '2009-11-27', status: 'active' },
+      { schoolId: demoSchool.id, studentIdNumber: '2610006', fullName: 'TEMBO David', gender: 'Male', dob: '2009-01-12', status: 'active' },
+    ]);
 
-    const demoPriStudents = await db
-      .insert(students)
-      .values([
-        { schoolId: demoSchool.id, studentIdNumber: '2610007', fullName: 'MUMBA Ruth', gender: 'Female', dob: '2014-05-09', status: 'active' },
-        { schoolId: demoSchool.id, studentIdNumber: '2610008', fullName: 'SIKAZWE John', gender: 'Male', dob: '2014-08-17', status: 'active' },
-      ])
-      .returning();
+    const demoPriStudents = await insertReturning(db, students, [
+      { schoolId: demoSchool.id, studentIdNumber: '2610007', fullName: 'MUMBA Ruth', gender: 'Female', dob: '2014-05-09', status: 'active' },
+      { schoolId: demoSchool.id, studentIdNumber: '2610008', fullName: 'SIKAZWE John', gender: 'Male', dob: '2014-08-17', status: 'active' },
+    ]);
 
-    const [demoParent] = await db
-      .insert(parents)
-      .values({
-        schoolId: demoSchool.id,
-        fullName: 'MWANZA Clara (Demo Parent)',
-        email: 'demo.parent@edulincore.com',
-        phoneNumber: '0970000206',
-        relationship: 'Mother',
-        passwordHash: demoPassHash,
-      })
-      .returning();
+    const [demoParent] = await insertReturning(db, parents, {
+      schoolId: demoSchool.id,
+      fullName: 'MWANZA Clara (Demo Parent)',
+      email: 'demo.parent@edulincore.com',
+      phoneNumber: '0970000206',
+      relationship: 'Mother',
+      passwordHash: demoPassHash,
+    });
 
     if (demoParent && demoSecStudents[0]) {
       await db.insert(parentStudents).values({
@@ -991,50 +934,47 @@ async function seedClientDemoSandbox(): Promise<void> {
       });
     }
 
-    const enrSec2026 = await db
-      .insert(studentEnrollments)
-      .values(
-        demoSecStudents.map((s) => ({
-          studentId: s.id,
-          schoolId: demoSchool.id,
-          academicYear: '2026',
-          gradeLevel: 'Form 3',
-          className: 'A',
-          promotionStatus: 'Pending',
-          verificationStatus: 'Verified',
-        }))
-      )
-      .returning();
+    const enrSec2026 = await insertReturning(
+      db,
+      studentEnrollments,
+      demoSecStudents.map((s) => ({
+        studentId: s.id,
+        schoolId: demoSchool.id,
+        academicYear: '2026',
+        gradeLevel: 'Form 3',
+        className: 'A',
+        promotionStatus: 'Pending',
+        verificationStatus: 'Verified',
+      }))
+    );
 
-    const enrSec2025 = await db
-      .insert(studentEnrollments)
-      .values(
-        demoSecStudents.map((s) => ({
-          studentId: s.id,
-          schoolId: demoSchool.id,
-          academicYear: '2025',
-          gradeLevel: 'Form 2',
-          className: 'A',
-          promotionStatus: 'Promoted',
-          verificationStatus: 'Verified',
-        }))
-      )
-      .returning();
+    const enrSec2025 = await insertReturning(
+      db,
+      studentEnrollments,
+      demoSecStudents.map((s) => ({
+        studentId: s.id,
+        schoolId: demoSchool.id,
+        academicYear: '2025',
+        gradeLevel: 'Form 2',
+        className: 'A',
+        promotionStatus: 'Promoted',
+        verificationStatus: 'Verified',
+      }))
+    );
 
-    const enrPri2026 = await db
-      .insert(studentEnrollments)
-      .values(
-        demoPriStudents.map((s) => ({
-          studentId: s.id,
-          schoolId: demoSchool.id,
-          academicYear: '2026',
-          gradeLevel: 'Grade 7',
-          className: 'A',
-          promotionStatus: 'Pending',
-          verificationStatus: 'Verified',
-        }))
-      )
-      .returning();
+    const enrPri2026 = await insertReturning(
+      db,
+      studentEnrollments,
+      demoPriStudents.map((s) => ({
+        studentId: s.id,
+        schoolId: demoSchool.id,
+        academicYear: '2026',
+        gradeLevel: 'Grade 7',
+        className: 'A',
+        promotionStatus: 'Pending',
+        verificationStatus: 'Verified',
+      }))
+    );
 
     const demoMatrix = [
       [84, 79, 88, 76, 81, 86], // Faith
@@ -1172,23 +1112,20 @@ async function seedClientDemoSandbox(): Promise<void> {
     .limit(1);
 
   if (!existingDemoPri) {
-    const [priDemoSchool] = await db
-      .insert(schools)
-      .values({
-        pricingPlanId: priPlan?.id ?? null,
-        schoolName: 'EduLinCore Demo Primary School',
-        schoolCode: 'DEMO-PRI-02',
-        schoolLevel: 'primary',
-        district: 'Demo District',
-        province: 'Demo Province',
-        classNamingSystem: 'Alphabetical',
-        classNamingType: 'Letters',
-        gradeSetupDone: 1,
-        isDeleted: 0,
-        isSuspended: 0,
-        isDemo: 1,
-      })
-      .returning();
+    const [priDemoSchool] = await insertReturning(db, schools, {
+      pricingPlanId: priPlan?.id ?? null,
+      schoolName: 'EduLinCore Demo Primary School',
+      schoolCode: 'DEMO-PRI-02',
+      schoolLevel: 'primary',
+      district: 'Demo District',
+      province: 'Demo Province',
+      classNamingSystem: 'Alphabetical',
+      classNamingType: 'Letters',
+      gradeSetupDone: 1,
+      isDeleted: 0,
+      isSuspended: 0,
+      isDemo: 1,
+    });
 
     await db.insert(headteachers).values({
       schoolId: priDemoSchool.id,
@@ -1214,18 +1151,15 @@ async function seedClientDemoSandbox(): Promise<void> {
       requiresReset: 0,
     });
 
-    const [priTeacher] = await db
-      .insert(teachers)
-      .values({
-        schoolId: priDemoSchool.id,
-        fullName: 'MBEWE Joyce (Demo Primary Teacher)',
-        email: 'demo.teacher.pri2@edulincore.com',
-        phoneNumber: '0970000303',
-        gender: 'Female',
-        level: 'primary',
-        passwordHash: demoPassHash,
-      })
-      .returning();
+    const [priTeacher] = await insertReturning(db, teachers, {
+      schoolId: priDemoSchool.id,
+      fullName: 'MBEWE Joyce (Demo Primary Teacher)',
+      email: 'demo.teacher.pri2@edulincore.com',
+      phoneNumber: '0970000303',
+      gender: 'Female',
+      level: 'primary',
+      passwordHash: demoPassHash,
+    });
 
     await db.insert(gradeLevels).values([
       { schoolId: priDemoSchool.id, gradeName: 'Grade 6' },
@@ -1233,14 +1167,11 @@ async function seedClientDemoSandbox(): Promise<void> {
     ]);
     await db.insert(classNames).values([{ schoolId: priDemoSchool.id, className: 'A' }]);
 
-    const priSubs = await db
-      .insert(subjects)
-      .values([
-        { schoolId: priDemoSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
-        { schoolId: priDemoSchool.id, subjectName: 'English', shortName: 'ENG' },
-        { schoolId: priDemoSchool.id, subjectName: 'Integrated Science', shortName: 'SCI' },
-      ])
-      .returning();
+    const priSubs = await insertReturning(db, subjects, [
+      { schoolId: priDemoSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
+      { schoolId: priDemoSchool.id, subjectName: 'English', shortName: 'ENG' },
+      { schoolId: priDemoSchool.id, subjectName: 'Integrated Science', shortName: 'SCI' },
+    ]);
 
     await db.insert(teacherAssignments).values(
       priSubs.map((sub) => ({
@@ -1252,30 +1183,26 @@ async function seedClientDemoSandbox(): Promise<void> {
       }))
     );
 
-    const priStus = await db
-      .insert(students)
-      .values([
-        { schoolId: priDemoSchool.id, studentIdNumber: '2620001', fullName: 'NKONDE Charity', gender: 'Female', dob: '2014-03-11', status: 'active' },
-        { schoolId: priDemoSchool.id, studentIdNumber: '2620002', fullName: 'KANGWA Moses', gender: 'Male', dob: '2014-07-04', status: 'active' },
-        { schoolId: priDemoSchool.id, studentIdNumber: '2620003', fullName: 'KALUBA Brenda', gender: 'Female', dob: '2014-09-19', status: 'active' },
-        { schoolId: priDemoSchool.id, studentIdNumber: '2620004', fullName: 'CHIPILI Martin', gender: 'Male', dob: '2014-01-25', status: 'active' },
-      ])
-      .returning();
+    const priStus = await insertReturning(db, students, [
+      { schoolId: priDemoSchool.id, studentIdNumber: '2620001', fullName: 'NKONDE Charity', gender: 'Female', dob: '2014-03-11', status: 'active' },
+      { schoolId: priDemoSchool.id, studentIdNumber: '2620002', fullName: 'KANGWA Moses', gender: 'Male', dob: '2014-07-04', status: 'active' },
+      { schoolId: priDemoSchool.id, studentIdNumber: '2620003', fullName: 'KALUBA Brenda', gender: 'Female', dob: '2014-09-19', status: 'active' },
+      { schoolId: priDemoSchool.id, studentIdNumber: '2620004', fullName: 'CHIPILI Martin', gender: 'Male', dob: '2014-01-25', status: 'active' },
+    ]);
 
-    const priEnrs = await db
-      .insert(studentEnrollments)
-      .values(
-        priStus.map((s) => ({
-          studentId: s.id,
-          schoolId: priDemoSchool.id,
-          academicYear: '2026',
-          gradeLevel: 'Grade 7',
-          className: 'A',
-          promotionStatus: 'Pending',
-          verificationStatus: 'Verified',
-        }))
-      )
-      .returning();
+    const priEnrs = await insertReturning(
+      db,
+      studentEnrollments,
+      priStus.map((s) => ({
+        studentId: s.id,
+        schoolId: priDemoSchool.id,
+        academicYear: '2026',
+        gradeLevel: 'Grade 7',
+        className: 'A',
+        promotionStatus: 'Pending',
+        verificationStatus: 'Verified',
+      }))
+    );
 
     const priScores = [
       [38, 64, 59],
@@ -1334,21 +1261,18 @@ async function seedClientDemoSandbox(): Promise<void> {
   }
 
   // 5. Second Demo District (Northern Demo District) in Demo Province so Demo PEO compares districts
-  await db
-    .insert(debsOfficers)
-    .values({
-      fullName: 'MWAPE Kelvin (Demo North DEBS)',
-      email: 'demo.debs.north@edulincore.com',
-      phoneNumber: '0970000105',
-      district: 'Northern Demo District',
-      province: 'Demo Province',
-      officeTitle: 'District Education Board Secretary (Demo)',
-      passwordHash: demoPassHash,
-      requiresReset: 0,
-      isActive: 1,
-      isDemo: 1,
-    })
-    .onConflictDoNothing();
+  await insertIgnore(db, debsOfficers, {
+    fullName: 'MWAPE Kelvin (Demo North DEBS)',
+    email: 'demo.debs.north@edulincore.com',
+    phoneNumber: '0970000105',
+    district: 'Northern Demo District',
+    province: 'Demo Province',
+    officeTitle: 'District Education Board Secretary (Demo)',
+    passwordHash: demoPassHash,
+    requiresReset: 0,
+    isActive: 1,
+    isDemo: 1,
+  });
 
   const [existingDemoNorth] = await db
     .select()
@@ -1357,23 +1281,20 @@ async function seedClientDemoSandbox(): Promise<void> {
     .limit(1);
 
   if (!existingDemoNorth) {
-    const [northSchool] = await db
-      .insert(schools)
-      .values({
-        pricingPlanId: combPlan?.id ?? null,
-        schoolName: 'EduLinCore Demo Rural Secondary',
-        schoolCode: 'DEMO-RUR-03',
-        schoolLevel: 'secondary',
-        district: 'Northern Demo District',
-        province: 'Demo Province',
-        classNamingSystem: 'Alphabetical',
-        classNamingType: 'Letters',
-        gradeSetupDone: 1,
-        isDeleted: 0,
-        isSuspended: 0,
-        isDemo: 1,
-      })
-      .returning();
+    const [northSchool] = await insertReturning(db, schools, {
+      pricingPlanId: combPlan?.id ?? null,
+      schoolName: 'EduLinCore Demo Rural Secondary',
+      schoolCode: 'DEMO-RUR-03',
+      schoolLevel: 'secondary',
+      district: 'Northern Demo District',
+      province: 'Demo Province',
+      classNamingSystem: 'Alphabetical',
+      classNamingType: 'Letters',
+      gradeSetupDone: 1,
+      isDeleted: 0,
+      isSuspended: 0,
+      isDemo: 1,
+    });
 
     await db.insert(headteachers).values({
       schoolId: northSchool.id,
@@ -1394,18 +1315,15 @@ async function seedClientDemoSandbox(): Promise<void> {
       passwordHash: demoPassHash,
     });
 
-    const [northTeacher] = await db
-      .insert(teachers)
-      .values({
-        schoolId: northSchool.id,
-        fullName: 'KABWE Martha (Demo Rural Teacher)',
-        email: 'demo.teacher.rural@edulincore.com',
-        phoneNumber: '0970000403',
-        gender: 'Female',
-        level: 'secondary',
-        passwordHash: demoPassHash,
-      })
-      .returning();
+    const [northTeacher] = await insertReturning(db, teachers, {
+      schoolId: northSchool.id,
+      fullName: 'KABWE Martha (Demo Rural Teacher)',
+      email: 'demo.teacher.rural@edulincore.com',
+      phoneNumber: '0970000403',
+      gender: 'Female',
+      level: 'secondary',
+      passwordHash: demoPassHash,
+    });
 
     await db.insert(gradeLevels).values([
       { schoolId: northSchool.id, gradeName: 'Form 2' },
@@ -1413,15 +1331,12 @@ async function seedClientDemoSandbox(): Promise<void> {
     ]);
     await db.insert(classNames).values([{ schoolId: northSchool.id, className: 'A' }]);
 
-    const northSubs = await db
-      .insert(subjects)
-      .values([
-        { schoolId: northSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
-        { schoolId: northSchool.id, subjectName: 'English Language', shortName: 'ENG' },
-        { schoolId: northSchool.id, subjectName: 'Biology', shortName: 'BIO' },
-        { schoolId: northSchool.id, subjectName: 'Physics', shortName: 'PHY' },
-      ])
-      .returning();
+    const northSubs = await insertReturning(db, subjects, [
+      { schoolId: northSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
+      { schoolId: northSchool.id, subjectName: 'English Language', shortName: 'ENG' },
+      { schoolId: northSchool.id, subjectName: 'Biology', shortName: 'BIO' },
+      { schoolId: northSchool.id, subjectName: 'Physics', shortName: 'PHY' },
+    ]);
 
     await db.insert(teacherAssignments).values(
       northSubs.map((sub) => ({
@@ -1433,45 +1348,40 @@ async function seedClientDemoSandbox(): Promise<void> {
       }))
     );
 
-    const northStus = await db
-      .insert(students)
-      .values([
-        { schoolId: northSchool.id, studentIdNumber: '2630001', fullName: 'MULENGA Ruth', gender: 'Female', dob: '2009-01-19', status: 'active' },
-        { schoolId: northSchool.id, studentIdNumber: '2630002', fullName: 'BWALYA Samson', gender: 'Male', dob: '2009-05-12', status: 'active' },
-        { schoolId: northSchool.id, studentIdNumber: '2630003', fullName: 'CHANDA Lydia', gender: 'Female', dob: '2009-07-08', status: 'active' },
-        { schoolId: northSchool.id, studentIdNumber: '2630004', fullName: 'MWILA Patrick', gender: 'Male', dob: '2009-10-22', status: 'active' },
-      ])
-      .returning();
+    const northStus = await insertReturning(db, students, [
+      { schoolId: northSchool.id, studentIdNumber: '2630001', fullName: 'MULENGA Ruth', gender: 'Female', dob: '2009-01-19', status: 'active' },
+      { schoolId: northSchool.id, studentIdNumber: '2630002', fullName: 'BWALYA Samson', gender: 'Male', dob: '2009-05-12', status: 'active' },
+      { schoolId: northSchool.id, studentIdNumber: '2630003', fullName: 'CHANDA Lydia', gender: 'Female', dob: '2009-07-08', status: 'active' },
+      { schoolId: northSchool.id, studentIdNumber: '2630004', fullName: 'MWILA Patrick', gender: 'Male', dob: '2009-10-22', status: 'active' },
+    ]);
 
-    const enr2026 = await db
-      .insert(studentEnrollments)
-      .values(
-        northStus.map((s) => ({
-          studentId: s.id,
-          schoolId: northSchool.id,
-          academicYear: '2026',
-          gradeLevel: 'Form 3',
-          className: 'A',
-          promotionStatus: 'Pending',
-          verificationStatus: 'Verified',
-        }))
-      )
-      .returning();
+    const enr2026 = await insertReturning(
+      db,
+      studentEnrollments,
+      northStus.map((s) => ({
+        studentId: s.id,
+        schoolId: northSchool.id,
+        academicYear: '2026',
+        gradeLevel: 'Form 3',
+        className: 'A',
+        promotionStatus: 'Pending',
+        verificationStatus: 'Verified',
+      }))
+    );
 
-    const enr2025 = await db
-      .insert(studentEnrollments)
-      .values(
-        northStus.map((s) => ({
-          studentId: s.id,
-          schoolId: northSchool.id,
-          academicYear: '2025',
-          gradeLevel: 'Form 2',
-          className: 'A',
-          promotionStatus: 'Promoted',
-          verificationStatus: 'Verified',
-        }))
-      )
-      .returning();
+    const enr2025 = await insertReturning(
+      db,
+      studentEnrollments,
+      northStus.map((s) => ({
+        studentId: s.id,
+        schoolId: northSchool.id,
+        academicYear: '2025',
+        gradeLevel: 'Form 2',
+        className: 'A',
+        promotionStatus: 'Promoted',
+        verificationStatus: 'Verified',
+      }))
+    );
 
     const baseMatrix = [
       [51, 65, 62, 54],
@@ -1622,7 +1532,26 @@ async function seedClientDemoSandbox(): Promise<void> {
   }
 }
 
+async function seedZambiaDistricts(): Promise<void> {
+  const [{ value: existingDistrictCount }] = await db
+    .select({ value: count() })
+    .from(zambiaDistricts);
+  if (Number(existingDistrictCount ?? 0) > 0) return;
+
+  const seedRows: Array<{ province: string; districtName: string; isCustom: number }> = [];
+  for (const group of ZAMBIA_PROVINCES_AND_DISTRICTS) {
+    for (const districtName of group.districts) {
+      seedRows.push({ province: group.province, districtName, isCustom: 0 });
+    }
+  }
+  if (seedRows.length > 0) {
+    await insertIgnore(db, zambiaDistricts, seedRows);
+  }
+}
+
 async function runSeed(): Promise<void> {
+  await ensureSchemaReady();
+  await seedZambiaDistricts();
   const existingPlans = await db.select({ value: count() }).from(pricingPlans);
   const existingSchools = await db.select({ value: count() }).from(schools);
   const existingAdmins = await db.select({ value: count() }).from(admins);
@@ -1640,58 +1569,54 @@ async function runSeed(): Promise<void> {
   const staffPassHash = await bcrypt.hash('123456', 10);
 
   if (Number(existingAdmins[0]?.value ?? 0) === 0) {
-    await db
-      .insert(admins)
-      .values({
-        fullName: 'Mulundu Minarm',
-        email: 'admin@edulincore.com',
-        phoneNumber: '0977323918',
-        passwordHash: adminPassHash,
-        roleLabel: 'Super Administrator',
-        requiresReset: 0,
-      })
-      .onConflictDoNothing();
+    await insertIgnore(db, admins, {
+      fullName: 'Mulundu Minarm',
+      email: 'admin@edulincore.com',
+      phoneNumber: '0977323918',
+      passwordHash: adminPassHash,
+      roleLabel: 'Super Administrator',
+      requiresReset: 0,
+      isDefaultSeeded: 1,
+      setupCompleted: 0,
+    });
   }
 
   let planSecondaryId = 1;
   let planPrimaryId = 2;
 
   if (Number(existingPlans[0]?.value ?? 0) === 0) {
-    const insertedPlans = await db
-      .insert(pricingPlans)
-      .values([
-        {
-          planName: 'Primary School Termly',
-          planCode: 'PRI-TERM',
-          price: 450,
-          billingPeriod: 'term',
-          extraMonths: 0,
-          description: 'Full primary school marks, report cards, and class analytics.',
-          isActive: 1,
-          sortOrder: 1,
-        },
-        {
-          planName: 'Secondary School Termly',
-          planCode: 'SEC-TERM',
-          price: 850,
-          billingPeriod: 'term',
-          extraMonths: 0,
-          description: 'Complete secondary grading, Best-6 aggregate, score sheets & analytics.',
-          isActive: 1,
-          sortOrder: 2,
-        },
-        {
-          planName: 'Combined Institution Annual',
-          planCode: 'COMB-ANNUAL',
-          price: 2800,
-          billingPeriod: 'annual',
-          extraMonths: 1,
-          description: 'Unified primary + secondary campus license with priority support.',
-          isActive: 1,
-          sortOrder: 3,
-        },
-      ])
-      .returning();
+    const insertedPlans = await insertReturning(db, pricingPlans, [
+      {
+        planName: 'Primary School Termly',
+        planCode: 'PRI-TERM',
+        price: 450,
+        billingPeriod: 'term',
+        extraMonths: 0,
+        description: 'Full primary school marks, report cards, and class analytics.',
+        isActive: 1,
+        sortOrder: 1,
+      },
+      {
+        planName: 'Secondary School Termly',
+        planCode: 'SEC-TERM',
+        price: 850,
+        billingPeriod: 'term',
+        extraMonths: 0,
+        description: 'Complete secondary grading, Best-6 aggregate, score sheets & analytics.',
+        isActive: 1,
+        sortOrder: 2,
+      },
+      {
+        planName: 'Combined Institution Annual',
+        planCode: 'COMB-ANNUAL',
+        price: 2800,
+        billingPeriod: 'annual',
+        extraMonths: 1,
+        description: 'Unified primary + secondary campus license with priority support.',
+        isActive: 1,
+        sortOrder: 3,
+      },
+    ]);
 
     planPrimaryId = insertedPlans[0]?.id ?? 1;
     planSecondaryId = insertedPlans[1]?.id ?? 2;
@@ -1706,50 +1631,47 @@ async function runSeed(): Promise<void> {
     return;
   }
 
-  const insertedSchools = await db
-    .insert(schools)
-    .values([
-      {
-        pricingPlanId: planSecondaryId,
-        schoolName: 'Mansa Secondary School',
-        schoolCode: 'MSS-001',
-        schoolLevel: 'secondary',
-        district: 'Mansa',
-        province: 'Luapula',
-        classNamingSystem: 'Alphabetical',
-        classNamingType: 'Letters',
-        gradeSetupDone: 1,
-        isDeleted: 0,
-        isSuspended: 0,
-      },
-      {
-        pricingPlanId: planPrimaryId,
-        schoolName: 'Mansa Basic School',
-        schoolCode: 'MBS-002',
-        schoolLevel: 'primary',
-        district: 'Mansa',
-        province: 'Luapula',
-        classNamingSystem: 'Alphabetical',
-        classNamingType: 'Letters',
-        gradeSetupDone: 1,
-        isDeleted: 0,
-        isSuspended: 0,
-      },
-      {
-        pricingPlanId: planSecondaryId,
-        schoolName: 'Batoka Day Secondary School',
-        schoolCode: 'BDS-003',
-        schoolLevel: 'secondary',
-        district: 'Choma',
-        province: 'Southern',
-        classNamingSystem: 'Alphabetical',
-        classNamingType: 'Letters',
-        gradeSetupDone: 1,
-        isDeleted: 0,
-        isSuspended: 0,
-      },
-    ])
-    .returning();
+  const insertedSchools = await insertReturning(db, schools, [
+    {
+      pricingPlanId: planSecondaryId,
+      schoolName: 'Mansa Secondary School',
+      schoolCode: 'MSS-001',
+      schoolLevel: 'secondary',
+      district: 'Mansa',
+      province: 'Luapula',
+      classNamingSystem: 'Alphabetical',
+      classNamingType: 'Letters',
+      gradeSetupDone: 1,
+      isDeleted: 0,
+      isSuspended: 0,
+    },
+    {
+      pricingPlanId: planPrimaryId,
+      schoolName: 'Mansa Basic School',
+      schoolCode: 'MBS-002',
+      schoolLevel: 'primary',
+      district: 'Mansa',
+      province: 'Luapula',
+      classNamingSystem: 'Alphabetical',
+      classNamingType: 'Letters',
+      gradeSetupDone: 1,
+      isDeleted: 0,
+      isSuspended: 0,
+    },
+    {
+      pricingPlanId: planSecondaryId,
+      schoolName: 'Batoka Day Secondary School',
+      schoolCode: 'BDS-003',
+      schoolLevel: 'secondary',
+      district: 'Choma',
+      province: 'Southern',
+      classNamingSystem: 'Alphabetical',
+      classNamingType: 'Letters',
+      gradeSetupDone: 1,
+      isDeleted: 0,
+      isSuspended: 0,
+    },
+  ]);
 
   const secSchool = insertedSchools[0];
   const priSchool = insertedSchools[1];
@@ -1801,38 +1723,35 @@ async function runSeed(): Promise<void> {
     },
   ]);
 
-  const secTeachers = await db
-    .insert(teachers)
-    .values([
-      {
-        schoolId: secSchool.id,
-        fullName: 'MUTALE Kelvin',
-        email: 'teacher@mansa.edu.zm',
-        phoneNumber: '0977300300',
-        gender: 'Male',
-        level: 'secondary',
-        passwordHash: staffPassHash,
-      },
-      {
-        schoolId: secSchool.id,
-        fullName: 'PHIRI Grace',
-        email: 'phiri@mansa.edu.zm',
-        phoneNumber: '0977400400',
-        gender: 'Female',
-        level: 'secondary',
-        passwordHash: staffPassHash,
-      },
-      {
-        schoolId: priSchool.id,
-        fullName: 'TEMBO Moses',
-        email: 'teacher.primary@mansa.edu.zm',
-        phoneNumber: '0977500500',
-        gender: 'Male',
-        level: 'primary',
-        passwordHash: staffPassHash,
-      },
-    ])
-    .returning();
+  const secTeachers = await insertReturning(db, teachers, [
+    {
+      schoolId: secSchool.id,
+      fullName: 'MUTALE Kelvin',
+      email: 'teacher@mansa.edu.zm',
+      phoneNumber: '0977300300',
+      gender: 'Male',
+      level: 'secondary',
+      passwordHash: staffPassHash,
+    },
+    {
+      schoolId: secSchool.id,
+      fullName: 'PHIRI Grace',
+      email: 'phiri@mansa.edu.zm',
+      phoneNumber: '0977400400',
+      gender: 'Female',
+      level: 'secondary',
+      passwordHash: staffPassHash,
+    },
+    {
+      schoolId: priSchool.id,
+      fullName: 'TEMBO Moses',
+      email: 'teacher.primary@mansa.edu.zm',
+      phoneNumber: '0977500500',
+      gender: 'Male',
+      level: 'primary',
+      passwordHash: staffPassHash,
+    },
+  ]);
 
   // Grade Levels & Classes
   await db.insert(gradeLevels).values([
@@ -1855,28 +1774,22 @@ async function runSeed(): Promise<void> {
   ]);
 
   // Subjects
-  const secSubjects = await db
-    .insert(subjects)
-    .values([
-      { schoolId: secSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
-      { schoolId: secSchool.id, subjectName: 'English Language', shortName: 'ENG' },
-      { schoolId: secSchool.id, subjectName: 'Biology', shortName: 'BIO' },
-      { schoolId: secSchool.id, subjectName: 'Chemistry', shortName: 'CHEM' },
-      { schoolId: secSchool.id, subjectName: 'Physics', shortName: 'PHY' },
-      { schoolId: secSchool.id, subjectName: 'Civic Education', shortName: 'CIV' },
-      { schoolId: secSchool.id, subjectName: 'Geography', shortName: 'GEO' },
-    ])
-    .returning();
+  const secSubjects = await insertReturning(db, subjects, [
+    { schoolId: secSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
+    { schoolId: secSchool.id, subjectName: 'English Language', shortName: 'ENG' },
+    { schoolId: secSchool.id, subjectName: 'Biology', shortName: 'BIO' },
+    { schoolId: secSchool.id, subjectName: 'Chemistry', shortName: 'CHEM' },
+    { schoolId: secSchool.id, subjectName: 'Physics', shortName: 'PHY' },
+    { schoolId: secSchool.id, subjectName: 'Civic Education', shortName: 'CIV' },
+    { schoolId: secSchool.id, subjectName: 'Geography', shortName: 'GEO' },
+  ]);
 
-  const priSubjects = await db
-    .insert(subjects)
-    .values([
-      { schoolId: priSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
-      { schoolId: priSchool.id, subjectName: 'English', shortName: 'ENG' },
-      { schoolId: priSchool.id, subjectName: 'Integrated Science', shortName: 'SCI' },
-      { schoolId: priSchool.id, subjectName: 'Social Studies', shortName: 'SST' },
-    ])
-    .returning();
+  const priSubjects = await insertReturning(db, subjects, [
+    { schoolId: priSchool.id, subjectName: 'Mathematics', shortName: 'MATH' },
+    { schoolId: priSchool.id, subjectName: 'English', shortName: 'ENG' },
+    { schoolId: priSchool.id, subjectName: 'Integrated Science', shortName: 'SCI' },
+    { schoolId: priSchool.id, subjectName: 'Social Studies', shortName: 'SST' },
+  ]);
 
   // Teacher Assignments for Mansa Secondary Form 3 A
   await db.insert(teacherAssignments).values([
@@ -1955,34 +1868,32 @@ async function runSeed(): Promise<void> {
     { idNum: '2610006', name: 'LUNGU Beatrice', gender: 'Female', dob: '2009-09-08' },
   ];
 
-  const insertedSecStudents = await db
-    .insert(students)
-    .values(
-      secStudentSeed.map((s) => ({
-        schoolId: secSchool.id,
-        studentIdNumber: s.idNum,
-        fullName: s.name,
-        gender: s.gender,
-        dob: s.dob,
-        status: 'active',
-      }))
-    )
-    .returning();
+  const insertedSecStudents = await insertReturning(
+    db,
+    students,
+    secStudentSeed.map((s) => ({
+      schoolId: secSchool.id,
+      studentIdNumber: s.idNum,
+      fullName: s.name,
+      gender: s.gender,
+      dob: s.dob,
+      status: 'active',
+    }))
+  );
 
-  const insertedSecEnrollments = await db
-    .insert(studentEnrollments)
-    .values(
-      insertedSecStudents.map((s) => ({
-        studentId: s.id,
-        schoolId: secSchool.id,
-        academicYear: '2026',
-        gradeLevel: 'Form 3',
-        className: 'A',
-        promotionStatus: 'Pending',
-        verificationStatus: 'Verified',
-      }))
-    )
-    .returning();
+  const insertedSecEnrollments = await insertReturning(
+    db,
+    studentEnrollments,
+    insertedSecStudents.map((s) => ({
+      studentId: s.id,
+      schoolId: secSchool.id,
+      academicYear: '2026',
+      gradeLevel: 'Form 3',
+      className: 'A',
+      promotionStatus: 'Pending',
+      verificationStatus: 'Verified',
+    }))
+  );
 
   // Sample Marks for Mansa Secondary Form 3 A (Term 1, 2026)
   const scoreMatrix: number[][] = [
@@ -2031,42 +1942,38 @@ async function runSeed(): Promise<void> {
   await db.insert(marks).values(markRows);
 
   // Sample Primary Students
-  const priStudents = await db
-    .insert(students)
-    .values([
-      {
-        schoolId: priSchool.id,
-        studentIdNumber: '2620001',
-        fullName: 'KASONGO Mercy',
-        gender: 'Female',
-        dob: '2014-05-12',
-        status: 'active',
-      },
-      {
-        schoolId: priSchool.id,
-        studentIdNumber: '2620002',
-        fullName: 'MUMBA Isaac',
-        gender: 'Male',
-        dob: '2014-03-21',
-        status: 'active',
-      },
-    ])
-    .returning();
+  const priStudents = await insertReturning(db, students, [
+    {
+      schoolId: priSchool.id,
+      studentIdNumber: '2620001',
+      fullName: 'KASONGO Mercy',
+      gender: 'Female',
+      dob: '2014-05-12',
+      status: 'active',
+    },
+    {
+      schoolId: priSchool.id,
+      studentIdNumber: '2620002',
+      fullName: 'MUMBA Isaac',
+      gender: 'Male',
+      dob: '2014-03-21',
+      status: 'active',
+    },
+  ]);
 
-  const priEnrollments = await db
-    .insert(studentEnrollments)
-    .values(
-      priStudents.map((s) => ({
-        studentId: s.id,
-        schoolId: priSchool.id,
-        academicYear: '2026',
-        gradeLevel: 'Grade 7',
-        className: 'A',
-        promotionStatus: 'Pending',
-        verificationStatus: 'Verified',
-      }))
-    )
-    .returning();
+  const priEnrollments = await insertReturning(
+    db,
+    studentEnrollments,
+    priStudents.map((s) => ({
+      studentId: s.id,
+      schoolId: priSchool.id,
+      academicYear: '2026',
+      gradeLevel: 'Grade 7',
+      className: 'A',
+      promotionStatus: 'Pending',
+      verificationStatus: 'Verified',
+    }))
+  );
 
   await db.insert(marks).values([
     {
@@ -2102,39 +2009,36 @@ async function runSeed(): Promise<void> {
   ]);
 
   // Seed Payments & Submissions
-  const insertedPayments = await db
-    .insert(schoolPayments)
-    .values([
-      {
-        schoolId: secSchool.id,
-        pricingPlanId: planSecondaryId,
-        billingPeriod: 'Term 1 2026',
-        academicYear: '2026',
-        termName: 'Term 1',
-        amountDue: 850,
-        amountPaid: 500,
-        paymentStatus: 'partial',
-        paymentDate: '2026-02-10',
-        paymentMethod: 'Mobile Money (MTN)',
-        paymentReference: 'MM-994821',
-        notes: 'Initial deposit for Term 1 license',
-      },
-      {
-        schoolId: priSchool.id,
-        pricingPlanId: planPrimaryId,
-        billingPeriod: 'Term 1 2026',
-        academicYear: '2026',
-        termName: 'Term 1',
-        amountDue: 450,
-        amountPaid: 450,
-        paymentStatus: 'paid',
-        paymentDate: '2026-01-25',
-        paymentMethod: 'Bank Transfer',
-        paymentReference: 'ZAN-2026-114',
-        notes: 'Paid in full',
-      },
-    ])
-    .returning();
+  const insertedPayments = await insertReturning(db, schoolPayments, [
+    {
+      schoolId: secSchool.id,
+      pricingPlanId: planSecondaryId,
+      billingPeriod: 'Term 1 2026',
+      academicYear: '2026',
+      termName: 'Term 1',
+      amountDue: 850,
+      amountPaid: 500,
+      paymentStatus: 'partial',
+      paymentDate: '2026-02-10',
+      paymentMethod: 'Mobile Money (MTN)',
+      paymentReference: 'MM-994821',
+      notes: 'Initial deposit for Term 1 license',
+    },
+    {
+      schoolId: priSchool.id,
+      pricingPlanId: planPrimaryId,
+      billingPeriod: 'Term 1 2026',
+      academicYear: '2026',
+      termName: 'Term 1',
+      amountDue: 450,
+      amountPaid: 450,
+      paymentStatus: 'paid',
+      paymentDate: '2026-01-25',
+      paymentMethod: 'Bank Transfer',
+      paymentReference: 'ZAN-2026-114',
+      notes: 'Paid in full',
+    },
+  ]);
 
   await db.insert(schoolPaymentSubmissions).values({
     schoolId: secSchool.id,
@@ -2149,17 +2053,14 @@ async function runSeed(): Promise<void> {
   });
 
   // Seed Sample Parent linked to students
-  const [sampleParent] = await db
-    .insert(parents)
-    .values({
-      schoolId: secSchool.id,
-      fullName: 'CHANDA Grace',
-      email: 'parent@mansa.edu.zm',
-      phoneNumber: '0977700700',
-      relationship: 'Mother',
-      passwordHash: staffPassHash,
-    })
-    .returning();
+  const [sampleParent] = await insertReturning(db, parents, {
+    schoolId: secSchool.id,
+    fullName: 'CHANDA Grace',
+    email: 'parent@mansa.edu.zm',
+    phoneNumber: '0977700700',
+    relationship: 'Mother',
+    passwordHash: staffPassHash,
+  });
 
   if (sampleParent && insertedSecStudents.length > 0) {
     await db.insert(parentStudents).values([

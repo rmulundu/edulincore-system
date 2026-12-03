@@ -99,7 +99,7 @@ export function ParentDashboardPage({ session, onLogout }: ParentDashboardPagePr
           body: { studentIdNumber: linkStudentId },
         }
       );
-      setMessage(`Linked ${res.student.fullName} to your parent account.`);
+      setMessage(`Linked ${res.student.fullName.toUpperCase()} to your parent account.`);
       setLinkStudentId('');
       setSelectedChildId(res.student.id);
       await loadData(res.student.id, selectedYear, selectedTerm);
@@ -172,7 +172,7 @@ export function ParentDashboardPage({ session, onLogout }: ParentDashboardPagePr
                   >
                     {children.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.fullName} ({c.gradeLevel} {c.className})
+                        {c.fullName.toUpperCase()} ({c.gradeLevel} {c.className})
                       </option>
                     ))}
                   </select>
@@ -268,7 +268,7 @@ export function ParentDashboardPage({ session, onLogout }: ParentDashboardPagePr
               >
                 {children.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.fullName} ({c.gradeLevel} {c.className})
+                    {c.fullName.toUpperCase()} ({c.gradeLevel} {c.className})
                   </option>
                 ))}
               </select>
@@ -297,7 +297,7 @@ export function ParentDashboardPage({ session, onLogout }: ParentDashboardPagePr
                     className="edulin-interactive p-4 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between gap-3"
                   >
                     <div>
-                      <div className="font-bold text-slate-900">{c.fullName}</div>
+                      <div className="font-bold text-slate-900 uppercase">{c.fullName}</div>
                       <div className="text-xs text-slate-500 mt-0.5">
                         ID: {c.studentIdNumber} • {c.gradeLevel} {c.className} ({c.academicYear})
                       </div>

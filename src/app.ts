@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 import express from 'express';
-import { pool, withDbRetry } from './db/index.ts';
+import { DB_DIALECT, executeRawSql, isMysqlDialect, withDbRetry } from './db/index.ts';
 import { ensureSeeded } from './db/seed.ts';
 import { adminRouter } from './routes/adminRoutes.ts';
 import { authRouter } from './routes/authRoutes.ts';
@@ -20,24 +20,28 @@ dotenv.config();
 
 export function createApiApp() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '2mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'edulincore' });
+    res.json({ status: 'ok', service: 'edulincore', dialect: DB_DIALECT });
   });
 
   app.get('/api/health/db', async (_req, res) => {
     try {
       await ensureSeeded();
       const result = await withDbRetry(() =>
-        pool.query(
-          "SELECT COUNT(*)::int AS table_count FROM information_schema.tables WHERE table_schema = 'public'"
+        executeRawSql(
+          isMysqlDialect()
+            ? 'SELECT CAST(COUNT(*) AS UNSIGNED) AS table_count FROM information_schema.tables WHERE table_schema = DATABASE()'
+            : "SELECT COUNT(*)::int AS table_count FROM information_schema.tables WHERE table_schema = 'public'"
         )
       );
       const tableCount = Number(result.rows?.[0]?.table_count ?? 0);
       res.json({
         status: 'ok',
         service: 'edulincore',
+        dialect: DB_DIALECT,
         database: 'connected',
         tableCount,
       });
@@ -46,6 +50,7 @@ export function createApiApp() {
       res.status(503).json({
         status: 'error',
         service: 'edulincore',
+        dialect: DB_DIALECT,
         database: 'disconnected',
         error: 'Cloud database is not configured or unreachable.',
       });
@@ -71,6 +76,20 @@ export function createApiApp() {
   app.use('/api/teacher', teacherRouter);
   app.use('/api/student', studentRouter);
   app.use('/api/parent', parentRouter);
+
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction
+    ) => {
+      console.error('Unhandled Express error:', err);
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'An unexpected server error occurred.' });
+      }
+    }
+  );
 
   return app;
 }

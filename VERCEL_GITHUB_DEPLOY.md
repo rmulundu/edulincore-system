@@ -33,23 +33,23 @@ Everything in the codebase is pre-configured (`vercel.json`, `api/index.ts`, `sc
 
 ---
 
-## Step 3: Attach Free Cloud Database Storage (Neon / Supabase Postgres)
+## Step 3: Attach Free Neon PostgreSQL Storage
 
 1. Inside your Vercel project dashboard, click the **Storage** tab.
 2. Click **Create Database** (or **Browse Marketplace**).
-3. Select **Neon Serverless Postgres** (Free Plan) or **Supabase** (Free Plan) and connect it to `edulincore-system` (**All Environments**: Production, Preview, Development).
-4. Vercel automatically adds `DATABASE_URL` and `POSTGRES_URL` to your project environment variables.
+3. Select **Neon Serverless Postgres** (Free Plan) and connect it to `edulincore-system` (**All Environments**: Production, Preview, Development).
+4. Vercel automatically adds `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and `POSTGRES_URL` to your project environment variables.
 
 ---
 
-## Step 4: Deploy & Verify (No Firebase Domain Whitelist Needed)
+## Step 4: Deploy & Verify (Auto-Creates All 25 Tables + Seed Data)
 
-Portal logins (`Super Admin`, `PEO`, `District Admin`, `DEBS`, `Headteacher`, `School IT`, `Teacher`, `Parent`, `Student`, and `Live Demo`) now issue signed server Bearer tokens directly after password verification—so **`Firebase: Error (auth/unauthorized-domain)` will not occur** on Vercel (`*.vercel.app`) or custom domains like `edulincore.site`.
+Portal logins (`Super Admin`, `PEO`, `District Admin`, `DEBS`, `Headteacher`, `School IT`, `Teacher`, `Parent`, `Student`, and `Live Demo`) issue signed server Bearer tokens directly after password verification—so **`Firebase: Error (auth/unauthorized-domain)` will not occur** on Vercel (`*.vercel.app`) or custom domains.
 
-1. In Vercel, go to **Deployments → Redeploy** (or push any new commit to GitHub).
-2. During the build, `scripts/vercel-db-sync.mjs` automatically creates all **25 PostgreSQL tables** in your free cloud storage.
-3. Once deployment finishes, verify:
+1. In Vercel, go to **Deployments → Redeploy** (or push any commit to GitHub).
+2. During build (`npm run vercel-build`), `scripts/build-vercel-api.mjs` bundles the API cleanly for Node.js serverless execution, and `scripts/vercel-db-sync.mjs` pushes the Drizzle schema to Neon.
+3. On the very first API call to a fresh Neon database, `src/db/ensureSchema.ts` + `src/db/seed.ts` also verify/create all **25 tables** automatically and seed starter schools, demo sandbox, and the Super Admin account.
+4. Once deployment finishes, verify:
    - App: `https://<your-project>.vercel.app/`
    - Cloud DB check: `https://<your-project>.vercel.app/api/health/db` (should return `"database": "connected"` and `"tableCount": 25`).
    - Super Admin login: `admin@edulincore.com` / `admin123` (change password after first sign-in).
-

@@ -16,7 +16,7 @@ import {
   teachers,
 } from '../db/schema.ts';
 import { getOrCreateUser, updateUserPortalLink } from '../db/users.ts';
-import { adminAuth } from '../lib/firebase-admin.ts';
+import { getAdminAuth } from '../lib/firebase-admin.ts';
 import { isPortalToken, verifyPortalToken } from '../lib/portalToken.ts';
 
 export interface AuthRequest extends Request {
@@ -36,7 +36,7 @@ export interface AuthRequest extends Request {
 const TOKEN_CACHE_MAX = 5000;
 const tokenCache = new Map<string, { decoded: DecodedIdToken; expiresAtMs: number }>();
 
-async function verifyFirebaseTokenCached(token: string): Promise<DecodedIdToken> {
+export async function verifyFirebaseTokenCached(token: string): Promise<DecodedIdToken> {
   const digest = crypto.createHash('sha256').update(token).digest('hex');
   const now = Date.now();
   const cached = tokenCache.get(digest);
@@ -47,7 +47,7 @@ async function verifyFirebaseTokenCached(token: string): Promise<DecodedIdToken>
     tokenCache.delete(digest);
   }
 
-  const decoded = await adminAuth.verifyIdToken(token);
+  const decoded = await getAdminAuth().verifyIdToken(token);
   const expMs = typeof decoded.exp === 'number' ? decoded.exp * 1000 - 5000 : now + 240000;
   const expiresAtMs = Math.min(now + 240000, expMs);
   if (expiresAtMs > now) {

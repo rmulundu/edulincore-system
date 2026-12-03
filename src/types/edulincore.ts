@@ -13,6 +13,7 @@ export interface PortalSession {
   role: PortalRole;
   schoolId: number | null;
   schoolName: string;
+  schoolCode?: string | null;
   schoolLevel: string | null;
   district?: string | null;
   province?: string | null;
@@ -35,7 +36,42 @@ export interface PortalSession {
     gender?: string | null;
     relationship?: string | null;
     requiresReset?: number;
+    setupCompleted?: number;
+    isDefaultSeeded?: number;
+    hasSecretCode?: boolean;
   };
+}
+
+export interface RememberedDeviceAccount {
+  id: number;
+  role: PortalRole;
+  schoolId: number | null;
+  entityId: number;
+  displayName: string;
+  identityLabel: string;
+  schoolName: string | null;
+  schoolCode: string | null;
+  staySignedIn: number;
+  lastUsedAt: string | null;
+  isSuspended?: boolean;
+}
+
+export interface SocialMatchOption {
+  role: PortalRole;
+  schoolId: number | null;
+  entityId: number;
+  displayName: string;
+  identityLabel: string;
+  schoolName: string;
+  schoolCode: string | null;
+}
+
+export interface SocialLinkedAccount {
+  id: number;
+  email: string;
+  displayName: string | null;
+  provider: string;
+  createdAt: string | null;
 }
 
 export interface DebsSubjectGenderRow {
@@ -153,6 +189,9 @@ export interface StudentReportCard {
   academicYear: string;
   term?: string;
   isPrimary: boolean;
+  curriculumType?: 'OBC' | 'CBC';
+  educationStage?: string | null;
+  cbcPathway?: string | null;
   activeAssessments?: string[];
   subjects: ReportSubjectRow[];
   overallAverage: number | null;
@@ -175,6 +214,22 @@ export interface StudentReportCard {
     province?: string | null;
     schoolLevel?: string | null;
   } | null;
+}
+
+export interface ClassCurriculumConfigItem {
+  id: number;
+  schoolId: number;
+  gradeLevel: string;
+  className: string;
+  curriculumType: 'OBC' | 'CBC';
+  educationStage: string | null;
+  cbcPathway: string | null;
+  selectedSubjectsJson: string | null;
+}
+
+export interface LocationDirectoryResponse {
+  provinces: string[];
+  districtsByProvince: Record<string, string[]>;
 }
 
 export interface AnalysisBucketCount {
