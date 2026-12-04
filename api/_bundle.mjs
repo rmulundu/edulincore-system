@@ -18260,16 +18260,16 @@ teacherRouter.get("/analytics/comparison", requireAuth, async (req, res) => {
 // src/app.ts
 dotenv.config();
 function createApiApp() {
-  const app2 = express();
-  app2.set("trust proxy", 1);
-  app2.use(express.json({ limit: "2mb" }));
-  app2.get("/api", (_req, res) => {
+  const app = express();
+  app.set("trust proxy", 1);
+  app.use(express.json({ limit: "2mb" }));
+  app.get("/api", (_req, res) => {
     res.json({ status: "ok", service: "edulincore", dialect: DB_DIALECT });
   });
-  app2.get("/api/health", (_req, res) => {
+  app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", service: "edulincore", dialect: DB_DIALECT });
   });
-  app2.get("/api/health/db", async (_req, res) => {
+  app.get("/api/health/db", async (_req, res) => {
     try {
       await ensureSeeded();
       const result = await withDbRetry(
@@ -18296,25 +18296,25 @@ function createApiApp() {
       });
     }
   });
-  app2.get("/edulincore-deploy-bundle.zip", (_req, res) => {
+  app.get("/edulincore-deploy-bundle.zip", (_req, res) => {
     const zipPath = path2.resolve(process.cwd(), "downloads", "edulincore-deploy-bundle.zip");
     if (!fs2.existsSync(zipPath)) {
       return res.status(404).json({ error: "Deployment bundle not generated yet." });
     }
     return res.download(zipPath, "edulincore-deploy-bundle.zip");
   });
-  app2.use("/api/public", publicRouter);
-  app2.use("/api/auth", authRouter);
-  app2.use("/api/admin", adminRouter);
-  app2.use("/api/district-admin", districtAdminRouter);
-  app2.use("/api/peo", peoRouter);
-  app2.use("/api/debs", debsRouter);
-  app2.use("/api/headteacher", headteacherRouter);
-  app2.use("/api/it", itRouter);
-  app2.use("/api/teacher", teacherRouter);
-  app2.use("/api/student", studentRouter);
-  app2.use("/api/parent", parentRouter);
-  app2.use(
+  app.use("/api/public", publicRouter);
+  app.use("/api/auth", authRouter);
+  app.use("/api/admin", adminRouter);
+  app.use("/api/district-admin", districtAdminRouter);
+  app.use("/api/peo", peoRouter);
+  app.use("/api/debs", debsRouter);
+  app.use("/api/headteacher", headteacherRouter);
+  app.use("/api/it", itRouter);
+  app.use("/api/teacher", teacherRouter);
+  app.use("/api/student", studentRouter);
+  app.use("/api/parent", parentRouter);
+  app.use(
     (err, _req, res, _next) => {
       console.error("Unhandled Express error:", err);
       if (!res.headersSent) {
@@ -18322,11 +18322,21 @@ function createApiApp() {
       }
     }
   );
-  return app2;
+  return app;
 }
 
 // src/vercel-entry.ts
-var app = createApiApp();
+var cachedApp = null;
+function getApp() {
+  if (!cachedApp) {
+    cachedApp = createApiApp();
+  }
+  return cachedApp;
+}
+function sanitizeErrorMessage(err) {
+  const raw = err instanceof Error ? err.message : String(err ?? "Unknown error");
+  return raw.replace(/(postgres(?:ql)?|mysql2?):\/\/[^@\s]+@/gi, "$1://***:***@");
+}
 function normalizeVercelRequestUrl(req) {
   const rawUrl = req.url || "/";
   const qIndex = rawUrl.indexOf("?");
@@ -18357,15 +18367,20 @@ function handler(req, res) {
     res.once("close", finish);
     try {
       normalizeVercelRequestUrl(req);
+      const app = getApp();
       app(req, res);
     } catch (err) {
+      cachedApp = null;
       console.error("Unhandled API handler error:", err);
+      const code = err && typeof err === "object" && "code" in err ? String(err.code || "") : "";
       if (!res.headersSent) {
         res.statusCode = 500;
         res.setHeader("Content-Type", "application/json; charset=utf-8");
         res.end(
           JSON.stringify({
-            error: "An unexpected server error occurred. Verify DATABASE_URL / MYSQL_URL environment variables."
+            error: "An unexpected server error occurred. Verify DATABASE_URL / MYSQL_URL environment variables.",
+            code: code || void 0,
+            details: sanitizeErrorMessage(err)
           })
         );
       } else if (!res.writableEnded) {

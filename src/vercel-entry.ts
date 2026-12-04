@@ -1,7 +1,19 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { createApiApp } from './app.ts';
 
-const app = createApiApp();
+let cachedApp: ReturnType<typeof createApiApp> | null = null;
+
+function getApp() {
+  if (!cachedApp) {
+    cachedApp = createApiApp();
+  }
+  return cachedApp;
+}
+
+function sanitizeErrorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? 'Unknown error');
+  return raw.replace(/(postgres(?:ql)?|mysql2?):\/\/[^@\s]+@/gi, '$1://***:***@');
+}
 
 function normalizeVercelRequestUrl(req: IncomingMessage): void {
   const rawUrl = req.url || '/';
@@ -45,9 +57,13 @@ export default function handler(req: IncomingMessage, res: ServerResponse): Prom
 
     try {
       normalizeVercelRequestUrl(req);
+      const app = getApp();
       app(req as Parameters<typeof app>[0], res as Parameters<typeof app>[1]);
     } catch (err) {
+      cachedApp = null;
       console.error('Unhandled API handler error:', err);
+      const code =
+        err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code || '') : '';
       if (!res.headersSent) {
         res.statusCode = 500;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -55,6 +71,8 @@ export default function handler(req: IncomingMessage, res: ServerResponse): Prom
           JSON.stringify({
             error:
               'An unexpected server error occurred. Verify DATABASE_URL / MYSQL_URL environment variables.',
+            code: code || undefined,
+            details: sanitizeErrorMessage(err),
           })
         );
       } else if (!res.writableEnded) {
