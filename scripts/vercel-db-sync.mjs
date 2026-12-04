@@ -14,7 +14,10 @@ const rawUrl =
   '';
 
 const hasSqlConfig = Boolean(
-  rawUrl || process.env.SQL_HOST?.trim() || process.env.MYSQL_HOST?.trim()
+  rawUrl ||
+    process.env.SQL_HOST?.trim() ||
+    process.env.MYSQL_HOST?.trim() ||
+    process.env.PGHOST?.trim()
 );
 
 if (!hasSqlConfig) {
@@ -31,12 +34,24 @@ const isMysql =
   /^mysql2?:\/\//i.test(rawUrl) ||
   Boolean(process.env.MYSQL_URL?.trim() || process.env.MYSQL_HOST?.trim());
 
+const npxBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
 console.log(
   `[vercel-db-sync] Cloud ${isMysql ? 'MySQL' : 'PostgreSQL'} detected. Pushing Drizzle schema...`
 );
 execFileSync(
-  process.platform === 'win32' ? 'npx.cmd' : 'npx',
+  npxBin,
   ['drizzle-kit', 'push', '--config=src/db/drizzle.config.ts', '--force'],
   { stdio: 'inherit' }
 );
 console.log(`[vercel-db-sync] Cloud ${isMysql ? 'MySQL' : 'PostgreSQL'} schema is up to date.`);
+
+try {
+  console.log('[vercel-db-sync] Seeding initial EduLinCore records if empty...');
+  execFileSync(npxBin, ['tsx', 'scripts/seed-db.ts'], { stdio: 'inherit' });
+} catch (err) {
+  console.warn(
+    '[vercel-db-sync] Build-time seed skipped (will seed automatically on first live API request):',
+    err instanceof Error ? err.message : err
+  );
+}

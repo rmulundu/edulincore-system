@@ -23,6 +23,10 @@ export function createApiApp() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '2mb' }));
 
+  app.get('/api', (_req, res) => {
+    res.json({ status: 'ok', service: 'edulincore', dialect: DB_DIALECT });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'edulincore', dialect: DB_DIALECT });
   });

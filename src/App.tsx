@@ -235,6 +235,7 @@ const DEMO_ROUTE_MAP: Record<string, PortalRole | 'school' | null> = {
   '/demo/debs': 'debs',
   '/demo/headteacher': 'headteacher',
   '/demo/it': 'school_it',
+  '/demo/school-it': 'school_it',
   '/demo/teacher': 'teacher',
   '/demo/student': 'student',
   '/demo/parent': 'parent',

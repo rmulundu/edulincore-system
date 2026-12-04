@@ -110,6 +110,15 @@ function createMysqlPool(): mysql.Pool {
             ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
           }
     );
+
+    (
+      global._mysqlPool as unknown as {
+        on?: (event: string, listener: (err: unknown) => void) => void;
+      }
+    ).on?.('error', (err) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn('Idle MySQL pool client recycled:', msg);
+    });
   }
   return global._mysqlPool;
 }

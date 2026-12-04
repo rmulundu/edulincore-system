@@ -116,7 +116,7 @@ export function DemoRequestModal({
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-blue-200 uppercase tracking-wider">
               <ShieldCheck className="w-4 h-4" />
-              <span>Full Institutional License</span>
+              <span>Full Institutional Access</span>
             </div>
             <h2 id="demo-request-title" className="text-lg font-extrabold mt-0.5">
               Request Full Version

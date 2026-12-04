@@ -1360,6 +1360,10 @@ function createMysqlPool() {
         ...useSsl ? { ssl: { rejectUnauthorized: false } } : {}
       }
     );
+    global._mysqlPool.on?.("error", (err) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("Idle MySQL pool client recycled:", msg);
+    });
   }
   return global._mysqlPool;
 }
@@ -18259,6 +18263,9 @@ function createApiApp() {
   const app2 = express();
   app2.set("trust proxy", 1);
   app2.use(express.json({ limit: "2mb" }));
+  app2.get("/api", (_req, res) => {
+    res.json({ status: "ok", service: "edulincore", dialect: DB_DIALECT });
+  });
   app2.get("/api/health", (_req, res) => {
     res.json({ status: "ok", service: "edulincore", dialect: DB_DIALECT });
   });
@@ -18320,21 +18327,53 @@ function createApiApp() {
 
 // src/vercel-entry.ts
 var app = createApiApp();
+function normalizeVercelRequestUrl(req) {
+  const rawUrl = req.url || "/";
+  const qIndex = rawUrl.indexOf("?");
+  if (qIndex === -1) return;
+  const pathname = rawUrl.slice(0, qIndex);
+  const queryString = rawUrl.slice(qIndex + 1);
+  const params = new URLSearchParams(queryString);
+  const rewrittenPath = params.get("__vercel_path");
+  if (!rewrittenPath) return;
+  params.delete("__vercel_path");
+  const remainingQuery = params.toString();
+  const targetPath = pathname === "/api" || pathname === "/api/" || pathname === "/api/index" || pathname === "/api/index.js" ? `/api/${rewrittenPath.replace(/^\/+/, "")}` : pathname;
+  req.url = remainingQuery ? `${targetPath}?${remainingQuery}` : targetPath;
+}
 function handler(req, res) {
-  try {
-    return app(req, res);
-  } catch (err) {
-    console.error("Unhandled API handler error:", err);
-    if (!res.headersSent) {
-      res.statusCode = 500;
-      res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.end(
-        JSON.stringify({
-          error: "An unexpected server error occurred. Verify Neon database environment variables."
-        })
-      );
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    if (res.writableEnded) {
+      finish();
+      return;
     }
-  }
+    res.once("finish", finish);
+    res.once("close", finish);
+    try {
+      normalizeVercelRequestUrl(req);
+      app(req, res);
+    } catch (err) {
+      console.error("Unhandled API handler error:", err);
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(
+          JSON.stringify({
+            error: "An unexpected server error occurred. Verify DATABASE_URL / MYSQL_URL environment variables."
+          })
+        );
+      } else if (!res.writableEnded) {
+        res.end();
+      }
+      finish();
+    }
+  });
 }
 export {
   handler as default

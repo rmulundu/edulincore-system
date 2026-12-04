@@ -53,6 +53,13 @@ const SHARE_LINKS = [
     credentials: 'One-click launch · Password (if typing manually): demo123',
   },
   {
+    key: 'school',
+    label: 'School Portals Demo (All 5 Roles)',
+    path: '/demo/school',
+    audience: 'For Schools testing Student, Parent, Teacher, School IT & Headteacher together',
+    credentials: 'All 5 school demo accounts · Password (if typing manually): demo123',
+  },
+  {
     key: 'peo',
     label: 'PEO Provincial Office Demo',
     path: '/demo/peo',
@@ -264,9 +271,14 @@ export function AdminDemoHubPanel() {
                   </div>
                 </div>
 
-                <div className="text-[11px] font-mono text-blue-700 bg-white border border-slate-200 rounded px-2.5 py-1.5 truncate">
+                <a
+                  href={item.path}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block text-[11px] font-mono text-blue-700 hover:underline bg-white border border-slate-200 rounded px-2.5 py-1.5 truncate"
+                >
                   {fullUrl}
-                </div>
+                </a>
                 <div className="text-[11px] text-slate-600">{item.credentials}</div>
               </div>
             );
