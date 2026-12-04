@@ -1,9 +1,17 @@
-import handler from './_bundle.mjs';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
+let cachedHandler = null;
 
 export default async function vercelHandler(req, res) {
   try {
-    return await handler(req, res);
+    if (!cachedHandler) {
+      const mod = require('./_bundle.cjs');
+      cachedHandler = mod && typeof mod === 'object' && 'default' in mod ? mod.default : mod;
+    }
+    return await cachedHandler(req, res);
   } catch (err) {
+    cachedHandler = null;
     console.error('Vercel API invocation error:', err);
     const rawMsg = err instanceof Error ? err.message : String(err ?? 'Unknown error');
     const safeMsg = rawMsg.replace(/(postgres(?:ql)?|mysql2?):\/\/[^@\s]+@/gi, '$1://***:***@');

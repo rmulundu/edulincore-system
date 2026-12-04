@@ -25,5 +25,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "api/_bundle.mjs", "xampp-php"]
+  "exclude": ["dist", "api/_bundle.mjs", "api/_bundle.cjs", "xampp-php"]
 }

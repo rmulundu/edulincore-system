@@ -1,20 +1,49 @@
+var __create = Object.create;
 var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
+var __copyProps = (to, from, except, desc11) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc11 = __getOwnPropDesc(from, key)) || desc11.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/vercel-entry.ts
+var vercel_entry_exports = {};
+__export(vercel_entry_exports, {
+  default: () => handler
+});
+module.exports = __toCommonJS(vercel_entry_exports);
 
 // src/app.ts
-import fs2 from "fs";
-import path2 from "path";
-import dotenv from "dotenv";
-import express from "express";
+var import_fs2 = __toESM(require("fs"), 1);
+var import_path2 = __toESM(require("path"), 1);
+var import_dotenv = __toESM(require("dotenv"), 1);
+var import_express12 = __toESM(require("express"), 1);
 
 // src/db/index.ts
-import { drizzle as drizzleMysql } from "drizzle-orm/mysql2";
-import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
-import mysql from "mysql2/promise";
-import { Pool } from "pg";
+var import_mysql2 = require("drizzle-orm/mysql2");
+var import_node_postgres = require("drizzle-orm/node-postgres");
+var import_promise = __toESM(require("mysql2/promise"), 1);
+var import_pg = require("pg");
 
 // src/db/dialect.ts
 function resolveDatabaseUrl() {
@@ -86,301 +115,292 @@ __export(schema_mysql_exports, {
   users: () => users,
   zambiaDistricts: () => zambiaDistricts
 });
-import { relations } from "drizzle-orm";
-import {
-  double,
-  index,
-  int,
-  mysqlTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  varchar
-} from "drizzle-orm/mysql-core";
-var users = mysqlTable("users", {
-  id: int("id").autoincrement().primaryKey(),
-  uid: varchar("uid", { length: 191 }).notNull().unique(),
-  email: varchar("email", { length: 191 }).notNull(),
-  displayName: varchar("display_name", { length: 191 }),
-  linkedRole: varchar("linked_role", { length: 64 }),
-  linkedSchoolId: int("linked_school_id"),
-  linkedEntityId: int("linked_entity_id"),
-  createdAt: timestamp("created_at").defaultNow()
+var import_drizzle_orm = require("drizzle-orm");
+var import_mysql_core = require("drizzle-orm/mysql-core");
+var users = (0, import_mysql_core.mysqlTable)("users", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  uid: (0, import_mysql_core.varchar)("uid", { length: 191 }).notNull().unique(),
+  email: (0, import_mysql_core.varchar)("email", { length: 191 }).notNull(),
+  displayName: (0, import_mysql_core.varchar)("display_name", { length: 191 }),
+  linkedRole: (0, import_mysql_core.varchar)("linked_role", { length: 64 }),
+  linkedSchoolId: (0, import_mysql_core.int)("linked_school_id"),
+  linkedEntityId: (0, import_mysql_core.int)("linked_entity_id"),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var pricingPlans = mysqlTable("pricing_plans", {
-  id: int("id").autoincrement().primaryKey(),
-  planName: varchar("plan_name", { length: 191 }).notNull(),
-  planCode: varchar("plan_code", { length: 128 }).notNull().unique(),
-  price: double("price").notNull().default(0),
-  billingPeriod: varchar("billing_period", { length: 64 }).notNull().default("term"),
-  extraMonths: int("extra_months").notNull().default(0),
-  description: text("description"),
-  isActive: int("is_active").notNull().default(1),
-  sortOrder: int("sort_order").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow()
+var pricingPlans = (0, import_mysql_core.mysqlTable)("pricing_plans", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  planName: (0, import_mysql_core.varchar)("plan_name", { length: 191 }).notNull(),
+  planCode: (0, import_mysql_core.varchar)("plan_code", { length: 128 }).notNull().unique(),
+  price: (0, import_mysql_core.double)("price").notNull().default(0),
+  billingPeriod: (0, import_mysql_core.varchar)("billing_period", { length: 64 }).notNull().default("term"),
+  extraMonths: (0, import_mysql_core.int)("extra_months").notNull().default(0),
+  description: (0, import_mysql_core.text)("description"),
+  isActive: (0, import_mysql_core.int)("is_active").notNull().default(1),
+  sortOrder: (0, import_mysql_core.int)("sort_order").notNull().default(0),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var admins = mysqlTable("admins", {
-  id: int("id").autoincrement().primaryKey(),
-  fullName: varchar("full_name", { length: 191 }).notNull(),
-  email: varchar("email", { length: 191 }).notNull().unique(),
-  phoneNumber: varchar("phone_number", { length: 64 }),
-  passwordHash: text("password_hash").notNull(),
-  roleLabel: varchar("role_label", { length: 128 }).notNull().default("Super Admin"),
-  requiresReset: int("requires_reset").notNull().default(0),
-  isDefaultSeeded: int("is_default_seeded").notNull().default(0),
-  setupCompleted: int("setup_completed").notNull().default(0),
-  secretCodeHash: text("secret_code_hash"),
-  secretCodeUpdatedAt: timestamp("secret_code_updated_at"),
-  secretVerifyAttempts: int("secret_verify_attempts").notNull().default(0),
-  secretLockedUntil: timestamp("secret_locked_until"),
-  createdAt: timestamp("created_at").defaultNow()
+var admins = (0, import_mysql_core.mysqlTable)("admins", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  fullName: (0, import_mysql_core.varchar)("full_name", { length: 191 }).notNull(),
+  email: (0, import_mysql_core.varchar)("email", { length: 191 }).notNull().unique(),
+  phoneNumber: (0, import_mysql_core.varchar)("phone_number", { length: 64 }),
+  passwordHash: (0, import_mysql_core.text)("password_hash").notNull(),
+  roleLabel: (0, import_mysql_core.varchar)("role_label", { length: 128 }).notNull().default("Super Admin"),
+  requiresReset: (0, import_mysql_core.int)("requires_reset").notNull().default(0),
+  isDefaultSeeded: (0, import_mysql_core.int)("is_default_seeded").notNull().default(0),
+  setupCompleted: (0, import_mysql_core.int)("setup_completed").notNull().default(0),
+  secretCodeHash: (0, import_mysql_core.text)("secret_code_hash"),
+  secretCodeUpdatedAt: (0, import_mysql_core.timestamp)("secret_code_updated_at"),
+  secretVerifyAttempts: (0, import_mysql_core.int)("secret_verify_attempts").notNull().default(0),
+  secretLockedUntil: (0, import_mysql_core.timestamp)("secret_locked_until"),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var trustedDevices = mysqlTable(
+var trustedDevices = (0, import_mysql_core.mysqlTable)(
   "trusted_devices",
   {
-    id: int("id").autoincrement().primaryKey(),
-    deviceTokenHash: varchar("device_token_hash", { length: 191 }).notNull(),
-    role: varchar("role", { length: 64 }).notNull(),
-    schoolId: int("school_id"),
-    entityId: int("entity_id").notNull(),
-    displayName: varchar("display_name", { length: 191 }).notNull(),
-    identityLabel: varchar("identity_label", { length: 191 }).notNull(),
-    schoolName: varchar("school_name", { length: 191 }),
-    schoolCode: varchar("school_code", { length: 64 }),
-    staySignedIn: int("stay_signed_in").notNull().default(1),
-    lastUsedAt: timestamp("last_used_at").defaultNow(),
-    expiresAt: timestamp("expires_at").notNull(),
-    createdAt: timestamp("created_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    deviceTokenHash: (0, import_mysql_core.varchar)("device_token_hash", { length: 191 }).notNull(),
+    role: (0, import_mysql_core.varchar)("role", { length: 64 }).notNull(),
+    schoolId: (0, import_mysql_core.int)("school_id"),
+    entityId: (0, import_mysql_core.int)("entity_id").notNull(),
+    displayName: (0, import_mysql_core.varchar)("display_name", { length: 191 }).notNull(),
+    identityLabel: (0, import_mysql_core.varchar)("identity_label", { length: 191 }).notNull(),
+    schoolName: (0, import_mysql_core.varchar)("school_name", { length: 191 }),
+    schoolCode: (0, import_mysql_core.varchar)("school_code", { length: 64 }),
+    staySignedIn: (0, import_mysql_core.int)("stay_signed_in").notNull().default(1),
+    lastUsedAt: (0, import_mysql_core.timestamp)("last_used_at").defaultNow(),
+    expiresAt: (0, import_mysql_core.timestamp)("expires_at").notNull(),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
   (table) => [
-    index("trusted_devices_token_hash_idx").on(table.deviceTokenHash),
-    index("trusted_devices_role_entity_idx").on(table.role, table.entityId)
+    (0, import_mysql_core.index)("trusted_devices_token_hash_idx").on(table.deviceTokenHash),
+    (0, import_mysql_core.index)("trusted_devices_role_entity_idx").on(table.role, table.entityId)
   ]
 );
-var socialLinks = mysqlTable(
+var socialLinks = (0, import_mysql_core.mysqlTable)(
   "social_links",
   {
-    id: int("id").autoincrement().primaryKey(),
-    firebaseUid: varchar("firebase_uid", { length: 191 }).notNull(),
-    provider: varchar("provider", { length: 64 }).notNull().default("google"),
-    email: varchar("email", { length: 191 }).notNull(),
-    displayName: varchar("display_name", { length: 191 }),
-    role: varchar("role", { length: 64 }).notNull(),
-    schoolId: int("school_id"),
-    entityId: int("entity_id").notNull(),
-    createdAt: timestamp("created_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    firebaseUid: (0, import_mysql_core.varchar)("firebase_uid", { length: 191 }).notNull(),
+    provider: (0, import_mysql_core.varchar)("provider", { length: 64 }).notNull().default("google"),
+    email: (0, import_mysql_core.varchar)("email", { length: 191 }).notNull(),
+    displayName: (0, import_mysql_core.varchar)("display_name", { length: 191 }),
+    role: (0, import_mysql_core.varchar)("role", { length: 64 }).notNull(),
+    schoolId: (0, import_mysql_core.int)("school_id"),
+    entityId: (0, import_mysql_core.int)("entity_id").notNull(),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
   (table) => [
-    index("social_links_uid_idx").on(table.firebaseUid),
-    index("social_links_email_idx").on(table.email),
-    index("social_links_role_entity_idx").on(table.role, table.entityId)
+    (0, import_mysql_core.index)("social_links_uid_idx").on(table.firebaseUid),
+    (0, import_mysql_core.index)("social_links_email_idx").on(table.email),
+    (0, import_mysql_core.index)("social_links_role_entity_idx").on(table.role, table.entityId)
   ]
 );
-var schools = mysqlTable("schools", {
-  id: int("id").autoincrement().primaryKey(),
-  pricingPlanId: int("pricing_plan_id").references(() => pricingPlans.id),
-  schoolName: varchar("school_name", { length: 191 }).notNull(),
-  schoolCode: varchar("school_code", { length: 64 }),
-  schoolLevel: varchar("school_level", { length: 64 }).notNull().default("secondary"),
-  curriculumMode: varchar("curriculum_mode", { length: 64 }).notNull().default("DUAL"),
-  district: varchar("district", { length: 128 }),
-  province: varchar("province", { length: 128 }),
-  classNamingSystem: varchar("class_naming_system", { length: 64 }),
-  classNamingType: varchar("class_naming_type", { length: 64 }),
-  classNamingCustom: varchar("class_naming_custom", { length: 191 }),
-  gradeSetupDone: int("grade_setup_done").notNull().default(0),
-  isDeleted: int("is_deleted").notNull().default(0),
-  isSuspended: int("is_suspended").notNull().default(0),
-  suspensionReason: text("suspension_reason"),
-  suspendedAt: timestamp("suspended_at"),
-  complianceStatus: varchar("compliance_status", { length: 64 }).notNull().default("compliant"),
-  complianceNotes: text("compliance_notes"),
-  lastCheckedAt: timestamp("last_checked_at"),
-  isDemo: int("is_demo").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow()
+var schools = (0, import_mysql_core.mysqlTable)("schools", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  pricingPlanId: (0, import_mysql_core.int)("pricing_plan_id").references(() => pricingPlans.id),
+  schoolName: (0, import_mysql_core.varchar)("school_name", { length: 191 }).notNull(),
+  schoolCode: (0, import_mysql_core.varchar)("school_code", { length: 64 }),
+  schoolLevel: (0, import_mysql_core.varchar)("school_level", { length: 64 }).notNull().default("secondary"),
+  curriculumMode: (0, import_mysql_core.varchar)("curriculum_mode", { length: 64 }).notNull().default("DUAL"),
+  district: (0, import_mysql_core.varchar)("district", { length: 128 }),
+  province: (0, import_mysql_core.varchar)("province", { length: 128 }),
+  classNamingSystem: (0, import_mysql_core.varchar)("class_naming_system", { length: 64 }),
+  classNamingType: (0, import_mysql_core.varchar)("class_naming_type", { length: 64 }),
+  classNamingCustom: (0, import_mysql_core.varchar)("class_naming_custom", { length: 191 }),
+  gradeSetupDone: (0, import_mysql_core.int)("grade_setup_done").notNull().default(0),
+  isDeleted: (0, import_mysql_core.int)("is_deleted").notNull().default(0),
+  isSuspended: (0, import_mysql_core.int)("is_suspended").notNull().default(0),
+  suspensionReason: (0, import_mysql_core.text)("suspension_reason"),
+  suspendedAt: (0, import_mysql_core.timestamp)("suspended_at"),
+  complianceStatus: (0, import_mysql_core.varchar)("compliance_status", { length: 64 }).notNull().default("compliant"),
+  complianceNotes: (0, import_mysql_core.text)("compliance_notes"),
+  lastCheckedAt: (0, import_mysql_core.timestamp)("last_checked_at"),
+  isDemo: (0, import_mysql_core.int)("is_demo").notNull().default(0),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var zambiaDistricts = mysqlTable(
+var zambiaDistricts = (0, import_mysql_core.mysqlTable)(
   "zambia_districts",
   {
-    id: int("id").autoincrement().primaryKey(),
-    province: varchar("province", { length: 128 }).notNull(),
-    districtName: varchar("district_name", { length: 128 }).notNull(),
-    isCustom: int("is_custom").notNull().default(0),
-    createdAt: timestamp("created_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    province: (0, import_mysql_core.varchar)("province", { length: 128 }).notNull(),
+    districtName: (0, import_mysql_core.varchar)("district_name", { length: 128 }).notNull(),
+    isCustom: (0, import_mysql_core.int)("is_custom").notNull().default(0),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [uniqueIndex("zambia_districts_prov_dist_uq").on(table.province, table.districtName)]
+  (table) => [(0, import_mysql_core.uniqueIndex)("zambia_districts_prov_dist_uq").on(table.province, table.districtName)]
 );
-var headteachers = mysqlTable(
+var headteachers = (0, import_mysql_core.mysqlTable)(
   "headteachers",
   {
-    id: int("id").autoincrement().primaryKey(),
-    schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-    fullName: varchar("full_name", { length: 191 }).notNull(),
-    email: varchar("email", { length: 191 }),
-    phoneNumber: varchar("phone_number", { length: 64 }).notNull(),
-    gender: varchar("gender", { length: 32 }).notNull().default("Male"),
-    passwordHash: text("password_hash").notNull(),
-    requiresReset: int("requires_reset").notNull().default(0),
-    mustChangePassword: int("must_change_password").notNull().default(0),
-    createdAt: timestamp("created_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+    fullName: (0, import_mysql_core.varchar)("full_name", { length: 191 }).notNull(),
+    email: (0, import_mysql_core.varchar)("email", { length: 191 }),
+    phoneNumber: (0, import_mysql_core.varchar)("phone_number", { length: 64 }).notNull(),
+    gender: (0, import_mysql_core.varchar)("gender", { length: 32 }).notNull().default("Male"),
+    passwordHash: (0, import_mysql_core.text)("password_hash").notNull(),
+    requiresReset: (0, import_mysql_core.int)("requires_reset").notNull().default(0),
+    mustChangePassword: (0, import_mysql_core.int)("must_change_password").notNull().default(0),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index("headteachers_school_idx").on(table.schoolId)]
+  (table) => [(0, import_mysql_core.index)("headteachers_school_idx").on(table.schoolId)]
 );
-var schoolIt = mysqlTable(
+var schoolIt = (0, import_mysql_core.mysqlTable)(
   "school_it",
   {
-    id: int("id").autoincrement().primaryKey(),
-    schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-    fullName: varchar("full_name", { length: 191 }).notNull(),
-    email: varchar("email", { length: 191 }),
-    phoneNumber: varchar("phone_number", { length: 64 }).notNull(),
-    gender: varchar("gender", { length: 32 }).notNull().default("Male"),
-    roleType: varchar("role_type", { length: 64 }).notNull().default("primary"),
-    isActive: int("is_active").notNull().default(1),
-    passwordHash: text("password_hash").notNull(),
-    forcePasswordChange: int("force_password_change").notNull().default(0),
-    requiresReset: int("requires_reset").notNull().default(0),
-    createdAt: timestamp("created_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+    fullName: (0, import_mysql_core.varchar)("full_name", { length: 191 }).notNull(),
+    email: (0, import_mysql_core.varchar)("email", { length: 191 }),
+    phoneNumber: (0, import_mysql_core.varchar)("phone_number", { length: 64 }).notNull(),
+    gender: (0, import_mysql_core.varchar)("gender", { length: 32 }).notNull().default("Male"),
+    roleType: (0, import_mysql_core.varchar)("role_type", { length: 64 }).notNull().default("primary"),
+    isActive: (0, import_mysql_core.int)("is_active").notNull().default(1),
+    passwordHash: (0, import_mysql_core.text)("password_hash").notNull(),
+    forcePasswordChange: (0, import_mysql_core.int)("force_password_change").notNull().default(0),
+    requiresReset: (0, import_mysql_core.int)("requires_reset").notNull().default(0),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index("school_it_school_idx").on(table.schoolId)]
+  (table) => [(0, import_mysql_core.index)("school_it_school_idx").on(table.schoolId)]
 );
-var teachers = mysqlTable(
+var teachers = (0, import_mysql_core.mysqlTable)(
   "teachers",
   {
-    id: int("id").autoincrement().primaryKey(),
-    schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-    fullName: varchar("full_name", { length: 191 }).notNull(),
-    email: varchar("email", { length: 191 }),
-    phoneNumber: varchar("phone_number", { length: 64 }).notNull(),
-    gender: varchar("gender", { length: 32 }).notNull().default("Male"),
-    level: varchar("level", { length: 64 }).notNull().default("secondary"),
-    passwordHash: text("password_hash").notNull(),
-    requiresReset: int("requires_reset").notNull().default(0),
-    createdAt: timestamp("created_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+    fullName: (0, import_mysql_core.varchar)("full_name", { length: 191 }).notNull(),
+    email: (0, import_mysql_core.varchar)("email", { length: 191 }),
+    phoneNumber: (0, import_mysql_core.varchar)("phone_number", { length: 64 }).notNull(),
+    gender: (0, import_mysql_core.varchar)("gender", { length: 32 }).notNull().default("Male"),
+    level: (0, import_mysql_core.varchar)("level", { length: 64 }).notNull().default("secondary"),
+    passwordHash: (0, import_mysql_core.text)("password_hash").notNull(),
+    requiresReset: (0, import_mysql_core.int)("requires_reset").notNull().default(0),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index("teachers_school_idx").on(table.schoolId)]
+  (table) => [(0, import_mysql_core.index)("teachers_school_idx").on(table.schoolId)]
 );
-var students = mysqlTable(
+var students = (0, import_mysql_core.mysqlTable)(
   "students",
   {
-    id: int("id").autoincrement().primaryKey(),
-    schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-    studentIdNumber: varchar("student_id_number", { length: 64 }).notNull(),
-    fullName: varchar("full_name", { length: 191 }).notNull(),
-    gender: varchar("gender", { length: 32 }).notNull(),
-    dob: varchar("dob", { length: 64 }),
-    status: varchar("status", { length: 64 }).notNull().default("active"),
-    createdAt: timestamp("created_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+    studentIdNumber: (0, import_mysql_core.varchar)("student_id_number", { length: 64 }).notNull(),
+    fullName: (0, import_mysql_core.varchar)("full_name", { length: 191 }).notNull(),
+    gender: (0, import_mysql_core.varchar)("gender", { length: 32 }).notNull(),
+    dob: (0, import_mysql_core.varchar)("dob", { length: 64 }),
+    status: (0, import_mysql_core.varchar)("status", { length: 64 }).notNull().default("active"),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index("students_school_id_num_idx").on(table.schoolId, table.studentIdNumber)]
+  (table) => [(0, import_mysql_core.index)("students_school_id_num_idx").on(table.schoolId, table.studentIdNumber)]
 );
-var parents = mysqlTable(
+var parents = (0, import_mysql_core.mysqlTable)(
   "parents",
   {
-    id: int("id").autoincrement().primaryKey(),
-    schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-    fullName: varchar("full_name", { length: 191 }).notNull(),
-    email: varchar("email", { length: 191 }),
-    phoneNumber: varchar("phone_number", { length: 64 }).notNull(),
-    relationship: varchar("relationship", { length: 64 }).notNull().default("Parent/Guardian"),
-    passwordHash: text("password_hash").notNull(),
-    requiresReset: int("requires_reset").notNull().default(0),
-    createdAt: timestamp("created_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+    fullName: (0, import_mysql_core.varchar)("full_name", { length: 191 }).notNull(),
+    email: (0, import_mysql_core.varchar)("email", { length: 191 }),
+    phoneNumber: (0, import_mysql_core.varchar)("phone_number", { length: 64 }).notNull(),
+    relationship: (0, import_mysql_core.varchar)("relationship", { length: 64 }).notNull().default("Parent/Guardian"),
+    passwordHash: (0, import_mysql_core.text)("password_hash").notNull(),
+    requiresReset: (0, import_mysql_core.int)("requires_reset").notNull().default(0),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index("parents_school_idx").on(table.schoolId)]
+  (table) => [(0, import_mysql_core.index)("parents_school_idx").on(table.schoolId)]
 );
-var parentStudents = mysqlTable("parent_students", {
-  id: int("id").autoincrement().primaryKey(),
-  schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-  parentId: int("parent_id").references(() => parents.id, { onDelete: "cascade" }).notNull(),
-  studentId: int("student_id").references(() => students.id, { onDelete: "cascade" }).notNull(),
-  createdAt: timestamp("created_at").defaultNow()
+var parentStudents = (0, import_mysql_core.mysqlTable)("parent_students", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+  parentId: (0, import_mysql_core.int)("parent_id").references(() => parents.id, { onDelete: "cascade" }).notNull(),
+  studentId: (0, import_mysql_core.int)("student_id").references(() => students.id, { onDelete: "cascade" }).notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var studentEnrollments = mysqlTable(
+var studentEnrollments = (0, import_mysql_core.mysqlTable)(
   "student_enrollments",
   {
-    id: int("id").autoincrement().primaryKey(),
-    studentId: int("student_id").references(() => students.id, { onDelete: "cascade" }).notNull(),
-    schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-    academicYear: varchar("academic_year", { length: 32 }).notNull(),
-    gradeLevel: varchar("grade_level", { length: 64 }).notNull(),
-    className: varchar("class_name", { length: 64 }).notNull(),
-    curriculumType: varchar("curriculum_type", { length: 64 }),
-    cbcPathway: varchar("cbc_pathway", { length: 128 }),
-    promotionStatus: varchar("promotion_status", { length: 64 }).notNull().default("Pending"),
-    verificationStatus: varchar("verification_status", { length: 64 }).notNull().default("Verified"),
-    enrolledAt: timestamp("enrolled_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    studentId: (0, import_mysql_core.int)("student_id").references(() => students.id, { onDelete: "cascade" }).notNull(),
+    schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+    academicYear: (0, import_mysql_core.varchar)("academic_year", { length: 32 }).notNull(),
+    gradeLevel: (0, import_mysql_core.varchar)("grade_level", { length: 64 }).notNull(),
+    className: (0, import_mysql_core.varchar)("class_name", { length: 64 }).notNull(),
+    curriculumType: (0, import_mysql_core.varchar)("curriculum_type", { length: 64 }),
+    cbcPathway: (0, import_mysql_core.varchar)("cbc_pathway", { length: 128 }),
+    promotionStatus: (0, import_mysql_core.varchar)("promotion_status", { length: 64 }).notNull().default("Pending"),
+    verificationStatus: (0, import_mysql_core.varchar)("verification_status", { length: 64 }).notNull().default("Verified"),
+    enrolledAt: (0, import_mysql_core.timestamp)("enrolled_at").defaultNow()
   },
   (table) => [
-    index("enrollments_school_year_grade_class_idx").on(
+    (0, import_mysql_core.index)("enrollments_school_year_grade_class_idx").on(
       table.schoolId,
       table.academicYear,
       table.gradeLevel,
       table.className
     ),
-    index("enrollments_school_student_idx").on(table.schoolId, table.studentId)
+    (0, import_mysql_core.index)("enrollments_school_student_idx").on(table.schoolId, table.studentId)
   ]
 );
-var gradeLevels = mysqlTable("grade_levels", {
-  id: int("id").autoincrement().primaryKey(),
-  schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-  gradeName: varchar("grade_name", { length: 64 }).notNull(),
-  curriculumType: varchar("curriculum_type", { length: 64 }).notNull().default("CBC"),
-  educationStage: varchar("education_stage", { length: 64 }),
-  createdAt: timestamp("created_at").defaultNow()
+var gradeLevels = (0, import_mysql_core.mysqlTable)("grade_levels", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+  gradeName: (0, import_mysql_core.varchar)("grade_name", { length: 64 }).notNull(),
+  curriculumType: (0, import_mysql_core.varchar)("curriculum_type", { length: 64 }).notNull().default("CBC"),
+  educationStage: (0, import_mysql_core.varchar)("education_stage", { length: 64 }),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var classNames = mysqlTable("class_names", {
-  id: int("id").autoincrement().primaryKey(),
-  schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-  className: varchar("class_name", { length: 64 }).notNull(),
-  createdAt: timestamp("created_at").defaultNow()
+var classNames = (0, import_mysql_core.mysqlTable)("class_names", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+  className: (0, import_mysql_core.varchar)("class_name", { length: 64 }).notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var classCurriculumConfigs = mysqlTable(
+var classCurriculumConfigs = (0, import_mysql_core.mysqlTable)(
   "class_curriculum_configs",
   {
-    id: int("id").autoincrement().primaryKey(),
-    schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-    gradeLevel: varchar("grade_level", { length: 64 }).notNull(),
-    className: varchar("class_name", { length: 64 }).notNull(),
-    curriculumType: varchar("curriculum_type", { length: 64 }).notNull().default("CBC"),
-    educationStage: varchar("education_stage", { length: 64 }),
-    cbcPathway: varchar("cbc_pathway", { length: 128 }),
-    selectedSubjectsJson: text("selected_subjects_json"),
-    createdAt: timestamp("created_at").defaultNow(),
-    updatedAt: timestamp("updated_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+    gradeLevel: (0, import_mysql_core.varchar)("grade_level", { length: 64 }).notNull(),
+    className: (0, import_mysql_core.varchar)("class_name", { length: 64 }).notNull(),
+    curriculumType: (0, import_mysql_core.varchar)("curriculum_type", { length: 64 }).notNull().default("CBC"),
+    educationStage: (0, import_mysql_core.varchar)("education_stage", { length: 64 }),
+    cbcPathway: (0, import_mysql_core.varchar)("cbc_pathway", { length: 128 }),
+    selectedSubjectsJson: (0, import_mysql_core.text)("selected_subjects_json"),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow(),
+    updatedAt: (0, import_mysql_core.timestamp)("updated_at").defaultNow()
   },
   (table) => [
-    index("class_curriculum_school_idx").on(table.schoolId),
-    uniqueIndex("class_curriculum_configs_school_grade_class_uq").on(
+    (0, import_mysql_core.index)("class_curriculum_school_idx").on(table.schoolId),
+    (0, import_mysql_core.uniqueIndex)("class_curriculum_configs_school_grade_class_uq").on(
       table.schoolId,
       table.gradeLevel,
       table.className
     )
   ]
 );
-var subjects = mysqlTable("subjects", {
-  id: int("id").autoincrement().primaryKey(),
-  schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-  subjectName: varchar("subject_name", { length: 191 }).notNull(),
-  shortName: varchar("short_name", { length: 64 }).notNull(),
-  curriculumType: varchar("curriculum_type", { length: 64 }).notNull().default("BOTH"),
-  category: varchar("category", { length: 64 }),
-  levelBand: varchar("level_band", { length: 64 }),
-  createdAt: timestamp("created_at").defaultNow()
+var subjects = (0, import_mysql_core.mysqlTable)("subjects", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+  subjectName: (0, import_mysql_core.varchar)("subject_name", { length: 191 }).notNull(),
+  shortName: (0, import_mysql_core.varchar)("short_name", { length: 64 }).notNull(),
+  curriculumType: (0, import_mysql_core.varchar)("curriculum_type", { length: 64 }).notNull().default("BOTH"),
+  category: (0, import_mysql_core.varchar)("category", { length: 64 }),
+  levelBand: (0, import_mysql_core.varchar)("level_band", { length: 64 }),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var teacherAssignments = mysqlTable(
+var teacherAssignments = (0, import_mysql_core.mysqlTable)(
   "teacher_assignments",
   {
-    id: int("id").autoincrement().primaryKey(),
-    schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-    teacherId: int("teacher_id").references(() => teachers.id, { onDelete: "cascade" }).notNull(),
-    subjectId: int("subject_id").references(() => subjects.id, { onDelete: "cascade" }).notNull(),
-    gradeLevel: varchar("grade_level", { length: 64 }).notNull(),
-    className: varchar("class_name", { length: 64 }).notNull(),
-    createdAt: timestamp("created_at").defaultNow()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+    teacherId: (0, import_mysql_core.int)("teacher_id").references(() => teachers.id, { onDelete: "cascade" }).notNull(),
+    subjectId: (0, import_mysql_core.int)("subject_id").references(() => subjects.id, { onDelete: "cascade" }).notNull(),
+    gradeLevel: (0, import_mysql_core.varchar)("grade_level", { length: 64 }).notNull(),
+    className: (0, import_mysql_core.varchar)("class_name", { length: 64 }).notNull(),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
   (table) => [
-    index("assignments_lookup_idx").on(
+    (0, import_mysql_core.index)("assignments_lookup_idx").on(
       table.schoolId,
       table.teacherId,
       table.gradeLevel,
@@ -389,29 +409,29 @@ var teacherAssignments = mysqlTable(
     )
   ]
 );
-var marks = mysqlTable(
+var marks = (0, import_mysql_core.mysqlTable)(
   "marks",
   {
-    id: int("id").autoincrement().primaryKey(),
-    schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-    enrollmentId: int("enrollment_id").references(() => studentEnrollments.id, { onDelete: "cascade" }).notNull(),
-    studentId: int("student_id").references(() => students.id, { onDelete: "cascade" }).notNull(),
-    studentIdNumber: varchar("student_id_number", { length: 64 }),
-    teacherId: int("teacher_id").references(() => teachers.id, {
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+    enrollmentId: (0, import_mysql_core.int)("enrollment_id").references(() => studentEnrollments.id, { onDelete: "cascade" }).notNull(),
+    studentId: (0, import_mysql_core.int)("student_id").references(() => students.id, { onDelete: "cascade" }).notNull(),
+    studentIdNumber: (0, import_mysql_core.varchar)("student_id_number", { length: 64 }),
+    teacherId: (0, import_mysql_core.int)("teacher_id").references(() => teachers.id, {
       onDelete: "set null"
     }),
-    subjectId: int("subject_id").references(() => subjects.id, { onDelete: "cascade" }).notNull(),
-    className: varchar("class_name", { length: 64 }).notNull(),
-    academicYear: varchar("academic_year", { length: 32 }).notNull(),
-    term: varchar("term", { length: 32 }).notNull(),
-    assessmentType: varchar("assessment_type", { length: 64 }).notNull(),
-    score: double("score").notNull().default(0),
-    absent: int("absent").notNull().default(0),
-    enteredBy: int("entered_by"),
-    createdAt: timestamp("created_at").defaultNow()
+    subjectId: (0, import_mysql_core.int)("subject_id").references(() => subjects.id, { onDelete: "cascade" }).notNull(),
+    className: (0, import_mysql_core.varchar)("class_name", { length: 64 }).notNull(),
+    academicYear: (0, import_mysql_core.varchar)("academic_year", { length: 32 }).notNull(),
+    term: (0, import_mysql_core.varchar)("term", { length: 32 }).notNull(),
+    assessmentType: (0, import_mysql_core.varchar)("assessment_type", { length: 64 }).notNull(),
+    score: (0, import_mysql_core.double)("score").notNull().default(0),
+    absent: (0, import_mysql_core.int)("absent").notNull().default(0),
+    enteredBy: (0, import_mysql_core.int)("entered_by"),
+    createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
   },
   (table) => [
-    uniqueIndex("marks_unique_assessment_idx").on(
+    (0, import_mysql_core.uniqueIndex)("marks_unique_assessment_idx").on(
       table.enrollmentId,
       table.subjectId,
       table.term,
@@ -419,160 +439,160 @@ var marks = mysqlTable(
       table.assessmentType,
       table.schoolId
     ),
-    index("marks_school_period_subject_idx").on(
+    (0, import_mysql_core.index)("marks_school_period_subject_idx").on(
       table.schoolId,
       table.academicYear,
       table.term,
       table.assessmentType,
       table.subjectId
     ),
-    index("marks_school_student_idx").on(table.schoolId, table.studentId)
+    (0, import_mysql_core.index)("marks_school_student_idx").on(table.schoolId, table.studentId)
   ]
 );
-var schoolPayments = mysqlTable("school_payments", {
-  id: int("id").autoincrement().primaryKey(),
-  schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-  pricingPlanId: int("pricing_plan_id").references(() => pricingPlans.id),
-  billingPeriod: varchar("billing_period", { length: 64 }).notNull(),
-  academicYear: varchar("academic_year", { length: 32 }).notNull(),
-  termName: varchar("term_name", { length: 64 }),
-  amountDue: double("amount_due").notNull().default(0),
-  amountPaid: double("amount_paid").notNull().default(0),
-  paymentStatus: varchar("payment_status", { length: 64 }).notNull().default("pending"),
-  paymentDate: varchar("payment_date", { length: 64 }),
-  paymentMethod: varchar("payment_method", { length: 64 }),
-  paymentReference: varchar("payment_reference", { length: 191 }),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow()
+var schoolPayments = (0, import_mysql_core.mysqlTable)("school_payments", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+  pricingPlanId: (0, import_mysql_core.int)("pricing_plan_id").references(() => pricingPlans.id),
+  billingPeriod: (0, import_mysql_core.varchar)("billing_period", { length: 64 }).notNull(),
+  academicYear: (0, import_mysql_core.varchar)("academic_year", { length: 32 }).notNull(),
+  termName: (0, import_mysql_core.varchar)("term_name", { length: 64 }),
+  amountDue: (0, import_mysql_core.double)("amount_due").notNull().default(0),
+  amountPaid: (0, import_mysql_core.double)("amount_paid").notNull().default(0),
+  paymentStatus: (0, import_mysql_core.varchar)("payment_status", { length: 64 }).notNull().default("pending"),
+  paymentDate: (0, import_mysql_core.varchar)("payment_date", { length: 64 }),
+  paymentMethod: (0, import_mysql_core.varchar)("payment_method", { length: 64 }),
+  paymentReference: (0, import_mysql_core.varchar)("payment_reference", { length: 191 }),
+  notes: (0, import_mysql_core.text)("notes"),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow(),
+  updatedAt: (0, import_mysql_core.timestamp)("updated_at").defaultNow()
 });
-var schoolPaymentSubmissions = mysqlTable("school_payment_submissions", {
-  id: int("id").autoincrement().primaryKey(),
-  schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-  schoolPaymentId: int("school_payment_id").references(
+var schoolPaymentSubmissions = (0, import_mysql_core.mysqlTable)("school_payment_submissions", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+  schoolPaymentId: (0, import_mysql_core.int)("school_payment_id").references(
     () => schoolPayments.id,
     { onDelete: "set null" }
   ),
-  amount: double("amount").notNull(),
-  transactionReference: varchar("transaction_reference", { length: 191 }).notNull(),
-  paymentMessage: text("payment_message"),
-  paymentDate: varchar("payment_date", { length: 64 }),
-  submittedBy: int("submitted_by"),
-  submittedRole: varchar("submitted_role", { length: 64 }).notNull(),
-  submittedAt: timestamp("submitted_at").defaultNow(),
-  verificationStatus: varchar("verification_status", { length: 64 }).notNull().default("pending"),
-  verificationNotes: text("verification_notes")
+  amount: (0, import_mysql_core.double)("amount").notNull(),
+  transactionReference: (0, import_mysql_core.varchar)("transaction_reference", { length: 191 }).notNull(),
+  paymentMessage: (0, import_mysql_core.text)("payment_message"),
+  paymentDate: (0, import_mysql_core.varchar)("payment_date", { length: 64 }),
+  submittedBy: (0, import_mysql_core.int)("submitted_by"),
+  submittedRole: (0, import_mysql_core.varchar)("submitted_role", { length: 64 }).notNull(),
+  submittedAt: (0, import_mysql_core.timestamp)("submitted_at").defaultNow(),
+  verificationStatus: (0, import_mysql_core.varchar)("verification_status", { length: 64 }).notNull().default("pending"),
+  verificationNotes: (0, import_mysql_core.text)("verification_notes")
 });
-var adminAuditLogs = mysqlTable("admin_audit_logs", {
-  id: int("id").autoincrement().primaryKey(),
-  adminId: int("admin_id"),
-  adminName: varchar("admin_name", { length: 191 }).notNull(),
-  actorRole: varchar("actor_role", { length: 64 }).notNull().default("admin"),
-  scopeDistrict: varchar("scope_district", { length: 128 }),
-  action: varchar("action", { length: 128 }).notNull(),
-  targetType: varchar("target_type", { length: 128 }).notNull(),
-  targetId: int("target_id"),
-  targetName: varchar("target_name", { length: 191 }),
-  details: text("details"),
-  createdAt: timestamp("created_at").defaultNow()
+var adminAuditLogs = (0, import_mysql_core.mysqlTable)("admin_audit_logs", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  adminId: (0, import_mysql_core.int)("admin_id"),
+  adminName: (0, import_mysql_core.varchar)("admin_name", { length: 191 }).notNull(),
+  actorRole: (0, import_mysql_core.varchar)("actor_role", { length: 64 }).notNull().default("admin"),
+  scopeDistrict: (0, import_mysql_core.varchar)("scope_district", { length: 128 }),
+  action: (0, import_mysql_core.varchar)("action", { length: 128 }).notNull(),
+  targetType: (0, import_mysql_core.varchar)("target_type", { length: 128 }).notNull(),
+  targetId: (0, import_mysql_core.int)("target_id"),
+  targetName: (0, import_mysql_core.varchar)("target_name", { length: 191 }),
+  details: (0, import_mysql_core.text)("details"),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var districtAdmins = mysqlTable("district_admins", {
-  id: int("id").autoincrement().primaryKey(),
-  fullName: varchar("full_name", { length: 191 }).notNull(),
-  email: varchar("email", { length: 191 }).notNull().unique(),
-  phoneNumber: varchar("phone_number", { length: 64 }),
-  district: varchar("district", { length: 128 }).notNull(),
-  province: varchar("province", { length: 128 }),
-  officeTitle: varchar("office_title", { length: 191 }).notNull().default("District System Administrator"),
-  passwordHash: text("password_hash").notNull(),
-  requiresReset: int("requires_reset").notNull().default(0),
-  isActive: int("is_active").notNull().default(1),
-  isDemo: int("is_demo").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow()
+var districtAdmins = (0, import_mysql_core.mysqlTable)("district_admins", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  fullName: (0, import_mysql_core.varchar)("full_name", { length: 191 }).notNull(),
+  email: (0, import_mysql_core.varchar)("email", { length: 191 }).notNull().unique(),
+  phoneNumber: (0, import_mysql_core.varchar)("phone_number", { length: 64 }),
+  district: (0, import_mysql_core.varchar)("district", { length: 128 }).notNull(),
+  province: (0, import_mysql_core.varchar)("province", { length: 128 }),
+  officeTitle: (0, import_mysql_core.varchar)("office_title", { length: 191 }).notNull().default("District System Administrator"),
+  passwordHash: (0, import_mysql_core.text)("password_hash").notNull(),
+  requiresReset: (0, import_mysql_core.int)("requires_reset").notNull().default(0),
+  isActive: (0, import_mysql_core.int)("is_active").notNull().default(1),
+  isDemo: (0, import_mysql_core.int)("is_demo").notNull().default(0),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var debsOfficers = mysqlTable("debs_officers", {
-  id: int("id").autoincrement().primaryKey(),
-  fullName: varchar("full_name", { length: 191 }).notNull(),
-  email: varchar("email", { length: 191 }).notNull().unique(),
-  phoneNumber: varchar("phone_number", { length: 64 }),
-  district: varchar("district", { length: 128 }).notNull(),
-  province: varchar("province", { length: 128 }),
-  officeTitle: varchar("office_title", { length: 191 }).notNull().default("District Education Board Secretary"),
-  passwordHash: text("password_hash").notNull(),
-  requiresReset: int("requires_reset").notNull().default(0),
-  isActive: int("is_active").notNull().default(1),
-  isDemo: int("is_demo").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow()
+var debsOfficers = (0, import_mysql_core.mysqlTable)("debs_officers", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  fullName: (0, import_mysql_core.varchar)("full_name", { length: 191 }).notNull(),
+  email: (0, import_mysql_core.varchar)("email", { length: 191 }).notNull().unique(),
+  phoneNumber: (0, import_mysql_core.varchar)("phone_number", { length: 64 }),
+  district: (0, import_mysql_core.varchar)("district", { length: 128 }).notNull(),
+  province: (0, import_mysql_core.varchar)("province", { length: 128 }),
+  officeTitle: (0, import_mysql_core.varchar)("office_title", { length: 191 }).notNull().default("District Education Board Secretary"),
+  passwordHash: (0, import_mysql_core.text)("password_hash").notNull(),
+  requiresReset: (0, import_mysql_core.int)("requires_reset").notNull().default(0),
+  isActive: (0, import_mysql_core.int)("is_active").notNull().default(1),
+  isDemo: (0, import_mysql_core.int)("is_demo").notNull().default(0),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var demoVersionRequests = mysqlTable("demo_version_requests", {
-  id: int("id").autoincrement().primaryKey(),
-  requesterName: varchar("requester_name", { length: 191 }).notNull(),
-  organizationName: varchar("organization_name", { length: 191 }).notNull(),
-  organizationType: varchar("organization_type", { length: 64 }).notNull().default("school_secondary"),
-  district: varchar("district", { length: 128 }),
-  email: varchar("email", { length: 191 }),
-  phoneNumber: varchar("phone_number", { length: 64 }).notNull(),
-  demoRoleUsed: varchar("demo_role_used", { length: 64 }),
-  message: text("message"),
-  status: varchar("status", { length: 64 }).notNull().default("new"),
-  adminNotes: text("admin_notes"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow()
+var demoVersionRequests = (0, import_mysql_core.mysqlTable)("demo_version_requests", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  requesterName: (0, import_mysql_core.varchar)("requester_name", { length: 191 }).notNull(),
+  organizationName: (0, import_mysql_core.varchar)("organization_name", { length: 191 }).notNull(),
+  organizationType: (0, import_mysql_core.varchar)("organization_type", { length: 64 }).notNull().default("school_secondary"),
+  district: (0, import_mysql_core.varchar)("district", { length: 128 }),
+  email: (0, import_mysql_core.varchar)("email", { length: 191 }),
+  phoneNumber: (0, import_mysql_core.varchar)("phone_number", { length: 64 }).notNull(),
+  demoRoleUsed: (0, import_mysql_core.varchar)("demo_role_used", { length: 64 }),
+  message: (0, import_mysql_core.text)("message"),
+  status: (0, import_mysql_core.varchar)("status", { length: 64 }).notNull().default("new"),
+  adminNotes: (0, import_mysql_core.text)("admin_notes"),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow(),
+  updatedAt: (0, import_mysql_core.timestamp)("updated_at").defaultNow()
 });
-var debsFollowups = mysqlTable("debs_followups", {
-  id: int("id").autoincrement().primaryKey(),
-  debsOfficerId: int("debs_officer_id").references(() => debsOfficers.id, {
+var debsFollowups = (0, import_mysql_core.mysqlTable)("debs_followups", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  debsOfficerId: (0, import_mysql_core.int)("debs_officer_id").references(() => debsOfficers.id, {
     onDelete: "set null"
   }),
-  schoolId: int("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
-  district: varchar("district", { length: 128 }).notNull(),
-  academicYear: varchar("academic_year", { length: 32 }).notNull(),
-  term: varchar("term", { length: 32 }).notNull(),
-  category: varchar("category", { length: 128 }).notNull(),
-  subjectOrGrade: varchar("subject_or_grade", { length: 128 }),
-  priority: varchar("priority", { length: 32 }).notNull().default("high"),
-  status: varchar("status", { length: 32 }).notNull().default("open"),
-  notes: text("notes").notNull(),
-  schoolResponse: text("school_response"),
-  createdAt: timestamp("created_at").defaultNow(),
-  resolvedAt: timestamp("resolved_at")
+  schoolId: (0, import_mysql_core.int)("school_id").references(() => schools.id, { onDelete: "cascade" }).notNull(),
+  district: (0, import_mysql_core.varchar)("district", { length: 128 }).notNull(),
+  academicYear: (0, import_mysql_core.varchar)("academic_year", { length: 32 }).notNull(),
+  term: (0, import_mysql_core.varchar)("term", { length: 32 }).notNull(),
+  category: (0, import_mysql_core.varchar)("category", { length: 128 }).notNull(),
+  subjectOrGrade: (0, import_mysql_core.varchar)("subject_or_grade", { length: 128 }),
+  priority: (0, import_mysql_core.varchar)("priority", { length: 32 }).notNull().default("high"),
+  status: (0, import_mysql_core.varchar)("status", { length: 32 }).notNull().default("open"),
+  notes: (0, import_mysql_core.text)("notes").notNull(),
+  schoolResponse: (0, import_mysql_core.text)("school_response"),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow(),
+  resolvedAt: (0, import_mysql_core.timestamp)("resolved_at")
 });
-var peoOfficers = mysqlTable("peo_officers", {
-  id: int("id").autoincrement().primaryKey(),
-  fullName: varchar("full_name", { length: 191 }).notNull(),
-  email: varchar("email", { length: 191 }).notNull().unique(),
-  phoneNumber: varchar("phone_number", { length: 64 }),
-  province: varchar("province", { length: 128 }).notNull(),
-  officeTitle: varchar("office_title", { length: 191 }).notNull().default("Provincial Education Officer (PEO)"),
-  passwordHash: text("password_hash").notNull(),
-  requiresReset: int("requires_reset").notNull().default(0),
-  isActive: int("is_active").notNull().default(1),
-  isDemo: int("is_demo").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow()
+var peoOfficers = (0, import_mysql_core.mysqlTable)("peo_officers", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  fullName: (0, import_mysql_core.varchar)("full_name", { length: 191 }).notNull(),
+  email: (0, import_mysql_core.varchar)("email", { length: 191 }).notNull().unique(),
+  phoneNumber: (0, import_mysql_core.varchar)("phone_number", { length: 64 }),
+  province: (0, import_mysql_core.varchar)("province", { length: 128 }).notNull(),
+  officeTitle: (0, import_mysql_core.varchar)("office_title", { length: 191 }).notNull().default("Provincial Education Officer (PEO)"),
+  passwordHash: (0, import_mysql_core.text)("password_hash").notNull(),
+  requiresReset: (0, import_mysql_core.int)("requires_reset").notNull().default(0),
+  isActive: (0, import_mysql_core.int)("is_active").notNull().default(1),
+  isDemo: (0, import_mysql_core.int)("is_demo").notNull().default(0),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow()
 });
-var peoDirectives = mysqlTable("peo_directives", {
-  id: int("id").autoincrement().primaryKey(),
-  peoOfficerId: int("peo_officer_id").references(() => peoOfficers.id, {
+var peoDirectives = (0, import_mysql_core.mysqlTable)("peo_directives", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  peoOfficerId: (0, import_mysql_core.int)("peo_officer_id").references(() => peoOfficers.id, {
     onDelete: "set null"
   }),
-  province: varchar("province", { length: 128 }).notNull(),
-  targetDistrict: varchar("target_district", { length: 128 }),
-  targetSchoolId: int("target_school_id").references(() => schools.id, {
+  province: (0, import_mysql_core.varchar)("province", { length: 128 }).notNull(),
+  targetDistrict: (0, import_mysql_core.varchar)("target_district", { length: 128 }),
+  targetSchoolId: (0, import_mysql_core.int)("target_school_id").references(() => schools.id, {
     onDelete: "cascade"
   }),
-  academicYear: varchar("academic_year", { length: 32 }).notNull(),
-  term: varchar("term", { length: 32 }).notNull(),
-  category: varchar("category", { length: 128 }).notNull(),
-  title: varchar("title", { length: 191 }).notNull(),
-  priority: varchar("priority", { length: 32 }).notNull().default("high"),
-  status: varchar("status", { length: 32 }).notNull().default("issued"),
-  directiveText: text("directive_text").notNull(),
-  responseText: text("response_text"),
-  dueDate: varchar("due_date", { length: 64 }),
-  createdAt: timestamp("created_at").defaultNow(),
-  resolvedAt: timestamp("resolved_at")
+  academicYear: (0, import_mysql_core.varchar)("academic_year", { length: 32 }).notNull(),
+  term: (0, import_mysql_core.varchar)("term", { length: 32 }).notNull(),
+  category: (0, import_mysql_core.varchar)("category", { length: 128 }).notNull(),
+  title: (0, import_mysql_core.varchar)("title", { length: 191 }).notNull(),
+  priority: (0, import_mysql_core.varchar)("priority", { length: 32 }).notNull().default("high"),
+  status: (0, import_mysql_core.varchar)("status", { length: 32 }).notNull().default("issued"),
+  directiveText: (0, import_mysql_core.text)("directive_text").notNull(),
+  responseText: (0, import_mysql_core.text)("response_text"),
+  dueDate: (0, import_mysql_core.varchar)("due_date", { length: 64 }),
+  createdAt: (0, import_mysql_core.timestamp)("created_at").defaultNow(),
+  resolvedAt: (0, import_mysql_core.timestamp)("resolved_at")
 });
-var debsFollowupsRelations = relations(debsFollowups, ({ one }) => ({
+var debsFollowupsRelations = (0, import_drizzle_orm.relations)(debsFollowups, ({ one }) => ({
   officer: one(debsOfficers, {
     fields: [debsFollowups.debsOfficerId],
     references: [debsOfficers.id]
@@ -582,7 +602,7 @@ var debsFollowupsRelations = relations(debsFollowups, ({ one }) => ({
     references: [schools.id]
   })
 }));
-var peoDirectivesRelations = relations(peoDirectives, ({ one }) => ({
+var peoDirectivesRelations = (0, import_drizzle_orm.relations)(peoDirectives, ({ one }) => ({
   officer: one(peoOfficers, {
     fields: [peoDirectives.peoOfficerId],
     references: [peoOfficers.id]
@@ -592,10 +612,10 @@ var peoDirectivesRelations = relations(peoDirectives, ({ one }) => ({
     references: [schools.id]
   })
 }));
-var pricingPlansRelations = relations(pricingPlans, ({ many }) => ({
+var pricingPlansRelations = (0, import_drizzle_orm.relations)(pricingPlans, ({ many }) => ({
   schools: many(schools)
 }));
-var schoolsRelations = relations(schools, ({ one, many }) => ({
+var schoolsRelations = (0, import_drizzle_orm.relations)(schools, ({ one, many }) => ({
   pricingPlan: one(pricingPlans, {
     fields: [schools.pricingPlanId],
     references: [pricingPlans.id]
@@ -610,7 +630,7 @@ var schoolsRelations = relations(schools, ({ one, many }) => ({
   payments: many(schoolPayments),
   paymentSubmissions: many(schoolPaymentSubmissions)
 }));
-var studentsRelations = relations(students, ({ one, many }) => ({
+var studentsRelations = (0, import_drizzle_orm.relations)(students, ({ one, many }) => ({
   school: one(schools, {
     fields: [students.schoolId],
     references: [schools.id]
@@ -618,7 +638,7 @@ var studentsRelations = relations(students, ({ one, many }) => ({
   enrollments: many(studentEnrollments),
   marks: many(marks)
 }));
-var studentEnrollmentsRelations = relations(
+var studentEnrollmentsRelations = (0, import_drizzle_orm.relations)(
   studentEnrollments,
   ({ one, many }) => ({
     student: one(students, {
@@ -632,14 +652,14 @@ var studentEnrollmentsRelations = relations(
     marks: many(marks)
   })
 );
-var teachersRelations = relations(teachers, ({ one, many }) => ({
+var teachersRelations = (0, import_drizzle_orm.relations)(teachers, ({ one, many }) => ({
   school: one(schools, {
     fields: [teachers.schoolId],
     references: [schools.id]
   }),
   assignments: many(teacherAssignments)
 }));
-var teacherAssignmentsRelations = relations(
+var teacherAssignmentsRelations = (0, import_drizzle_orm.relations)(
   teacherAssignments,
   ({ one }) => ({
     school: one(schools, {
@@ -656,7 +676,7 @@ var teacherAssignmentsRelations = relations(
     })
   })
 );
-var marksRelations = relations(marks, ({ one }) => ({
+var marksRelations = (0, import_drizzle_orm.relations)(marks, ({ one }) => ({
   school: one(schools, {
     fields: [marks.schoolId],
     references: [schools.id]
@@ -717,290 +737,281 @@ __export(schema_pg_exports, {
   users: () => users2,
   zambiaDistricts: () => zambiaDistricts2
 });
-import { relations as relations2 } from "drizzle-orm";
-import {
-  doublePrecision,
-  index as index2,
-  integer,
-  pgTable,
-  serial,
-  text as text2,
-  timestamp as timestamp2,
-  uniqueIndex as uniqueIndex2
-} from "drizzle-orm/pg-core";
-var users2 = pgTable("users", {
-  id: serial("id").primaryKey(),
-  uid: text2("uid").notNull().unique(),
-  email: text2("email").notNull(),
-  displayName: text2("display_name"),
-  linkedRole: text2("linked_role"),
-  linkedSchoolId: integer("linked_school_id"),
-  linkedEntityId: integer("linked_entity_id"),
-  createdAt: timestamp2("created_at").defaultNow()
+var import_drizzle_orm2 = require("drizzle-orm");
+var import_pg_core = require("drizzle-orm/pg-core");
+var users2 = (0, import_pg_core.pgTable)("users", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  uid: (0, import_pg_core.text)("uid").notNull().unique(),
+  email: (0, import_pg_core.text)("email").notNull(),
+  displayName: (0, import_pg_core.text)("display_name"),
+  linkedRole: (0, import_pg_core.text)("linked_role"),
+  linkedSchoolId: (0, import_pg_core.integer)("linked_school_id"),
+  linkedEntityId: (0, import_pg_core.integer)("linked_entity_id"),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var pricingPlans2 = pgTable("pricing_plans", {
-  id: serial("id").primaryKey(),
-  planName: text2("plan_name").notNull(),
-  planCode: text2("plan_code").notNull().unique(),
-  price: doublePrecision("price").notNull().default(0),
-  billingPeriod: text2("billing_period").notNull().default("term"),
-  extraMonths: integer("extra_months").notNull().default(0),
-  description: text2("description"),
-  isActive: integer("is_active").notNull().default(1),
-  sortOrder: integer("sort_order").notNull().default(0),
-  createdAt: timestamp2("created_at").defaultNow()
+var pricingPlans2 = (0, import_pg_core.pgTable)("pricing_plans", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  planName: (0, import_pg_core.text)("plan_name").notNull(),
+  planCode: (0, import_pg_core.text)("plan_code").notNull().unique(),
+  price: (0, import_pg_core.doublePrecision)("price").notNull().default(0),
+  billingPeriod: (0, import_pg_core.text)("billing_period").notNull().default("term"),
+  extraMonths: (0, import_pg_core.integer)("extra_months").notNull().default(0),
+  description: (0, import_pg_core.text)("description"),
+  isActive: (0, import_pg_core.integer)("is_active").notNull().default(1),
+  sortOrder: (0, import_pg_core.integer)("sort_order").notNull().default(0),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var admins2 = pgTable("admins", {
-  id: serial("id").primaryKey(),
-  fullName: text2("full_name").notNull(),
-  email: text2("email").notNull().unique(),
-  phoneNumber: text2("phone_number"),
-  passwordHash: text2("password_hash").notNull(),
-  roleLabel: text2("role_label").notNull().default("Super Admin"),
-  requiresReset: integer("requires_reset").notNull().default(0),
-  isDefaultSeeded: integer("is_default_seeded").notNull().default(0),
-  setupCompleted: integer("setup_completed").notNull().default(0),
-  secretCodeHash: text2("secret_code_hash"),
-  secretCodeUpdatedAt: timestamp2("secret_code_updated_at"),
-  secretVerifyAttempts: integer("secret_verify_attempts").notNull().default(0),
-  secretLockedUntil: timestamp2("secret_locked_until"),
-  createdAt: timestamp2("created_at").defaultNow()
+var admins2 = (0, import_pg_core.pgTable)("admins", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  fullName: (0, import_pg_core.text)("full_name").notNull(),
+  email: (0, import_pg_core.text)("email").notNull().unique(),
+  phoneNumber: (0, import_pg_core.text)("phone_number"),
+  passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+  roleLabel: (0, import_pg_core.text)("role_label").notNull().default("Super Admin"),
+  requiresReset: (0, import_pg_core.integer)("requires_reset").notNull().default(0),
+  isDefaultSeeded: (0, import_pg_core.integer)("is_default_seeded").notNull().default(0),
+  setupCompleted: (0, import_pg_core.integer)("setup_completed").notNull().default(0),
+  secretCodeHash: (0, import_pg_core.text)("secret_code_hash"),
+  secretCodeUpdatedAt: (0, import_pg_core.timestamp)("secret_code_updated_at"),
+  secretVerifyAttempts: (0, import_pg_core.integer)("secret_verify_attempts").notNull().default(0),
+  secretLockedUntil: (0, import_pg_core.timestamp)("secret_locked_until"),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var trustedDevices2 = pgTable(
+var trustedDevices2 = (0, import_pg_core.pgTable)(
   "trusted_devices",
   {
-    id: serial("id").primaryKey(),
-    deviceTokenHash: text2("device_token_hash").notNull(),
-    role: text2("role").notNull(),
-    schoolId: integer("school_id"),
-    entityId: integer("entity_id").notNull(),
-    displayName: text2("display_name").notNull(),
-    identityLabel: text2("identity_label").notNull(),
-    schoolName: text2("school_name"),
-    schoolCode: text2("school_code"),
-    staySignedIn: integer("stay_signed_in").notNull().default(1),
-    lastUsedAt: timestamp2("last_used_at").defaultNow(),
-    expiresAt: timestamp2("expires_at").notNull(),
-    createdAt: timestamp2("created_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    deviceTokenHash: (0, import_pg_core.text)("device_token_hash").notNull(),
+    role: (0, import_pg_core.text)("role").notNull(),
+    schoolId: (0, import_pg_core.integer)("school_id"),
+    entityId: (0, import_pg_core.integer)("entity_id").notNull(),
+    displayName: (0, import_pg_core.text)("display_name").notNull(),
+    identityLabel: (0, import_pg_core.text)("identity_label").notNull(),
+    schoolName: (0, import_pg_core.text)("school_name"),
+    schoolCode: (0, import_pg_core.text)("school_code"),
+    staySignedIn: (0, import_pg_core.integer)("stay_signed_in").notNull().default(1),
+    lastUsedAt: (0, import_pg_core.timestamp)("last_used_at").defaultNow(),
+    expiresAt: (0, import_pg_core.timestamp)("expires_at").notNull(),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
   },
   (table) => [
-    index2("trusted_devices_token_hash_idx").on(table.deviceTokenHash),
-    index2("trusted_devices_role_entity_idx").on(table.role, table.entityId)
+    (0, import_pg_core.index)("trusted_devices_token_hash_idx").on(table.deviceTokenHash),
+    (0, import_pg_core.index)("trusted_devices_role_entity_idx").on(table.role, table.entityId)
   ]
 );
-var socialLinks2 = pgTable(
+var socialLinks2 = (0, import_pg_core.pgTable)(
   "social_links",
   {
-    id: serial("id").primaryKey(),
-    firebaseUid: text2("firebase_uid").notNull(),
-    provider: text2("provider").notNull().default("google"),
-    email: text2("email").notNull(),
-    displayName: text2("display_name"),
-    role: text2("role").notNull(),
-    schoolId: integer("school_id"),
-    entityId: integer("entity_id").notNull(),
-    createdAt: timestamp2("created_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    firebaseUid: (0, import_pg_core.text)("firebase_uid").notNull(),
+    provider: (0, import_pg_core.text)("provider").notNull().default("google"),
+    email: (0, import_pg_core.text)("email").notNull(),
+    displayName: (0, import_pg_core.text)("display_name"),
+    role: (0, import_pg_core.text)("role").notNull(),
+    schoolId: (0, import_pg_core.integer)("school_id"),
+    entityId: (0, import_pg_core.integer)("entity_id").notNull(),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
   },
   (table) => [
-    index2("social_links_uid_idx").on(table.firebaseUid),
-    index2("social_links_email_idx").on(table.email),
-    index2("social_links_role_entity_idx").on(table.role, table.entityId)
+    (0, import_pg_core.index)("social_links_uid_idx").on(table.firebaseUid),
+    (0, import_pg_core.index)("social_links_email_idx").on(table.email),
+    (0, import_pg_core.index)("social_links_role_entity_idx").on(table.role, table.entityId)
   ]
 );
-var schools2 = pgTable("schools", {
-  id: serial("id").primaryKey(),
-  pricingPlanId: integer("pricing_plan_id").references(() => pricingPlans2.id),
-  schoolName: text2("school_name").notNull(),
-  schoolCode: text2("school_code"),
-  schoolLevel: text2("school_level").notNull().default("secondary"),
-  curriculumMode: text2("curriculum_mode").notNull().default("DUAL"),
-  district: text2("district"),
-  province: text2("province"),
-  classNamingSystem: text2("class_naming_system"),
-  classNamingType: text2("class_naming_type"),
-  classNamingCustom: text2("class_naming_custom"),
-  gradeSetupDone: integer("grade_setup_done").notNull().default(0),
-  isDeleted: integer("is_deleted").notNull().default(0),
-  isSuspended: integer("is_suspended").notNull().default(0),
-  suspensionReason: text2("suspension_reason"),
-  suspendedAt: timestamp2("suspended_at"),
-  complianceStatus: text2("compliance_status").notNull().default("compliant"),
-  complianceNotes: text2("compliance_notes"),
-  lastCheckedAt: timestamp2("last_checked_at"),
-  isDemo: integer("is_demo").notNull().default(0),
-  createdAt: timestamp2("created_at").defaultNow()
+var schools2 = (0, import_pg_core.pgTable)("schools", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  pricingPlanId: (0, import_pg_core.integer)("pricing_plan_id").references(() => pricingPlans2.id),
+  schoolName: (0, import_pg_core.text)("school_name").notNull(),
+  schoolCode: (0, import_pg_core.text)("school_code"),
+  schoolLevel: (0, import_pg_core.text)("school_level").notNull().default("secondary"),
+  curriculumMode: (0, import_pg_core.text)("curriculum_mode").notNull().default("DUAL"),
+  district: (0, import_pg_core.text)("district"),
+  province: (0, import_pg_core.text)("province"),
+  classNamingSystem: (0, import_pg_core.text)("class_naming_system"),
+  classNamingType: (0, import_pg_core.text)("class_naming_type"),
+  classNamingCustom: (0, import_pg_core.text)("class_naming_custom"),
+  gradeSetupDone: (0, import_pg_core.integer)("grade_setup_done").notNull().default(0),
+  isDeleted: (0, import_pg_core.integer)("is_deleted").notNull().default(0),
+  isSuspended: (0, import_pg_core.integer)("is_suspended").notNull().default(0),
+  suspensionReason: (0, import_pg_core.text)("suspension_reason"),
+  suspendedAt: (0, import_pg_core.timestamp)("suspended_at"),
+  complianceStatus: (0, import_pg_core.text)("compliance_status").notNull().default("compliant"),
+  complianceNotes: (0, import_pg_core.text)("compliance_notes"),
+  lastCheckedAt: (0, import_pg_core.timestamp)("last_checked_at"),
+  isDemo: (0, import_pg_core.integer)("is_demo").notNull().default(0),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var zambiaDistricts2 = pgTable("zambia_districts", {
-  id: serial("id").primaryKey(),
-  province: text2("province").notNull(),
-  districtName: text2("district_name").notNull(),
-  isCustom: integer("is_custom").notNull().default(0),
-  createdAt: timestamp2("created_at").defaultNow()
+var zambiaDistricts2 = (0, import_pg_core.pgTable)("zambia_districts", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  province: (0, import_pg_core.text)("province").notNull(),
+  districtName: (0, import_pg_core.text)("district_name").notNull(),
+  isCustom: (0, import_pg_core.integer)("is_custom").notNull().default(0),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var headteachers2 = pgTable(
+var headteachers2 = (0, import_pg_core.pgTable)(
   "headteachers",
   {
-    id: serial("id").primaryKey(),
-    schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-    fullName: text2("full_name").notNull(),
-    email: text2("email"),
-    phoneNumber: text2("phone_number").notNull(),
-    gender: text2("gender").notNull().default("Male"),
-    passwordHash: text2("password_hash").notNull(),
-    requiresReset: integer("requires_reset").notNull().default(0),
-    mustChangePassword: integer("must_change_password").notNull().default(0),
-    createdAt: timestamp2("created_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+    fullName: (0, import_pg_core.text)("full_name").notNull(),
+    email: (0, import_pg_core.text)("email"),
+    phoneNumber: (0, import_pg_core.text)("phone_number").notNull(),
+    gender: (0, import_pg_core.text)("gender").notNull().default("Male"),
+    passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+    requiresReset: (0, import_pg_core.integer)("requires_reset").notNull().default(0),
+    mustChangePassword: (0, import_pg_core.integer)("must_change_password").notNull().default(0),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index2("headteachers_school_idx").on(table.schoolId)]
+  (table) => [(0, import_pg_core.index)("headteachers_school_idx").on(table.schoolId)]
 );
-var schoolIt2 = pgTable(
+var schoolIt2 = (0, import_pg_core.pgTable)(
   "school_it",
   {
-    id: serial("id").primaryKey(),
-    schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-    fullName: text2("full_name").notNull(),
-    email: text2("email"),
-    phoneNumber: text2("phone_number").notNull(),
-    gender: text2("gender").notNull().default("Male"),
-    roleType: text2("role_type").notNull().default("primary"),
-    isActive: integer("is_active").notNull().default(1),
-    passwordHash: text2("password_hash").notNull(),
-    forcePasswordChange: integer("force_password_change").notNull().default(0),
-    requiresReset: integer("requires_reset").notNull().default(0),
-    createdAt: timestamp2("created_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+    fullName: (0, import_pg_core.text)("full_name").notNull(),
+    email: (0, import_pg_core.text)("email"),
+    phoneNumber: (0, import_pg_core.text)("phone_number").notNull(),
+    gender: (0, import_pg_core.text)("gender").notNull().default("Male"),
+    roleType: (0, import_pg_core.text)("role_type").notNull().default("primary"),
+    isActive: (0, import_pg_core.integer)("is_active").notNull().default(1),
+    passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+    forcePasswordChange: (0, import_pg_core.integer)("force_password_change").notNull().default(0),
+    requiresReset: (0, import_pg_core.integer)("requires_reset").notNull().default(0),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index2("school_it_school_idx").on(table.schoolId)]
+  (table) => [(0, import_pg_core.index)("school_it_school_idx").on(table.schoolId)]
 );
-var teachers2 = pgTable(
+var teachers2 = (0, import_pg_core.pgTable)(
   "teachers",
   {
-    id: serial("id").primaryKey(),
-    schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-    fullName: text2("full_name").notNull(),
-    email: text2("email"),
-    phoneNumber: text2("phone_number").notNull(),
-    gender: text2("gender").notNull().default("Male"),
-    level: text2("level").notNull().default("secondary"),
-    passwordHash: text2("password_hash").notNull(),
-    requiresReset: integer("requires_reset").notNull().default(0),
-    createdAt: timestamp2("created_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+    fullName: (0, import_pg_core.text)("full_name").notNull(),
+    email: (0, import_pg_core.text)("email"),
+    phoneNumber: (0, import_pg_core.text)("phone_number").notNull(),
+    gender: (0, import_pg_core.text)("gender").notNull().default("Male"),
+    level: (0, import_pg_core.text)("level").notNull().default("secondary"),
+    passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+    requiresReset: (0, import_pg_core.integer)("requires_reset").notNull().default(0),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index2("teachers_school_idx").on(table.schoolId)]
+  (table) => [(0, import_pg_core.index)("teachers_school_idx").on(table.schoolId)]
 );
-var students2 = pgTable(
+var students2 = (0, import_pg_core.pgTable)(
   "students",
   {
-    id: serial("id").primaryKey(),
-    schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-    studentIdNumber: text2("student_id_number").notNull(),
-    fullName: text2("full_name").notNull(),
-    gender: text2("gender").notNull(),
-    dob: text2("dob"),
-    status: text2("status").notNull().default("active"),
-    createdAt: timestamp2("created_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+    studentIdNumber: (0, import_pg_core.text)("student_id_number").notNull(),
+    fullName: (0, import_pg_core.text)("full_name").notNull(),
+    gender: (0, import_pg_core.text)("gender").notNull(),
+    dob: (0, import_pg_core.text)("dob"),
+    status: (0, import_pg_core.text)("status").notNull().default("active"),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index2("students_school_id_num_idx").on(table.schoolId, table.studentIdNumber)]
+  (table) => [(0, import_pg_core.index)("students_school_id_num_idx").on(table.schoolId, table.studentIdNumber)]
 );
-var parents2 = pgTable(
+var parents2 = (0, import_pg_core.pgTable)(
   "parents",
   {
-    id: serial("id").primaryKey(),
-    schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-    fullName: text2("full_name").notNull(),
-    email: text2("email"),
-    phoneNumber: text2("phone_number").notNull(),
-    relationship: text2("relationship").notNull().default("Parent/Guardian"),
-    passwordHash: text2("password_hash").notNull(),
-    requiresReset: integer("requires_reset").notNull().default(0),
-    createdAt: timestamp2("created_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+    fullName: (0, import_pg_core.text)("full_name").notNull(),
+    email: (0, import_pg_core.text)("email"),
+    phoneNumber: (0, import_pg_core.text)("phone_number").notNull(),
+    relationship: (0, import_pg_core.text)("relationship").notNull().default("Parent/Guardian"),
+    passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+    requiresReset: (0, import_pg_core.integer)("requires_reset").notNull().default(0),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
   },
-  (table) => [index2("parents_school_idx").on(table.schoolId)]
+  (table) => [(0, import_pg_core.index)("parents_school_idx").on(table.schoolId)]
 );
-var parentStudents2 = pgTable("parent_students", {
-  id: serial("id").primaryKey(),
-  schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-  parentId: integer("parent_id").references(() => parents2.id, { onDelete: "cascade" }).notNull(),
-  studentId: integer("student_id").references(() => students2.id, { onDelete: "cascade" }).notNull(),
-  createdAt: timestamp2("created_at").defaultNow()
+var parentStudents2 = (0, import_pg_core.pgTable)("parent_students", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+  parentId: (0, import_pg_core.integer)("parent_id").references(() => parents2.id, { onDelete: "cascade" }).notNull(),
+  studentId: (0, import_pg_core.integer)("student_id").references(() => students2.id, { onDelete: "cascade" }).notNull(),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var studentEnrollments2 = pgTable(
+var studentEnrollments2 = (0, import_pg_core.pgTable)(
   "student_enrollments",
   {
-    id: serial("id").primaryKey(),
-    studentId: integer("student_id").references(() => students2.id, { onDelete: "cascade" }).notNull(),
-    schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-    academicYear: text2("academic_year").notNull(),
-    gradeLevel: text2("grade_level").notNull(),
-    className: text2("class_name").notNull(),
-    curriculumType: text2("curriculum_type"),
-    cbcPathway: text2("cbc_pathway"),
-    promotionStatus: text2("promotion_status").notNull().default("Pending"),
-    verificationStatus: text2("verification_status").notNull().default("Verified"),
-    enrolledAt: timestamp2("enrolled_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    studentId: (0, import_pg_core.integer)("student_id").references(() => students2.id, { onDelete: "cascade" }).notNull(),
+    schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+    academicYear: (0, import_pg_core.text)("academic_year").notNull(),
+    gradeLevel: (0, import_pg_core.text)("grade_level").notNull(),
+    className: (0, import_pg_core.text)("class_name").notNull(),
+    curriculumType: (0, import_pg_core.text)("curriculum_type"),
+    cbcPathway: (0, import_pg_core.text)("cbc_pathway"),
+    promotionStatus: (0, import_pg_core.text)("promotion_status").notNull().default("Pending"),
+    verificationStatus: (0, import_pg_core.text)("verification_status").notNull().default("Verified"),
+    enrolledAt: (0, import_pg_core.timestamp)("enrolled_at").defaultNow()
   },
   (table) => [
-    index2("enrollments_school_year_grade_class_idx").on(
+    (0, import_pg_core.index)("enrollments_school_year_grade_class_idx").on(
       table.schoolId,
       table.academicYear,
       table.gradeLevel,
       table.className
     ),
-    index2("enrollments_school_student_idx").on(table.schoolId, table.studentId)
+    (0, import_pg_core.index)("enrollments_school_student_idx").on(table.schoolId, table.studentId)
   ]
 );
-var gradeLevels2 = pgTable("grade_levels", {
-  id: serial("id").primaryKey(),
-  schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-  gradeName: text2("grade_name").notNull(),
-  curriculumType: text2("curriculum_type").notNull().default("CBC"),
-  educationStage: text2("education_stage"),
-  createdAt: timestamp2("created_at").defaultNow()
+var gradeLevels2 = (0, import_pg_core.pgTable)("grade_levels", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+  gradeName: (0, import_pg_core.text)("grade_name").notNull(),
+  curriculumType: (0, import_pg_core.text)("curriculum_type").notNull().default("CBC"),
+  educationStage: (0, import_pg_core.text)("education_stage"),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var classNames2 = pgTable("class_names", {
-  id: serial("id").primaryKey(),
-  schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-  className: text2("class_name").notNull(),
-  createdAt: timestamp2("created_at").defaultNow()
+var classNames2 = (0, import_pg_core.pgTable)("class_names", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+  className: (0, import_pg_core.text)("class_name").notNull(),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var classCurriculumConfigs2 = pgTable(
+var classCurriculumConfigs2 = (0, import_pg_core.pgTable)(
   "class_curriculum_configs",
   {
-    id: serial("id").primaryKey(),
-    schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-    gradeLevel: text2("grade_level").notNull(),
-    className: text2("class_name").notNull(),
-    curriculumType: text2("curriculum_type").notNull().default("CBC"),
-    educationStage: text2("education_stage"),
-    cbcPathway: text2("cbc_pathway"),
-    selectedSubjectsJson: text2("selected_subjects_json"),
-    createdAt: timestamp2("created_at").defaultNow(),
-    updatedAt: timestamp2("updated_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+    gradeLevel: (0, import_pg_core.text)("grade_level").notNull(),
+    className: (0, import_pg_core.text)("class_name").notNull(),
+    curriculumType: (0, import_pg_core.text)("curriculum_type").notNull().default("CBC"),
+    educationStage: (0, import_pg_core.text)("education_stage"),
+    cbcPathway: (0, import_pg_core.text)("cbc_pathway"),
+    selectedSubjectsJson: (0, import_pg_core.text)("selected_subjects_json"),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow(),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at").defaultNow()
   },
-  (table) => [index2("class_curriculum_school_idx").on(table.schoolId)]
+  (table) => [(0, import_pg_core.index)("class_curriculum_school_idx").on(table.schoolId)]
 );
-var subjects2 = pgTable("subjects", {
-  id: serial("id").primaryKey(),
-  schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-  subjectName: text2("subject_name").notNull(),
-  shortName: text2("short_name").notNull(),
-  curriculumType: text2("curriculum_type").notNull().default("BOTH"),
-  category: text2("category"),
-  levelBand: text2("level_band"),
-  createdAt: timestamp2("created_at").defaultNow()
+var subjects2 = (0, import_pg_core.pgTable)("subjects", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+  subjectName: (0, import_pg_core.text)("subject_name").notNull(),
+  shortName: (0, import_pg_core.text)("short_name").notNull(),
+  curriculumType: (0, import_pg_core.text)("curriculum_type").notNull().default("BOTH"),
+  category: (0, import_pg_core.text)("category"),
+  levelBand: (0, import_pg_core.text)("level_band"),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var teacherAssignments2 = pgTable(
+var teacherAssignments2 = (0, import_pg_core.pgTable)(
   "teacher_assignments",
   {
-    id: serial("id").primaryKey(),
-    schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-    teacherId: integer("teacher_id").references(() => teachers2.id, { onDelete: "cascade" }).notNull(),
-    subjectId: integer("subject_id").references(() => subjects2.id, { onDelete: "cascade" }).notNull(),
-    gradeLevel: text2("grade_level").notNull(),
-    className: text2("class_name").notNull(),
-    createdAt: timestamp2("created_at").defaultNow()
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+    teacherId: (0, import_pg_core.integer)("teacher_id").references(() => teachers2.id, { onDelete: "cascade" }).notNull(),
+    subjectId: (0, import_pg_core.integer)("subject_id").references(() => subjects2.id, { onDelete: "cascade" }).notNull(),
+    gradeLevel: (0, import_pg_core.text)("grade_level").notNull(),
+    className: (0, import_pg_core.text)("class_name").notNull(),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
   },
   (table) => [
-    index2("assignments_lookup_idx").on(
+    (0, import_pg_core.index)("assignments_lookup_idx").on(
       table.schoolId,
       table.teacherId,
       table.gradeLevel,
@@ -1009,29 +1020,29 @@ var teacherAssignments2 = pgTable(
     )
   ]
 );
-var marks2 = pgTable(
+var marks2 = (0, import_pg_core.pgTable)(
   "marks",
   {
-    id: serial("id").primaryKey(),
-    schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-    enrollmentId: integer("enrollment_id").references(() => studentEnrollments2.id, { onDelete: "cascade" }).notNull(),
-    studentId: integer("student_id").references(() => students2.id, { onDelete: "cascade" }).notNull(),
-    studentIdNumber: text2("student_id_number"),
-    teacherId: integer("teacher_id").references(() => teachers2.id, {
+    id: (0, import_pg_core.serial)("id").primaryKey(),
+    schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+    enrollmentId: (0, import_pg_core.integer)("enrollment_id").references(() => studentEnrollments2.id, { onDelete: "cascade" }).notNull(),
+    studentId: (0, import_pg_core.integer)("student_id").references(() => students2.id, { onDelete: "cascade" }).notNull(),
+    studentIdNumber: (0, import_pg_core.text)("student_id_number"),
+    teacherId: (0, import_pg_core.integer)("teacher_id").references(() => teachers2.id, {
       onDelete: "set null"
     }),
-    subjectId: integer("subject_id").references(() => subjects2.id, { onDelete: "cascade" }).notNull(),
-    className: text2("class_name").notNull(),
-    academicYear: text2("academic_year").notNull(),
-    term: text2("term").notNull(),
-    assessmentType: text2("assessment_type").notNull(),
-    score: doublePrecision("score").notNull().default(0),
-    absent: integer("absent").notNull().default(0),
-    enteredBy: integer("entered_by"),
-    createdAt: timestamp2("created_at").defaultNow()
+    subjectId: (0, import_pg_core.integer)("subject_id").references(() => subjects2.id, { onDelete: "cascade" }).notNull(),
+    className: (0, import_pg_core.text)("class_name").notNull(),
+    academicYear: (0, import_pg_core.text)("academic_year").notNull(),
+    term: (0, import_pg_core.text)("term").notNull(),
+    assessmentType: (0, import_pg_core.text)("assessment_type").notNull(),
+    score: (0, import_pg_core.doublePrecision)("score").notNull().default(0),
+    absent: (0, import_pg_core.integer)("absent").notNull().default(0),
+    enteredBy: (0, import_pg_core.integer)("entered_by"),
+    createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
   },
   (table) => [
-    uniqueIndex2("marks_unique_assessment_idx").on(
+    (0, import_pg_core.uniqueIndex)("marks_unique_assessment_idx").on(
       table.enrollmentId,
       table.subjectId,
       table.term,
@@ -1039,160 +1050,160 @@ var marks2 = pgTable(
       table.assessmentType,
       table.schoolId
     ),
-    index2("marks_school_period_subject_idx").on(
+    (0, import_pg_core.index)("marks_school_period_subject_idx").on(
       table.schoolId,
       table.academicYear,
       table.term,
       table.assessmentType,
       table.subjectId
     ),
-    index2("marks_school_student_idx").on(table.schoolId, table.studentId)
+    (0, import_pg_core.index)("marks_school_student_idx").on(table.schoolId, table.studentId)
   ]
 );
-var schoolPayments2 = pgTable("school_payments", {
-  id: serial("id").primaryKey(),
-  schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-  pricingPlanId: integer("pricing_plan_id").references(() => pricingPlans2.id),
-  billingPeriod: text2("billing_period").notNull(),
-  academicYear: text2("academic_year").notNull(),
-  termName: text2("term_name"),
-  amountDue: doublePrecision("amount_due").notNull().default(0),
-  amountPaid: doublePrecision("amount_paid").notNull().default(0),
-  paymentStatus: text2("payment_status").notNull().default("pending"),
-  paymentDate: text2("payment_date"),
-  paymentMethod: text2("payment_method"),
-  paymentReference: text2("payment_reference"),
-  notes: text2("notes"),
-  createdAt: timestamp2("created_at").defaultNow(),
-  updatedAt: timestamp2("updated_at").defaultNow()
+var schoolPayments2 = (0, import_pg_core.pgTable)("school_payments", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+  pricingPlanId: (0, import_pg_core.integer)("pricing_plan_id").references(() => pricingPlans2.id),
+  billingPeriod: (0, import_pg_core.text)("billing_period").notNull(),
+  academicYear: (0, import_pg_core.text)("academic_year").notNull(),
+  termName: (0, import_pg_core.text)("term_name"),
+  amountDue: (0, import_pg_core.doublePrecision)("amount_due").notNull().default(0),
+  amountPaid: (0, import_pg_core.doublePrecision)("amount_paid").notNull().default(0),
+  paymentStatus: (0, import_pg_core.text)("payment_status").notNull().default("pending"),
+  paymentDate: (0, import_pg_core.text)("payment_date"),
+  paymentMethod: (0, import_pg_core.text)("payment_method"),
+  paymentReference: (0, import_pg_core.text)("payment_reference"),
+  notes: (0, import_pg_core.text)("notes"),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow(),
+  updatedAt: (0, import_pg_core.timestamp)("updated_at").defaultNow()
 });
-var schoolPaymentSubmissions2 = pgTable("school_payment_submissions", {
-  id: serial("id").primaryKey(),
-  schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-  schoolPaymentId: integer("school_payment_id").references(
+var schoolPaymentSubmissions2 = (0, import_pg_core.pgTable)("school_payment_submissions", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+  schoolPaymentId: (0, import_pg_core.integer)("school_payment_id").references(
     () => schoolPayments2.id,
     { onDelete: "set null" }
   ),
-  amount: doublePrecision("amount").notNull(),
-  transactionReference: text2("transaction_reference").notNull(),
-  paymentMessage: text2("payment_message"),
-  paymentDate: text2("payment_date"),
-  submittedBy: integer("submitted_by"),
-  submittedRole: text2("submitted_role").notNull(),
-  submittedAt: timestamp2("submitted_at").defaultNow(),
-  verificationStatus: text2("verification_status").notNull().default("pending"),
-  verificationNotes: text2("verification_notes")
+  amount: (0, import_pg_core.doublePrecision)("amount").notNull(),
+  transactionReference: (0, import_pg_core.text)("transaction_reference").notNull(),
+  paymentMessage: (0, import_pg_core.text)("payment_message"),
+  paymentDate: (0, import_pg_core.text)("payment_date"),
+  submittedBy: (0, import_pg_core.integer)("submitted_by"),
+  submittedRole: (0, import_pg_core.text)("submitted_role").notNull(),
+  submittedAt: (0, import_pg_core.timestamp)("submitted_at").defaultNow(),
+  verificationStatus: (0, import_pg_core.text)("verification_status").notNull().default("pending"),
+  verificationNotes: (0, import_pg_core.text)("verification_notes")
 });
-var adminAuditLogs2 = pgTable("admin_audit_logs", {
-  id: serial("id").primaryKey(),
-  adminId: integer("admin_id"),
-  adminName: text2("admin_name").notNull(),
-  actorRole: text2("actor_role").notNull().default("admin"),
-  scopeDistrict: text2("scope_district"),
-  action: text2("action").notNull(),
-  targetType: text2("target_type").notNull(),
-  targetId: integer("target_id"),
-  targetName: text2("target_name"),
-  details: text2("details"),
-  createdAt: timestamp2("created_at").defaultNow()
+var adminAuditLogs2 = (0, import_pg_core.pgTable)("admin_audit_logs", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  adminId: (0, import_pg_core.integer)("admin_id"),
+  adminName: (0, import_pg_core.text)("admin_name").notNull(),
+  actorRole: (0, import_pg_core.text)("actor_role").notNull().default("admin"),
+  scopeDistrict: (0, import_pg_core.text)("scope_district"),
+  action: (0, import_pg_core.text)("action").notNull(),
+  targetType: (0, import_pg_core.text)("target_type").notNull(),
+  targetId: (0, import_pg_core.integer)("target_id"),
+  targetName: (0, import_pg_core.text)("target_name"),
+  details: (0, import_pg_core.text)("details"),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var districtAdmins2 = pgTable("district_admins", {
-  id: serial("id").primaryKey(),
-  fullName: text2("full_name").notNull(),
-  email: text2("email").notNull().unique(),
-  phoneNumber: text2("phone_number"),
-  district: text2("district").notNull(),
-  province: text2("province"),
-  officeTitle: text2("office_title").notNull().default("District System Administrator"),
-  passwordHash: text2("password_hash").notNull(),
-  requiresReset: integer("requires_reset").notNull().default(0),
-  isActive: integer("is_active").notNull().default(1),
-  isDemo: integer("is_demo").notNull().default(0),
-  createdAt: timestamp2("created_at").defaultNow()
+var districtAdmins2 = (0, import_pg_core.pgTable)("district_admins", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  fullName: (0, import_pg_core.text)("full_name").notNull(),
+  email: (0, import_pg_core.text)("email").notNull().unique(),
+  phoneNumber: (0, import_pg_core.text)("phone_number"),
+  district: (0, import_pg_core.text)("district").notNull(),
+  province: (0, import_pg_core.text)("province"),
+  officeTitle: (0, import_pg_core.text)("office_title").notNull().default("District System Administrator"),
+  passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+  requiresReset: (0, import_pg_core.integer)("requires_reset").notNull().default(0),
+  isActive: (0, import_pg_core.integer)("is_active").notNull().default(1),
+  isDemo: (0, import_pg_core.integer)("is_demo").notNull().default(0),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var debsOfficers2 = pgTable("debs_officers", {
-  id: serial("id").primaryKey(),
-  fullName: text2("full_name").notNull(),
-  email: text2("email").notNull().unique(),
-  phoneNumber: text2("phone_number"),
-  district: text2("district").notNull(),
-  province: text2("province"),
-  officeTitle: text2("office_title").notNull().default("District Education Board Secretary"),
-  passwordHash: text2("password_hash").notNull(),
-  requiresReset: integer("requires_reset").notNull().default(0),
-  isActive: integer("is_active").notNull().default(1),
-  isDemo: integer("is_demo").notNull().default(0),
-  createdAt: timestamp2("created_at").defaultNow()
+var debsOfficers2 = (0, import_pg_core.pgTable)("debs_officers", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  fullName: (0, import_pg_core.text)("full_name").notNull(),
+  email: (0, import_pg_core.text)("email").notNull().unique(),
+  phoneNumber: (0, import_pg_core.text)("phone_number"),
+  district: (0, import_pg_core.text)("district").notNull(),
+  province: (0, import_pg_core.text)("province"),
+  officeTitle: (0, import_pg_core.text)("office_title").notNull().default("District Education Board Secretary"),
+  passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+  requiresReset: (0, import_pg_core.integer)("requires_reset").notNull().default(0),
+  isActive: (0, import_pg_core.integer)("is_active").notNull().default(1),
+  isDemo: (0, import_pg_core.integer)("is_demo").notNull().default(0),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var demoVersionRequests2 = pgTable("demo_version_requests", {
-  id: serial("id").primaryKey(),
-  requesterName: text2("requester_name").notNull(),
-  organizationName: text2("organization_name").notNull(),
-  organizationType: text2("organization_type").notNull().default("school_secondary"),
-  district: text2("district"),
-  email: text2("email"),
-  phoneNumber: text2("phone_number").notNull(),
-  demoRoleUsed: text2("demo_role_used"),
-  message: text2("message"),
-  status: text2("status").notNull().default("new"),
-  adminNotes: text2("admin_notes"),
-  createdAt: timestamp2("created_at").defaultNow(),
-  updatedAt: timestamp2("updated_at").defaultNow()
+var demoVersionRequests2 = (0, import_pg_core.pgTable)("demo_version_requests", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  requesterName: (0, import_pg_core.text)("requester_name").notNull(),
+  organizationName: (0, import_pg_core.text)("organization_name").notNull(),
+  organizationType: (0, import_pg_core.text)("organization_type").notNull().default("school_secondary"),
+  district: (0, import_pg_core.text)("district"),
+  email: (0, import_pg_core.text)("email"),
+  phoneNumber: (0, import_pg_core.text)("phone_number").notNull(),
+  demoRoleUsed: (0, import_pg_core.text)("demo_role_used"),
+  message: (0, import_pg_core.text)("message"),
+  status: (0, import_pg_core.text)("status").notNull().default("new"),
+  adminNotes: (0, import_pg_core.text)("admin_notes"),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow(),
+  updatedAt: (0, import_pg_core.timestamp)("updated_at").defaultNow()
 });
-var debsFollowups2 = pgTable("debs_followups", {
-  id: serial("id").primaryKey(),
-  debsOfficerId: integer("debs_officer_id").references(() => debsOfficers2.id, {
+var debsFollowups2 = (0, import_pg_core.pgTable)("debs_followups", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  debsOfficerId: (0, import_pg_core.integer)("debs_officer_id").references(() => debsOfficers2.id, {
     onDelete: "set null"
   }),
-  schoolId: integer("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
-  district: text2("district").notNull(),
-  academicYear: text2("academic_year").notNull(),
-  term: text2("term").notNull(),
-  category: text2("category").notNull(),
-  subjectOrGrade: text2("subject_or_grade"),
-  priority: text2("priority").notNull().default("high"),
-  status: text2("status").notNull().default("open"),
-  notes: text2("notes").notNull(),
-  schoolResponse: text2("school_response"),
-  createdAt: timestamp2("created_at").defaultNow(),
-  resolvedAt: timestamp2("resolved_at")
+  schoolId: (0, import_pg_core.integer)("school_id").references(() => schools2.id, { onDelete: "cascade" }).notNull(),
+  district: (0, import_pg_core.text)("district").notNull(),
+  academicYear: (0, import_pg_core.text)("academic_year").notNull(),
+  term: (0, import_pg_core.text)("term").notNull(),
+  category: (0, import_pg_core.text)("category").notNull(),
+  subjectOrGrade: (0, import_pg_core.text)("subject_or_grade"),
+  priority: (0, import_pg_core.text)("priority").notNull().default("high"),
+  status: (0, import_pg_core.text)("status").notNull().default("open"),
+  notes: (0, import_pg_core.text)("notes").notNull(),
+  schoolResponse: (0, import_pg_core.text)("school_response"),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow(),
+  resolvedAt: (0, import_pg_core.timestamp)("resolved_at")
 });
-var peoOfficers2 = pgTable("peo_officers", {
-  id: serial("id").primaryKey(),
-  fullName: text2("full_name").notNull(),
-  email: text2("email").notNull().unique(),
-  phoneNumber: text2("phone_number"),
-  province: text2("province").notNull(),
-  officeTitle: text2("office_title").notNull().default("Provincial Education Officer (PEO)"),
-  passwordHash: text2("password_hash").notNull(),
-  requiresReset: integer("requires_reset").notNull().default(0),
-  isActive: integer("is_active").notNull().default(1),
-  isDemo: integer("is_demo").notNull().default(0),
-  createdAt: timestamp2("created_at").defaultNow()
+var peoOfficers2 = (0, import_pg_core.pgTable)("peo_officers", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  fullName: (0, import_pg_core.text)("full_name").notNull(),
+  email: (0, import_pg_core.text)("email").notNull().unique(),
+  phoneNumber: (0, import_pg_core.text)("phone_number"),
+  province: (0, import_pg_core.text)("province").notNull(),
+  officeTitle: (0, import_pg_core.text)("office_title").notNull().default("Provincial Education Officer (PEO)"),
+  passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+  requiresReset: (0, import_pg_core.integer)("requires_reset").notNull().default(0),
+  isActive: (0, import_pg_core.integer)("is_active").notNull().default(1),
+  isDemo: (0, import_pg_core.integer)("is_demo").notNull().default(0),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow()
 });
-var peoDirectives2 = pgTable("peo_directives", {
-  id: serial("id").primaryKey(),
-  peoOfficerId: integer("peo_officer_id").references(() => peoOfficers2.id, {
+var peoDirectives2 = (0, import_pg_core.pgTable)("peo_directives", {
+  id: (0, import_pg_core.serial)("id").primaryKey(),
+  peoOfficerId: (0, import_pg_core.integer)("peo_officer_id").references(() => peoOfficers2.id, {
     onDelete: "set null"
   }),
-  province: text2("province").notNull(),
-  targetDistrict: text2("target_district"),
-  targetSchoolId: integer("target_school_id").references(() => schools2.id, {
+  province: (0, import_pg_core.text)("province").notNull(),
+  targetDistrict: (0, import_pg_core.text)("target_district"),
+  targetSchoolId: (0, import_pg_core.integer)("target_school_id").references(() => schools2.id, {
     onDelete: "cascade"
   }),
-  academicYear: text2("academic_year").notNull(),
-  term: text2("term").notNull(),
-  category: text2("category").notNull(),
-  title: text2("title").notNull(),
-  priority: text2("priority").notNull().default("high"),
-  status: text2("status").notNull().default("issued"),
-  directiveText: text2("directive_text").notNull(),
-  responseText: text2("response_text"),
-  dueDate: text2("due_date"),
-  createdAt: timestamp2("created_at").defaultNow(),
-  resolvedAt: timestamp2("resolved_at")
+  academicYear: (0, import_pg_core.text)("academic_year").notNull(),
+  term: (0, import_pg_core.text)("term").notNull(),
+  category: (0, import_pg_core.text)("category").notNull(),
+  title: (0, import_pg_core.text)("title").notNull(),
+  priority: (0, import_pg_core.text)("priority").notNull().default("high"),
+  status: (0, import_pg_core.text)("status").notNull().default("issued"),
+  directiveText: (0, import_pg_core.text)("directive_text").notNull(),
+  responseText: (0, import_pg_core.text)("response_text"),
+  dueDate: (0, import_pg_core.text)("due_date"),
+  createdAt: (0, import_pg_core.timestamp)("created_at").defaultNow(),
+  resolvedAt: (0, import_pg_core.timestamp)("resolved_at")
 });
-var debsFollowupsRelations2 = relations2(debsFollowups2, ({ one }) => ({
+var debsFollowupsRelations2 = (0, import_drizzle_orm2.relations)(debsFollowups2, ({ one }) => ({
   officer: one(debsOfficers2, {
     fields: [debsFollowups2.debsOfficerId],
     references: [debsOfficers2.id]
@@ -1202,7 +1213,7 @@ var debsFollowupsRelations2 = relations2(debsFollowups2, ({ one }) => ({
     references: [schools2.id]
   })
 }));
-var peoDirectivesRelations2 = relations2(peoDirectives2, ({ one }) => ({
+var peoDirectivesRelations2 = (0, import_drizzle_orm2.relations)(peoDirectives2, ({ one }) => ({
   officer: one(peoOfficers2, {
     fields: [peoDirectives2.peoOfficerId],
     references: [peoOfficers2.id]
@@ -1212,10 +1223,10 @@ var peoDirectivesRelations2 = relations2(peoDirectives2, ({ one }) => ({
     references: [schools2.id]
   })
 }));
-var pricingPlansRelations2 = relations2(pricingPlans2, ({ many }) => ({
+var pricingPlansRelations2 = (0, import_drizzle_orm2.relations)(pricingPlans2, ({ many }) => ({
   schools: many(schools2)
 }));
-var schoolsRelations2 = relations2(schools2, ({ one, many }) => ({
+var schoolsRelations2 = (0, import_drizzle_orm2.relations)(schools2, ({ one, many }) => ({
   pricingPlan: one(pricingPlans2, {
     fields: [schools2.pricingPlanId],
     references: [pricingPlans2.id]
@@ -1230,7 +1241,7 @@ var schoolsRelations2 = relations2(schools2, ({ one, many }) => ({
   payments: many(schoolPayments2),
   paymentSubmissions: many(schoolPaymentSubmissions2)
 }));
-var studentsRelations2 = relations2(students2, ({ one, many }) => ({
+var studentsRelations2 = (0, import_drizzle_orm2.relations)(students2, ({ one, many }) => ({
   school: one(schools2, {
     fields: [students2.schoolId],
     references: [schools2.id]
@@ -1238,7 +1249,7 @@ var studentsRelations2 = relations2(students2, ({ one, many }) => ({
   enrollments: many(studentEnrollments2),
   marks: many(marks2)
 }));
-var studentEnrollmentsRelations2 = relations2(
+var studentEnrollmentsRelations2 = (0, import_drizzle_orm2.relations)(
   studentEnrollments2,
   ({ one, many }) => ({
     student: one(students2, {
@@ -1252,14 +1263,14 @@ var studentEnrollmentsRelations2 = relations2(
     marks: many(marks2)
   })
 );
-var teachersRelations2 = relations2(teachers2, ({ one, many }) => ({
+var teachersRelations2 = (0, import_drizzle_orm2.relations)(teachers2, ({ one, many }) => ({
   school: one(schools2, {
     fields: [teachers2.schoolId],
     references: [schools2.id]
   }),
   assignments: many(teacherAssignments2)
 }));
-var teacherAssignmentsRelations2 = relations2(
+var teacherAssignmentsRelations2 = (0, import_drizzle_orm2.relations)(
   teacherAssignments2,
   ({ one }) => ({
     school: one(schools2, {
@@ -1276,7 +1287,7 @@ var teacherAssignmentsRelations2 = relations2(
     })
   })
 );
-var marksRelations2 = relations2(marks2, ({ one }) => ({
+var marksRelations2 = (0, import_drizzle_orm2.relations)(marks2, ({ one }) => ({
   school: one(schools2, {
     fields: [marks2.schoolId],
     references: [schools2.id]
@@ -1302,7 +1313,7 @@ function createPgPool() {
   if (!global._postgresPool) {
     const connectionString = resolveDatabaseUrl();
     const useSsl = process.env.SQL_SSL === "true" || Boolean(connectionString) && process.env.SQL_SSL !== "false" && !connectionString.includes("localhost") && !connectionString.includes("127.0.0.1");
-    global._postgresPool = new Pool({
+    global._postgresPool = new import_pg.Pool({
       ...connectionString ? {
         connectionString,
         ssl: useSsl ? { rejectUnauthorized: false } : false
@@ -1337,7 +1348,7 @@ function createMysqlPool() {
     const connectionString = rawUrl ? rawUrl.replace(/^mysql2:\/\//i, "mysql://") : void 0;
     const useSsl = process.env.SQL_SSL === "true" || process.env.MYSQL_SSL === "true" || Boolean(connectionString) && process.env.SQL_SSL !== "false" && process.env.MYSQL_SSL !== "false" && !connectionString.includes("localhost") && !connectionString.includes("127.0.0.1");
     const poolLimit = Number(process.env.SQL_POOL_MAX || (isServerless ? 5 : 10));
-    global._mysqlPool = mysql.createPool(
+    global._mysqlPool = import_promise.default.createPool(
       connectionString ? {
         uri: connectionString,
         connectionLimit: poolLimit,
@@ -1369,7 +1380,7 @@ function createMysqlPool() {
 }
 var pgPool = isMysqlDialect() ? null : createPgPool();
 var mysqlPool = isMysqlDialect() ? createMysqlPool() : null;
-var db = isMysqlDialect() ? drizzleMysql(mysqlPool, { schema: schema_mysql_exports, mode: "default" }) : drizzlePg(pgPool, { schema: schema_pg_exports });
+var db = isMysqlDialect() ? (0, import_mysql2.drizzle)(mysqlPool, { schema: schema_mysql_exports, mode: "default" }) : (0, import_node_postgres.drizzle)(pgPool, { schema: schema_pg_exports });
 async function executeRawSql(sqlText) {
   if (isMysqlDialect()) {
     const [rows] = await mysqlPool.query(sqlText);
@@ -1463,16 +1474,16 @@ async function withDbRetry(fn, maxAttempts = 3) {
 }
 
 // src/db/seed.ts
-import bcrypt2 from "bcryptjs";
-import { and as and2, count, eq as eq3 } from "drizzle-orm";
+var import_bcryptjs2 = __toESM(require("bcryptjs"), 1);
+var import_drizzle_orm5 = require("drizzle-orm");
 
 // src/db/compat.ts
-import { asc, eq, ilike, inArray, sql } from "drizzle-orm";
+var import_drizzle_orm3 = require("drizzle-orm");
 function ciLike(column, pattern) {
   if (isMysqlDialect()) {
-    return sql`LOWER(${column}) LIKE LOWER(${pattern})`;
+    return import_drizzle_orm3.sql`LOWER(${column}) LIKE LOWER(${pattern})`;
   }
-  return ilike(column, pattern);
+  return (0, import_drizzle_orm3.ilike)(column, pattern);
 }
 async function insertReturning(runner, table, values) {
   if (Array.isArray(values) && values.length === 0) {
@@ -1490,7 +1501,7 @@ async function insertReturning(runner, table, values) {
   }
   if (insertedIds.length === 0) return [];
   const idCol = table.id;
-  return await runner.select().from(table).where(inArray(idCol, insertedIds)).orderBy(asc(idCol));
+  return await runner.select().from(table).where((0, import_drizzle_orm3.inArray)(idCol, insertedIds)).orderBy((0, import_drizzle_orm3.asc)(idCol));
 }
 async function insertIgnore(runner, table, values) {
   if (Array.isArray(values) && values.length === 0) {
@@ -1513,8 +1524,8 @@ async function updateReturning(runner, table, setValues, whereClause) {
   const matched = whereClause ? await selectQuery.where(whereClause) : await selectQuery;
   if (matched.length === 0) return [];
   const ids = matched.map((m) => Number(m.id));
-  await runner.update(table).set(setValues).where(inArray(idCol, ids));
-  return await runner.select().from(table).where(inArray(idCol, ids)).orderBy(asc(idCol));
+  await runner.update(table).set(setValues).where((0, import_drizzle_orm3.inArray)(idCol, ids));
+  return await runner.select().from(table).where((0, import_drizzle_orm3.inArray)(idCol, ids)).orderBy((0, import_drizzle_orm3.asc)(idCol));
 }
 async function deleteReturning(runner, table, whereClause) {
   if (!isMysqlDialect()) {
@@ -1527,7 +1538,7 @@ async function deleteReturning(runner, table, whereClause) {
   if (existing.length === 0) return [];
   const idCol = table.id;
   const ids = existing.map((r) => Number(r.id));
-  await runner.delete(table).where(inArray(idCol, ids));
+  await runner.delete(table).where((0, import_drizzle_orm3.inArray)(idCol, ids));
   return existing;
 }
 async function upsertUserByUid(runner, table, uid, email, displayName) {
@@ -1549,7 +1560,7 @@ async function upsertUserByUid(runner, table, uid, email, displayName) {
       ...displayName ? { displayName } : {}
     }
   });
-  const [row] = await runner.select().from(table).where(eq(uidCol, uid)).limit(1);
+  const [row] = await runner.select().from(table).where((0, import_drizzle_orm3.eq)(uidCol, uid)).limit(1);
   return row;
 }
 async function upsertMarksChunk(runner, table, chunk) {
@@ -1566,22 +1577,22 @@ async function upsertMarksChunk(runner, table, chunk) {
         t.schoolId
       ],
       set: {
-        score: sql`excluded.score`,
-        absent: sql`excluded.absent`,
-        teacherId: sql`excluded.teacher_id`,
-        enteredBy: sql`excluded.entered_by`,
-        className: sql`excluded.class_name`
+        score: import_drizzle_orm3.sql`excluded.score`,
+        absent: import_drizzle_orm3.sql`excluded.absent`,
+        teacherId: import_drizzle_orm3.sql`excluded.teacher_id`,
+        enteredBy: import_drizzle_orm3.sql`excluded.entered_by`,
+        className: import_drizzle_orm3.sql`excluded.class_name`
       }
     });
     return;
   }
   await runner.insert(table).values(chunk).onDuplicateKeyUpdate({
     set: {
-      score: sql`VALUES(score)`,
-      absent: sql`VALUES(absent)`,
-      teacherId: sql`VALUES(teacher_id)`,
-      enteredBy: sql`VALUES(entered_by)`,
-      className: sql`VALUES(class_name)`
+      score: import_drizzle_orm3.sql`VALUES(score)`,
+      absent: import_drizzle_orm3.sql`VALUES(absent)`,
+      teacherId: import_drizzle_orm3.sql`VALUES(teacher_id)`,
+      enteredBy: import_drizzle_orm3.sql`VALUES(entered_by)`,
+      className: import_drizzle_orm3.sql`VALUES(class_name)`
     }
   });
 }
@@ -3481,8 +3492,8 @@ var CURRICULUM_PRESET_PACKS = [
 ];
 
 // src/services/schoolManagementService.ts
-import bcrypt from "bcryptjs";
-import { and, desc, eq as eq2, sql as sql2 } from "drizzle-orm";
+var import_bcryptjs = __toESM(require("bcryptjs"), 1);
+var import_drizzle_orm4 = require("drizzle-orm");
 var ServiceValidationError = class extends Error {
   constructor(message, status = 400, rowErrors) {
     super(message);
@@ -3518,12 +3529,12 @@ function getStartingSerialForSchoolYear(existingStudentIds, yearDigits, schoolNu
   return Math.max(maxMatchedSerial, totalExistingCount);
 }
 async function ensureSchoolStudentsHaveSystemIds(schoolId) {
-  const missingStudents = await db.select({ id: students3.id }).from(students3).where(and(eq2(students3.schoolId, schoolId), sql2`TRIM(COALESCE(${students3.studentIdNumber}, '')) = ''`));
+  const missingStudents = await db.select({ id: students3.id }).from(students3).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(students3.schoolId, schoolId), import_drizzle_orm4.sql`TRIM(COALESCE(${students3.studentIdNumber}, '')) = ''`));
   if (missingStudents.length === 0) return 0;
   const [[school], allSchoolStudents, enrollments] = await Promise.all([
-    db.select().from(schools3).where(eq2(schools3.id, schoolId)).limit(1),
-    db.select({ id: students3.id, studentIdNumber: students3.studentIdNumber }).from(students3).where(eq2(students3.schoolId, schoolId)),
-    db.select({ studentId: studentEnrollments3.studentId, academicYear: studentEnrollments3.academicYear }).from(studentEnrollments3).where(eq2(studentEnrollments3.schoolId, schoolId)).orderBy(desc(studentEnrollments3.id))
+    db.select().from(schools3).where((0, import_drizzle_orm4.eq)(schools3.id, schoolId)).limit(1),
+    db.select({ id: students3.id, studentIdNumber: students3.studentIdNumber }).from(students3).where((0, import_drizzle_orm4.eq)(students3.schoolId, schoolId)),
+    db.select({ studentId: studentEnrollments3.studentId, academicYear: studentEnrollments3.academicYear }).from(studentEnrollments3).where((0, import_drizzle_orm4.eq)(studentEnrollments3.schoolId, schoolId)).orderBy((0, import_drizzle_orm4.desc)(studentEnrollments3.id))
   ]);
   const schoolNumericCode = extractSchoolNumericCode(school?.schoolCode, schoolId);
   const usedIds = new Set(
@@ -3555,8 +3566,8 @@ async function ensureSchoolStudentsHaveSystemIds(schoolId) {
       } while (usedIds.has(candidate));
       seqByYear.set(yearDigits, seqCounter);
       usedIds.add(candidate);
-      await tx.update(students3).set({ studentIdNumber: candidate }).where(and(eq2(students3.id, ms.id), eq2(students3.schoolId, schoolId)));
-      await tx.update(marks3).set({ studentIdNumber: candidate }).where(and(eq2(marks3.studentId, ms.id), eq2(marks3.schoolId, schoolId)));
+      await tx.update(students3).set({ studentIdNumber: candidate }).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(students3.id, ms.id), (0, import_drizzle_orm4.eq)(students3.schoolId, schoolId)));
+      await tx.update(marks3).set({ studentIdNumber: candidate }).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(marks3.studentId, ms.id), (0, import_drizzle_orm4.eq)(marks3.schoolId, schoolId)));
     }
   });
   return missingStudents.length;
@@ -3565,8 +3576,8 @@ async function previewNextStudentSystemIdForSchool(schoolId, academicYear) {
   const yearStr = /^\d{4}$/.test((academicYear || "").trim()) ? (academicYear || "").trim() : String((/* @__PURE__ */ new Date()).getFullYear());
   const yearDigits = yearStr.slice(-2).padStart(2, "0");
   const [[school], existingSchoolStudents] = await Promise.all([
-    db.select({ schoolCode: schools3.schoolCode }).from(schools3).where(eq2(schools3.id, schoolId)).limit(1),
-    db.select({ studentIdNumber: students3.studentIdNumber }).from(students3).where(eq2(students3.schoolId, schoolId))
+    db.select({ schoolCode: schools3.schoolCode }).from(schools3).where((0, import_drizzle_orm4.eq)(schools3.id, schoolId)).limit(1),
+    db.select({ studentIdNumber: students3.studentIdNumber }).from(students3).where((0, import_drizzle_orm4.eq)(students3.schoolId, schoolId))
   ]);
   const schoolNumericCode = extractSchoolNumericCode(school?.schoolCode, schoolId);
   const existingSet = new Set(
@@ -3605,15 +3616,15 @@ async function enrollSingleStudentForSchool(input) {
     throw new ServiceValidationError("Date of Birth must follow YYYY-MM-DD format.");
   }
   const [[school], [classCurriculum], existingSchoolStudents] = await Promise.all([
-    db.select().from(schools3).where(eq2(schools3.id, input.schoolId)).limit(1),
+    db.select().from(schools3).where((0, import_drizzle_orm4.eq)(schools3.id, input.schoolId)).limit(1),
     db.select().from(classCurriculumConfigs3).where(
-      and(
-        eq2(classCurriculumConfigs3.schoolId, input.schoolId),
-        sql2`LOWER(${classCurriculumConfigs3.gradeLevel}) = LOWER(${gradeLevel})`,
-        sql2`LOWER(${classCurriculumConfigs3.className}) = LOWER(${className})`
+      (0, import_drizzle_orm4.and)(
+        (0, import_drizzle_orm4.eq)(classCurriculumConfigs3.schoolId, input.schoolId),
+        import_drizzle_orm4.sql`LOWER(${classCurriculumConfigs3.gradeLevel}) = LOWER(${gradeLevel})`,
+        import_drizzle_orm4.sql`LOWER(${classCurriculumConfigs3.className}) = LOWER(${className})`
       )
     ).limit(1),
-    db.select({ studentIdNumber: students3.studentIdNumber }).from(students3).where(eq2(students3.schoolId, input.schoolId))
+    db.select({ studentIdNumber: students3.studentIdNumber }).from(students3).where((0, import_drizzle_orm4.eq)(students3.schoolId, input.schoolId))
   ]);
   const schoolNumericCode = extractSchoolNumericCode(school?.schoolCode, input.schoolId);
   const yearDigits = academicYear.slice(-2).padStart(2, "0");
@@ -3632,7 +3643,7 @@ async function enrollSingleStudentForSchool(input) {
     seqNum++;
     studentIdNumber = formatGeneratedStudentId(academicYear, schoolNumericCode, seqNum);
     if (existingSet.has(studentIdNumber)) continue;
-    const [dup] = await db.select({ id: students3.id }).from(students3).where(and(eq2(students3.schoolId, input.schoolId), ciLike(students3.studentIdNumber, studentIdNumber))).limit(1);
+    const [dup] = await db.select({ id: students3.id }).from(students3).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(students3.schoolId, input.schoolId), ciLike(students3.studentIdNumber, studentIdNumber))).limit(1);
     collision = Boolean(dup);
   }
   return db.transaction(async (tx) => {
@@ -3675,21 +3686,21 @@ async function importStudentsFromRowsForSchool(schoolId, rawRows) {
     existingStudents,
     existingEnrollments
   ] = await Promise.all([
-    db.select().from(schools3).where(eq2(schools3.id, schoolId)).limit(1),
-    db.select().from(gradeLevels3).where(eq2(gradeLevels3.schoolId, schoolId)),
-    db.select().from(classNames3).where(eq2(classNames3.schoolId, schoolId)),
-    db.select().from(classCurriculumConfigs3).where(eq2(classCurriculumConfigs3.schoolId, schoolId)),
+    db.select().from(schools3).where((0, import_drizzle_orm4.eq)(schools3.id, schoolId)).limit(1),
+    db.select().from(gradeLevels3).where((0, import_drizzle_orm4.eq)(gradeLevels3.schoolId, schoolId)),
+    db.select().from(classNames3).where((0, import_drizzle_orm4.eq)(classNames3.schoolId, schoolId)),
+    db.select().from(classCurriculumConfigs3).where((0, import_drizzle_orm4.eq)(classCurriculumConfigs3.schoolId, schoolId)),
     db.select({
       id: students3.id,
       fullName: students3.fullName,
       studentIdNumber: students3.studentIdNumber
-    }).from(students3).where(eq2(students3.schoolId, schoolId)),
+    }).from(students3).where((0, import_drizzle_orm4.eq)(students3.schoolId, schoolId)),
     db.select({
       studentId: studentEnrollments3.studentId,
       academicYear: studentEnrollments3.academicYear,
       gradeLevel: studentEnrollments3.gradeLevel,
       className: studentEnrollments3.className
-    }).from(studentEnrollments3).where(eq2(studentEnrollments3.schoolId, schoolId))
+    }).from(studentEnrollments3).where((0, import_drizzle_orm4.eq)(studentEnrollments3.schoolId, schoolId))
   ]);
   const curriculumMap = new Map(
     classCurricula.map((c) => [
@@ -3865,7 +3876,7 @@ async function createSchoolItAccount(input) {
     id: schoolIt3.id,
     phoneNumber: schoolIt3.phoneNumber,
     email: schoolIt3.email
-  }).from(schoolIt3).where(eq2(schoolIt3.schoolId, input.schoolId));
+  }).from(schoolIt3).where((0, import_drizzle_orm4.eq)(schoolIt3.schoolId, input.schoolId));
   if (existingInSchool.some((o) => o.phoneNumber.trim() === phoneNumber)) {
     throw new ServiceValidationError(
       `Phone number "${phoneNumber}" is already registered to a School IT account in this school.`,
@@ -3879,7 +3890,7 @@ async function createSchoolItAccount(input) {
     );
   }
   const passwordToHash = rawPassword || "123456";
-  const passwordHash = await bcrypt.hash(passwordToHash, 10);
+  const passwordHash = await import_bcryptjs.default.hash(passwordToHash, 10);
   const [created] = await insertReturning(db, schoolIt3, {
     schoolId: input.schoolId,
     fullName,
@@ -3906,7 +3917,7 @@ async function createSchoolItAccount(input) {
   };
 }
 async function revokeSchoolItSession(schoolItId) {
-  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where(and(eq2(users3.linkedRole, "school_it"), eq2(users3.linkedEntityId, schoolItId)));
+  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(users3.linkedRole, "school_it"), (0, import_drizzle_orm4.eq)(users3.linkedEntityId, schoolItId)));
 }
 
 // src/db/seed.ts
@@ -3921,8 +3932,8 @@ async function ensureSeeded() {
   return seedPromise;
 }
 async function seedDebsAndDistrictDepth() {
-  await db.delete(debsOfficers3).where(eq3(debsOfficers3.email, "debs.all@edulincore.com"));
-  const staffPassHash = await bcrypt2.hash("123456", 10);
+  await db.delete(debsOfficers3).where((0, import_drizzle_orm5.eq)(debsOfficers3.email, "debs.all@edulincore.com"));
+  const staffPassHash = await import_bcryptjs2.default.hash("123456", 10);
   await insertIgnore(db, debsOfficers3, [
     {
       fullName: "KALUBA Mwape",
@@ -3936,13 +3947,13 @@ async function seedDebsAndDistrictDepth() {
       isActive: 1
     }
   ]);
-  const [mansaSec] = await db.select().from(schools3).where(eq3(schools3.schoolName, "Mansa Secondary School")).limit(1);
+  const [mansaSec] = await db.select().from(schools3).where((0, import_drizzle_orm5.eq)(schools3.schoolName, "Mansa Secondary School")).limit(1);
   if (mansaSec) {
-    const existing2025 = await db.select({ value: count() }).from(studentEnrollments3).where(and2(eq3(studentEnrollments3.schoolId, mansaSec.id), eq3(studentEnrollments3.academicYear, "2025")));
+    const existing2025 = await db.select({ value: (0, import_drizzle_orm5.count)() }).from(studentEnrollments3).where((0, import_drizzle_orm5.and)((0, import_drizzle_orm5.eq)(studentEnrollments3.schoolId, mansaSec.id), (0, import_drizzle_orm5.eq)(studentEnrollments3.academicYear, "2025")));
     if (Number(existing2025[0]?.value ?? 0) === 0) {
-      const mansaStudents = await db.select().from(students3).where(eq3(students3.schoolId, mansaSec.id));
-      const mansaSubjects = await db.select().from(subjects3).where(eq3(subjects3.schoolId, mansaSec.id));
-      const mansaTeachers = await db.select().from(teachers3).where(eq3(teachers3.schoolId, mansaSec.id));
+      const mansaStudents = await db.select().from(students3).where((0, import_drizzle_orm5.eq)(students3.schoolId, mansaSec.id));
+      const mansaSubjects = await db.select().from(subjects3).where((0, import_drizzle_orm5.eq)(subjects3.schoolId, mansaSec.id));
+      const mansaTeachers = await db.select().from(teachers3).where((0, import_drizzle_orm5.eq)(teachers3.schoolId, mansaSec.id));
       if (mansaStudents.length > 0 && mansaSubjects.length > 0) {
         const enr2025 = await insertReturning(
           db,
@@ -3992,9 +4003,9 @@ async function seedDebsAndDistrictDepth() {
       }
     }
   }
-  const [existingMatanda] = await db.select().from(schools3).where(eq3(schools3.schoolName, "Matanda Secondary School")).limit(1);
+  const [existingMatanda] = await db.select().from(schools3).where((0, import_drizzle_orm5.eq)(schools3.schoolName, "Matanda Secondary School")).limit(1);
   if (!existingMatanda) {
-    const [secPlan] = await db.select().from(pricingPlans3).where(eq3(pricingPlans3.planCode, "SEC-TERM")).limit(1);
+    const [secPlan] = await db.select().from(pricingPlans3).where((0, import_drizzle_orm5.eq)(pricingPlans3.planCode, "SEC-TERM")).limit(1);
     const [matanda] = await insertReturning(db, schools3, {
       pricingPlanId: secPlan?.id ?? null,
       schoolName: "Matanda Secondary School",
@@ -4134,7 +4145,7 @@ async function seedDebsAndDistrictDepth() {
       });
     });
     await db.insert(marks3).values(matMarks);
-    const [mansaDebs] = await db.select({ id: debsOfficers3.id }).from(debsOfficers3).where(eq3(debsOfficers3.district, "Mansa")).limit(1);
+    const [mansaDebs] = await db.select({ id: debsOfficers3.id }).from(debsOfficers3).where((0, import_drizzle_orm5.eq)(debsOfficers3.district, "Mansa")).limit(1);
     if (mansaDebs) {
       await db.insert(debsFollowups3).values({
         debsOfficerId: mansaDebs.id,
@@ -4155,11 +4166,11 @@ async function seedDebsAndDistrictDepth() {
 }
 async function ensureMultiTermMarksForSchool(schoolId, teacherOffset = 0) {
   const [schoolStus, schoolSubs, schoolTeachers, enr2025, enr2026] = await Promise.all([
-    db.select().from(students3).where(eq3(students3.schoolId, schoolId)),
-    db.select().from(subjects3).where(eq3(subjects3.schoolId, schoolId)),
-    db.select().from(teachers3).where(eq3(teachers3.schoolId, schoolId)),
-    db.select().from(studentEnrollments3).where(and2(eq3(studentEnrollments3.schoolId, schoolId), eq3(studentEnrollments3.academicYear, "2025"))),
-    db.select().from(studentEnrollments3).where(and2(eq3(studentEnrollments3.schoolId, schoolId), eq3(studentEnrollments3.academicYear, "2026")))
+    db.select().from(students3).where((0, import_drizzle_orm5.eq)(students3.schoolId, schoolId)),
+    db.select().from(subjects3).where((0, import_drizzle_orm5.eq)(subjects3.schoolId, schoolId)),
+    db.select().from(teachers3).where((0, import_drizzle_orm5.eq)(teachers3.schoolId, schoolId)),
+    db.select().from(studentEnrollments3).where((0, import_drizzle_orm5.and)((0, import_drizzle_orm5.eq)(studentEnrollments3.schoolId, schoolId), (0, import_drizzle_orm5.eq)(studentEnrollments3.academicYear, "2025"))),
+    db.select().from(studentEnrollments3).where((0, import_drizzle_orm5.and)((0, import_drizzle_orm5.eq)(studentEnrollments3.schoolId, schoolId), (0, import_drizzle_orm5.eq)(studentEnrollments3.academicYear, "2026")))
   ]);
   if (schoolStus.length === 0 || schoolSubs.length === 0) return;
   const studentMap = new Map(schoolStus.map((s) => [s.id, s]));
@@ -4171,11 +4182,11 @@ async function ensureMultiTermMarksForSchool(schoolId, teacherOffset = 0) {
   ];
   for (const cfg of extraTerms) {
     if (cfg.enrs.length === 0) continue;
-    const [{ value: existingCnt }] = await db.select({ value: count() }).from(marks3).where(
-      and2(
-        eq3(marks3.schoolId, schoolId),
-        eq3(marks3.academicYear, cfg.year),
-        eq3(marks3.term, cfg.term)
+    const [{ value: existingCnt }] = await db.select({ value: (0, import_drizzle_orm5.count)() }).from(marks3).where(
+      (0, import_drizzle_orm5.and)(
+        (0, import_drizzle_orm5.eq)(marks3.schoolId, schoolId),
+        (0, import_drizzle_orm5.eq)(marks3.academicYear, cfg.year),
+        (0, import_drizzle_orm5.eq)(marks3.term, cfg.term)
       )
     );
     if (Number(existingCnt) > 0) continue;
@@ -4220,8 +4231,8 @@ async function ensureMultiTermMarksForSchool(schoolId, teacherOffset = 0) {
   }
 }
 async function seedPeoAndMultiTermDepth() {
-  const staffPassHash = await bcrypt2.hash("123456", 10);
-  const demoPassHash = await bcrypt2.hash("demo123", 10);
+  const staffPassHash = await import_bcryptjs2.default.hash("123456", 10);
+  const demoPassHash = await import_bcryptjs2.default.hash("demo123", 10);
   await insertIgnore(db, peoOfficers3, [
     {
       fullName: "MUMBA Musonda",
@@ -4296,9 +4307,9 @@ async function seedPeoAndMultiTermDepth() {
       isDemo: 1
     }
   ]);
-  const [existingSamfya] = await db.select().from(schools3).where(eq3(schools3.schoolName, "Samfya Day Secondary School")).limit(1);
+  const [existingSamfya] = await db.select().from(schools3).where((0, import_drizzle_orm5.eq)(schools3.schoolName, "Samfya Day Secondary School")).limit(1);
   if (!existingSamfya) {
-    const [secPlan] = await db.select().from(pricingPlans3).where(eq3(pricingPlans3.planCode, "SEC-TERM")).limit(1);
+    const [secPlan] = await db.select().from(pricingPlans3).where((0, import_drizzle_orm5.eq)(pricingPlans3.planCode, "SEC-TERM")).limit(1);
     const [samfya] = await insertReturning(db, schools3, {
       pricingPlanId: secPlan?.id ?? null,
       schoolName: "Samfya Day Secondary School",
@@ -4463,13 +4474,13 @@ async function seedPeoAndMultiTermDepth() {
       await db.insert(marks3).values(samMarks);
     }
   }
-  const [mansaSec] = await db.select().from(schools3).where(eq3(schools3.schoolName, "Mansa Secondary School")).limit(1);
+  const [mansaSec] = await db.select().from(schools3).where((0, import_drizzle_orm5.eq)(schools3.schoolName, "Mansa Secondary School")).limit(1);
   if (mansaSec) {
     await ensureMultiTermMarksForSchool(mansaSec.id);
   }
-  const [luapulaPeo] = await db.select().from(peoOfficers3).where(eq3(peoOfficers3.email, "peo@luapula.edu.zm")).limit(1);
+  const [luapulaPeo] = await db.select().from(peoOfficers3).where((0, import_drizzle_orm5.eq)(peoOfficers3.email, "peo@luapula.edu.zm")).limit(1);
   if (luapulaPeo) {
-    const [{ value: dirCount }] = await db.select({ value: count() }).from(peoDirectives3).where(eq3(peoDirectives3.province, "Luapula"));
+    const [{ value: dirCount }] = await db.select({ value: (0, import_drizzle_orm5.count)() }).from(peoDirectives3).where((0, import_drizzle_orm5.eq)(peoDirectives3.province, "Luapula"));
     if (Number(dirCount) === 0) {
       await db.insert(peoDirectives3).values([
         {
@@ -4504,7 +4515,7 @@ async function seedPeoAndMultiTermDepth() {
   }
 }
 async function seedClientDemoSandbox() {
-  const demoPassHash = await bcrypt2.hash("demo123", 10);
+  const demoPassHash = await import_bcryptjs2.default.hash("demo123", 10);
   await insertIgnore(db, debsOfficers3, {
     fullName: "CHISHIMBA Evelyn (Demo DEBS)",
     email: "demo.debs@edulincore.com",
@@ -4517,10 +4528,10 @@ async function seedClientDemoSandbox() {
     isActive: 1,
     isDemo: 1
   });
-  const [demoDebs] = await db.select({ id: debsOfficers3.id }).from(debsOfficers3).where(eq3(debsOfficers3.email, "demo.debs@edulincore.com")).limit(1);
-  const [combPlan] = await db.select().from(pricingPlans3).where(eq3(pricingPlans3.planCode, "COMB-ANNUAL")).limit(1);
-  const [priPlan] = await db.select().from(pricingPlans3).where(eq3(pricingPlans3.planCode, "PRI-TERM")).limit(1);
-  const [existingDemoComb] = await db.select().from(schools3).where(eq3(schools3.schoolName, "EduLinCore Demo Combined School")).limit(1);
+  const [demoDebs] = await db.select({ id: debsOfficers3.id }).from(debsOfficers3).where((0, import_drizzle_orm5.eq)(debsOfficers3.email, "demo.debs@edulincore.com")).limit(1);
+  const [combPlan] = await db.select().from(pricingPlans3).where((0, import_drizzle_orm5.eq)(pricingPlans3.planCode, "COMB-ANNUAL")).limit(1);
+  const [priPlan] = await db.select().from(pricingPlans3).where((0, import_drizzle_orm5.eq)(pricingPlans3.planCode, "PRI-TERM")).limit(1);
+  const [existingDemoComb] = await db.select().from(schools3).where((0, import_drizzle_orm5.eq)(schools3.schoolName, "EduLinCore Demo Combined School")).limit(1);
   if (!existingDemoComb) {
     const [demoSchool] = await insertReturning(db, schools3, {
       pricingPlanId: combPlan?.id ?? null,
@@ -4823,7 +4834,7 @@ async function seedClientDemoSandbox() {
     });
     await db.insert(marks3).values(demoMarkRows);
   }
-  const [existingDemoPri] = await db.select().from(schools3).where(eq3(schools3.schoolName, "EduLinCore Demo Primary School")).limit(1);
+  const [existingDemoPri] = await db.select().from(schools3).where((0, import_drizzle_orm5.eq)(schools3.schoolName, "EduLinCore Demo Primary School")).limit(1);
   if (!existingDemoPri) {
     const [priDemoSchool] = await insertReturning(db, schools3, {
       pricingPlanId: priPlan?.id ?? null,
@@ -4952,7 +4963,7 @@ async function seedClientDemoSandbox() {
       });
     }
   }
-  const [demoComb] = await db.select().from(schools3).where(eq3(schools3.schoolName, "EduLinCore Demo Combined School")).limit(1);
+  const [demoComb] = await db.select().from(schools3).where((0, import_drizzle_orm5.eq)(schools3.schoolName, "EduLinCore Demo Combined School")).limit(1);
   if (demoComb) {
     await ensureMultiTermMarksForSchool(demoComb.id);
   }
@@ -4968,7 +4979,7 @@ async function seedClientDemoSandbox() {
     isActive: 1,
     isDemo: 1
   });
-  const [existingDemoNorth] = await db.select().from(schools3).where(eq3(schools3.schoolName, "EduLinCore Demo Rural Secondary")).limit(1);
+  const [existingDemoNorth] = await db.select().from(schools3).where((0, import_drizzle_orm5.eq)(schools3.schoolName, "EduLinCore Demo Rural Secondary")).limit(1);
   if (!existingDemoNorth) {
     const [northSchool] = await insertReturning(db, schools3, {
       pricingPlanId: combPlan?.id ?? null,
@@ -5131,9 +5142,9 @@ async function seedClientDemoSandbox() {
       await db.insert(marks3).values(northMarks);
     }
   }
-  const [demoPeo] = await db.select().from(peoOfficers3).where(eq3(peoOfficers3.email, "demo.peo@edulincore.com")).limit(1);
+  const [demoPeo] = await db.select().from(peoOfficers3).where((0, import_drizzle_orm5.eq)(peoOfficers3.email, "demo.peo@edulincore.com")).limit(1);
   if (demoPeo) {
-    const [{ value: demoDirCount }] = await db.select({ value: count() }).from(peoDirectives3).where(eq3(peoDirectives3.province, "Demo Province"));
+    const [{ value: demoDirCount }] = await db.select({ value: (0, import_drizzle_orm5.count)() }).from(peoDirectives3).where((0, import_drizzle_orm5.eq)(peoDirectives3.province, "Demo Province"));
     if (Number(demoDirCount) === 0) {
       await db.insert(peoDirectives3).values([
         {
@@ -5191,12 +5202,12 @@ async function seedClientDemoSandbox() {
     }
     usedSet.add(candidate);
     usedIdsBySchool.set(stu.schoolId, usedSet);
-    await db.update(students3).set({ studentIdNumber: candidate }).where(eq3(students3.id, stu.id));
-    await db.update(marks3).set({ studentIdNumber: candidate }).where(eq3(marks3.studentId, stu.id));
+    await db.update(students3).set({ studentIdNumber: candidate }).where((0, import_drizzle_orm5.eq)(students3.id, stu.id));
+    await db.update(marks3).set({ studentIdNumber: candidate }).where((0, import_drizzle_orm5.eq)(marks3.studentId, stu.id));
   }
 }
 async function seedZambiaDistricts() {
-  const [{ value: existingDistrictCount }] = await db.select({ value: count() }).from(zambiaDistricts3);
+  const [{ value: existingDistrictCount }] = await db.select({ value: (0, import_drizzle_orm5.count)() }).from(zambiaDistricts3);
   if (Number(existingDistrictCount ?? 0) > 0) return;
   const seedRows = [];
   for (const group of ZAMBIA_PROVINCES_AND_DISTRICTS) {
@@ -5211,15 +5222,15 @@ async function seedZambiaDistricts() {
 async function runSeed() {
   await ensureSchemaReady();
   await seedZambiaDistricts();
-  const existingPlans = await db.select({ value: count() }).from(pricingPlans3);
-  const existingSchools = await db.select({ value: count() }).from(schools3);
-  const existingAdmins = await db.select({ value: count() }).from(admins3);
+  const existingPlans = await db.select({ value: (0, import_drizzle_orm5.count)() }).from(pricingPlans3);
+  const existingSchools = await db.select({ value: (0, import_drizzle_orm5.count)() }).from(schools3);
+  const existingAdmins = await db.select({ value: (0, import_drizzle_orm5.count)() }).from(admins3);
   if (Number(existingPlans[0]?.value ?? 0) > 0 && Number(existingSchools[0]?.value ?? 0) > 0 && Number(existingAdmins[0]?.value ?? 0) > 0) {
     await seedDebsAndDistrictDepth();
     return;
   }
-  const adminPassHash = await bcrypt2.hash("admin123", 10);
-  const staffPassHash = await bcrypt2.hash("123456", 10);
+  const adminPassHash = await import_bcryptjs2.default.hash("admin123", 10);
+  const staffPassHash = await import_bcryptjs2.default.hash("123456", 10);
   if (Number(existingAdmins[0]?.value ?? 0) === 0) {
     await insertIgnore(db, admins3, {
       fullName: "Mulundu Minarm",
@@ -5655,14 +5666,14 @@ async function runSeed() {
 }
 
 // src/routes/adminRoutes.ts
-import crypto3 from "crypto";
-import bcrypt3 from "bcryptjs";
-import { and as and4, asc as asc3, count as count2, desc as desc2, eq as eq8, inArray as inArray3, ne, or, sql as sql3 } from "drizzle-orm";
-import { Router } from "express";
+var import_crypto3 = __toESM(require("crypto"), 1);
+var import_bcryptjs3 = __toESM(require("bcryptjs"), 1);
+var import_drizzle_orm10 = require("drizzle-orm");
+var import_express = require("express");
 
 // src/lib/portalToken.ts
-import crypto from "crypto";
-import { eq as eq4 } from "drizzle-orm";
+var import_crypto = __toESM(require("crypto"), 1);
+var import_drizzle_orm6 = require("drizzle-orm");
 var SYSTEM_SESSION_KEY_UID = "__system_session_key__";
 var TOKEN_PREFIX = "edl1.";
 var DEFAULT_TTL_SECONDS = 12 * 60 * 60;
@@ -5672,33 +5683,33 @@ async function getSigningKey() {
   if (cachedSigningKey) return cachedSigningKey;
   const envSecret = process.env.SESSION_SECRET?.trim() || process.env.AUTH_SECRET?.trim();
   if (envSecret && envSecret.length >= 16) {
-    cachedSigningKey = crypto.createHash("sha256").update(envSecret).digest();
+    cachedSigningKey = import_crypto.default.createHash("sha256").update(envSecret).digest();
     return cachedSigningKey;
   }
   if (!keyInitPromise) {
     keyInitPromise = (async () => {
       try {
         return await withDbRetry(async () => {
-          const [existing] = await db.select({ displayName: users3.displayName }).from(users3).where(eq4(users3.uid, SYSTEM_SESSION_KEY_UID)).limit(1);
+          const [existing] = await db.select({ displayName: users3.displayName }).from(users3).where((0, import_drizzle_orm6.eq)(users3.uid, SYSTEM_SESSION_KEY_UID)).limit(1);
           if (existing?.displayName && /^[a-f0-9]{64}$/i.test(existing.displayName)) {
             const buf2 = Buffer.from(existing.displayName, "hex");
             cachedSigningKey = buf2;
             return buf2;
           }
-          const generatedHex = crypto.randomBytes(32).toString("hex");
+          const generatedHex = import_crypto.default.randomBytes(32).toString("hex");
           await insertIgnore(db, users3, {
             uid: SYSTEM_SESSION_KEY_UID,
             email: "system-key@edulincore.internal",
             displayName: generatedHex
           });
-          const [confirmed] = await db.select({ displayName: users3.displayName }).from(users3).where(eq4(users3.uid, SYSTEM_SESSION_KEY_UID)).limit(1);
+          const [confirmed] = await db.select({ displayName: users3.displayName }).from(users3).where((0, import_drizzle_orm6.eq)(users3.uid, SYSTEM_SESSION_KEY_UID)).limit(1);
           const finalHex = confirmed?.displayName && /^[a-f0-9]{64}$/i.test(confirmed.displayName) ? confirmed.displayName : generatedHex;
           const buf = Buffer.from(finalHex, "hex");
           cachedSigningKey = buf;
           return buf;
         });
       } catch {
-        const fallback = crypto.randomBytes(32);
+        const fallback = import_crypto.default.randomBytes(32);
         cachedSigningKey = fallback;
         return fallback;
       } finally {
@@ -5728,7 +5739,7 @@ async function signPortalToken(input) {
   };
   const encodedPayload = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const signingKey = await getSigningKey();
-  const signature = crypto.createHmac("sha256", signingKey).update(encodedPayload).digest("base64url");
+  const signature = import_crypto.default.createHmac("sha256", signingKey).update(encodedPayload).digest("base64url");
   return `${TOKEN_PREFIX}${encodedPayload}.${signature}`;
 }
 async function verifyPortalToken(token) {
@@ -5746,10 +5757,10 @@ async function verifyPortalToken(token) {
     throw new Error("Malformed portal token segments.");
   }
   const signingKey = await getSigningKey();
-  const expectedSig = crypto.createHmac("sha256", signingKey).update(encodedPayload).digest("base64url");
+  const expectedSig = import_crypto.default.createHmac("sha256", signingKey).update(encodedPayload).digest("base64url");
   const providedBuf = Buffer.from(providedSig, "utf8");
   const expectedBuf = Buffer.from(expectedSig, "utf8");
-  if (providedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(providedBuf, expectedBuf)) {
+  if (providedBuf.length !== expectedBuf.length || !import_crypto.default.timingSafeEqual(providedBuf, expectedBuf)) {
     throw new Error("Invalid portal token signature.");
   }
   const decoded = JSON.parse(
@@ -5766,18 +5777,18 @@ async function verifyPortalToken(token) {
 }
 
 // src/middleware/auth.ts
-import crypto2 from "crypto";
-import { eq as eq6 } from "drizzle-orm";
+var import_crypto2 = __toESM(require("crypto"), 1);
+var import_drizzle_orm8 = require("drizzle-orm");
 
 // src/db/users.ts
-import { eq as eq5 } from "drizzle-orm";
+var import_drizzle_orm7 = require("drizzle-orm");
 async function getOrCreateUser(uid, email, displayName) {
   if (!uid || uid === SYSTEM_SESSION_KEY_UID) {
     throw new Error("Invalid user identifier.");
   }
   try {
     return await withDbRetry(async () => {
-      const [existing] = await db.select().from(users3).where(eq5(users3.uid, uid)).limit(1);
+      const [existing] = await db.select().from(users3).where((0, import_drizzle_orm7.eq)(users3.uid, uid)).limit(1);
       const normalizedDisplay = displayName ?? null;
       if (existing) {
         const emailChanged = existing.email !== email;
@@ -5804,7 +5815,7 @@ async function updateUserPortalLink(uid, linkedRole, linkedSchoolId, linkedEntit
           linkedSchoolId,
           linkedEntityId
         },
-        eq5(users3.uid, uid)
+        (0, import_drizzle_orm7.eq)(users3.uid, uid)
       );
       return result[0] ?? null;
     });
@@ -5815,17 +5826,17 @@ async function updateUserPortalLink(uid, linkedRole, linkedSchoolId, linkedEntit
 }
 
 // src/lib/firebase-admin.ts
-import fs from "fs";
-import path from "path";
-import { getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
+var import_fs = __toESM(require("fs"), 1);
+var import_path = __toESM(require("path"), 1);
+var import_app = require("firebase-admin/app");
+var import_auth = require("firebase-admin/auth");
 function resolveFirebaseProjectId() {
   const fromEnv = process.env.FIREBASE_PROJECT_ID?.trim() || process.env.VITE_FIREBASE_PROJECT_ID?.trim();
   if (fromEnv) return fromEnv;
   try {
-    const configPath = path.resolve(process.cwd(), "firebase-applet-config.json");
-    if (fs.existsSync(configPath)) {
-      const raw = JSON.parse(fs.readFileSync(configPath, "utf8"));
+    const configPath = import_path.default.resolve(process.cwd(), "firebase-applet-config.json");
+    if (import_fs.default.existsSync(configPath)) {
+      const raw = JSON.parse(import_fs.default.readFileSync(configPath, "utf8"));
       if (raw?.projectId?.trim()) {
         return raw.projectId.trim();
       }
@@ -5835,19 +5846,19 @@ function resolveFirebaseProjectId() {
   return "dub-cirrus-twgw1";
 }
 function getAdminAuth() {
-  if (!getApps().length) {
-    initializeApp({
+  if (!(0, import_app.getApps)().length) {
+    (0, import_app.initializeApp)({
       projectId: resolveFirebaseProjectId()
     });
   }
-  return getAuth();
+  return (0, import_auth.getAuth)();
 }
 
 // src/middleware/auth.ts
 var TOKEN_CACHE_MAX = 5e3;
 var tokenCache = /* @__PURE__ */ new Map();
 async function verifyFirebaseTokenCached(token) {
-  const digest = crypto2.createHash("sha256").update(token).digest("hex");
+  const digest = import_crypto2.default.createHash("sha256").update(token).digest("hex");
   const now = Date.now();
   const cached = tokenCache.get(digest);
   if (cached && cached.expiresAtMs > now) {
@@ -5870,7 +5881,7 @@ async function verifyFirebaseTokenCached(token) {
 }
 async function checkLinkedEntityStatus(linkedRole, linkedEntityId) {
   if (linkedRole === "admin") {
-    const [row] = await db.select({ id: admins3.id, requiresReset: admins3.requiresReset }).from(admins3).where(eq6(admins3.id, linkedEntityId)).limit(1);
+    const [row] = await db.select({ id: admins3.id, requiresReset: admins3.requiresReset }).from(admins3).where((0, import_drizzle_orm8.eq)(admins3.id, linkedEntityId)).limit(1);
     return { exists: Boolean(row), mustReset: row?.requiresReset === 1 };
   }
   if (linkedRole === "debs") {
@@ -5878,7 +5889,7 @@ async function checkLinkedEntityStatus(linkedRole, linkedEntityId) {
       id: debsOfficers3.id,
       isActive: debsOfficers3.isActive,
       requiresReset: debsOfficers3.requiresReset
-    }).from(debsOfficers3).where(eq6(debsOfficers3.id, linkedEntityId)).limit(1);
+    }).from(debsOfficers3).where((0, import_drizzle_orm8.eq)(debsOfficers3.id, linkedEntityId)).limit(1);
     return { exists: Boolean(row && row.isActive === 1), mustReset: row?.requiresReset === 1 };
   }
   if (linkedRole === "peo") {
@@ -5886,7 +5897,7 @@ async function checkLinkedEntityStatus(linkedRole, linkedEntityId) {
       id: peoOfficers3.id,
       isActive: peoOfficers3.isActive,
       requiresReset: peoOfficers3.requiresReset
-    }).from(peoOfficers3).where(eq6(peoOfficers3.id, linkedEntityId)).limit(1);
+    }).from(peoOfficers3).where((0, import_drizzle_orm8.eq)(peoOfficers3.id, linkedEntityId)).limit(1);
     return { exists: Boolean(row && row.isActive === 1), mustReset: row?.requiresReset === 1 };
   }
   if (linkedRole === "district_admin") {
@@ -5894,7 +5905,7 @@ async function checkLinkedEntityStatus(linkedRole, linkedEntityId) {
       id: districtAdmins3.id,
       isActive: districtAdmins3.isActive,
       requiresReset: districtAdmins3.requiresReset
-    }).from(districtAdmins3).where(eq6(districtAdmins3.id, linkedEntityId)).limit(1);
+    }).from(districtAdmins3).where((0, import_drizzle_orm8.eq)(districtAdmins3.id, linkedEntityId)).limit(1);
     return { exists: Boolean(row && row.isActive === 1), mustReset: row?.requiresReset === 1 };
   }
   if (linkedRole === "headteacher") {
@@ -5902,7 +5913,7 @@ async function checkLinkedEntityStatus(linkedRole, linkedEntityId) {
       id: headteachers3.id,
       requiresReset: headteachers3.requiresReset,
       mustChangePassword: headteachers3.mustChangePassword
-    }).from(headteachers3).where(eq6(headteachers3.id, linkedEntityId)).limit(1);
+    }).from(headteachers3).where((0, import_drizzle_orm8.eq)(headteachers3.id, linkedEntityId)).limit(1);
     return {
       exists: Boolean(row),
       mustReset: Boolean(row && (row.requiresReset === 1 || row.mustChangePassword === 1))
@@ -5914,22 +5925,22 @@ async function checkLinkedEntityStatus(linkedRole, linkedEntityId) {
       isActive: schoolIt3.isActive,
       requiresReset: schoolIt3.requiresReset,
       forcePasswordChange: schoolIt3.forcePasswordChange
-    }).from(schoolIt3).where(eq6(schoolIt3.id, linkedEntityId)).limit(1);
+    }).from(schoolIt3).where((0, import_drizzle_orm8.eq)(schoolIt3.id, linkedEntityId)).limit(1);
     return {
       exists: Boolean(row && row.isActive === 1),
       mustReset: Boolean(row && (row.requiresReset === 1 || row.forcePasswordChange === 1))
     };
   }
   if (linkedRole === "teacher") {
-    const [row] = await db.select({ id: teachers3.id, requiresReset: teachers3.requiresReset }).from(teachers3).where(eq6(teachers3.id, linkedEntityId)).limit(1);
+    const [row] = await db.select({ id: teachers3.id, requiresReset: teachers3.requiresReset }).from(teachers3).where((0, import_drizzle_orm8.eq)(teachers3.id, linkedEntityId)).limit(1);
     return { exists: Boolean(row), mustReset: row?.requiresReset === 1 };
   }
   if (linkedRole === "parent") {
-    const [row] = await db.select({ id: parents3.id, requiresReset: parents3.requiresReset }).from(parents3).where(eq6(parents3.id, linkedEntityId)).limit(1);
+    const [row] = await db.select({ id: parents3.id, requiresReset: parents3.requiresReset }).from(parents3).where((0, import_drizzle_orm8.eq)(parents3.id, linkedEntityId)).limit(1);
     return { exists: Boolean(row), mustReset: row?.requiresReset === 1 };
   }
   if (linkedRole === "student") {
-    const [row] = await db.select({ id: students3.id, status: students3.status }).from(students3).where(eq6(students3.id, linkedEntityId)).limit(1);
+    const [row] = await db.select({ id: students3.id, status: students3.status }).from(students3).where((0, import_drizzle_orm8.eq)(students3.id, linkedEntityId)).limit(1);
     return { exists: Boolean(row && row.status !== "removed"), mustReset: false };
   }
   return { exists: false, mustReset: false };
@@ -5999,7 +6010,7 @@ var requireAuth = async (req, res, next) => {
             isDeleted: schools3.isDeleted,
             isSuspended: schools3.isSuspended,
             suspensionReason: schools3.suspensionReason
-          }).from(schools3).where(eq6(schools3.id, dbUser.linkedSchoolId)).limit(1) : Promise.resolve(null),
+          }).from(schools3).where((0, import_drizzle_orm8.eq)(schools3.id, dbUser.linkedSchoolId)).limit(1) : Promise.resolve(null),
           checkLinkedEntityStatus(dbUser.linkedRole, dbUser.linkedEntityId)
         ])
       );
@@ -6046,7 +6057,7 @@ var requireAuth = async (req, res, next) => {
 };
 
 // src/services/analyticsService.ts
-import { and as and3, asc as asc2, eq as eq7, inArray as inArray2 } from "drizzle-orm";
+var import_drizzle_orm9 = require("drizzle-orm");
 
 // src/lib/grading.ts
 var ASSESSMENT_TYPES = ["Test 1", "Test 2", "End of Term Test"];
@@ -6293,7 +6304,7 @@ function normalizeSubjectName(name) {
 }
 async function computeSchoolPeriodMetrics(params) {
   const { schoolId, academicYear, term, assessmentType, gradeLevelFilter } = params;
-  const [school] = await db.select().from(schools3).where(and3(eq7(schools3.id, schoolId), eq7(schools3.isDeleted, 0))).limit(1);
+  const [school] = await db.select().from(schools3).where((0, import_drizzle_orm9.and)((0, import_drizzle_orm9.eq)(schools3.id, schoolId), (0, import_drizzle_orm9.eq)(schools3.isDeleted, 0))).limit(1);
   if (!school) return null;
   const [enrRows, schoolSubjects, assignRows, termMarkRows, schoolTeachers] = await Promise.all([
     db.select({
@@ -6302,22 +6313,22 @@ async function computeSchoolPeriodMetrics(params) {
       gradeLevel: studentEnrollments3.gradeLevel,
       className: studentEnrollments3.className,
       gender: students3.gender
-    }).from(studentEnrollments3).innerJoin(students3, eq7(studentEnrollments3.studentId, students3.id)).where(
-      and3(
-        eq7(studentEnrollments3.schoolId, schoolId),
-        eq7(studentEnrollments3.academicYear, academicYear)
+    }).from(studentEnrollments3).innerJoin(students3, (0, import_drizzle_orm9.eq)(studentEnrollments3.studentId, students3.id)).where(
+      (0, import_drizzle_orm9.and)(
+        (0, import_drizzle_orm9.eq)(studentEnrollments3.schoolId, schoolId),
+        (0, import_drizzle_orm9.eq)(studentEnrollments3.academicYear, academicYear)
       )
     ),
-    db.select().from(subjects3).where(eq7(subjects3.schoolId, schoolId)).orderBy(asc2(subjects3.subjectName)),
-    db.select().from(teacherAssignments3).where(eq7(teacherAssignments3.schoolId, schoolId)),
+    db.select().from(subjects3).where((0, import_drizzle_orm9.eq)(subjects3.schoolId, schoolId)).orderBy((0, import_drizzle_orm9.asc)(subjects3.subjectName)),
+    db.select().from(teacherAssignments3).where((0, import_drizzle_orm9.eq)(teacherAssignments3.schoolId, schoolId)),
     db.select().from(marks3).where(
-      and3(
-        eq7(marks3.schoolId, schoolId),
-        eq7(marks3.academicYear, academicYear),
-        eq7(marks3.term, term)
+      (0, import_drizzle_orm9.and)(
+        (0, import_drizzle_orm9.eq)(marks3.schoolId, schoolId),
+        (0, import_drizzle_orm9.eq)(marks3.academicYear, academicYear),
+        (0, import_drizzle_orm9.eq)(marks3.term, term)
       )
     ),
-    db.select({ id: teachers3.id }).from(teachers3).where(eq7(teachers3.schoolId, schoolId))
+    db.select({ id: teachers3.id }).from(teachers3).where((0, import_drizzle_orm9.eq)(teachers3.schoolId, schoolId))
   ]);
   const filteredEnr = gradeLevelFilter ? enrRows.filter((e) => e.gradeLevel === gradeLevelFilter) : enrRows;
   const enrById = new Map(filteredEnr.map((e) => [e.enrollmentId, e]));
@@ -6696,14 +6707,14 @@ async function getSchoolAcademicPeriods(schoolId) {
       academicYear: studentEnrollments3.academicYear,
       gradeLevel: studentEnrollments3.gradeLevel,
       className: studentEnrollments3.className
-    }).from(studentEnrollments3).where(eq7(studentEnrollments3.schoolId, schoolId)),
+    }).from(studentEnrollments3).where((0, import_drizzle_orm9.eq)(studentEnrollments3.schoolId, schoolId)),
     db.select({
       academicYear: marks3.academicYear,
       term: marks3.term,
       assessmentType: marks3.assessmentType
-    }).from(marks3).where(eq7(marks3.schoolId, schoolId)),
-    db.select().from(gradeLevels3).where(eq7(gradeLevels3.schoolId, schoolId)),
-    db.select().from(classNames3).where(eq7(classNames3.schoolId, schoolId))
+    }).from(marks3).where((0, import_drizzle_orm9.eq)(marks3.schoolId, schoolId)),
+    db.select().from(gradeLevels3).where((0, import_drizzle_orm9.eq)(gradeLevels3.schoolId, schoolId)),
+    db.select().from(classNames3).where((0, import_drizzle_orm9.eq)(classNames3.schoolId, schoolId))
   ]);
   const years = Array.from(
     /* @__PURE__ */ new Set([...enrRows.map((e) => e.academicYear), ...markRows.map((m) => m.academicYear)])
@@ -6837,14 +6848,14 @@ async function buildResultComparisonAnalysis(params) {
     };
   }
   const [enrRows, markRows, stuRows, subRows, assignRows] = await Promise.all([
-    db.select().from(studentEnrollments3).where(inArray2(studentEnrollments3.schoolId, targetSchoolIds)),
-    db.select().from(marks3).where(inArray2(marks3.schoolId, targetSchoolIds)),
-    db.select().from(students3).where(inArray2(students3.schoolId, targetSchoolIds)),
-    db.select().from(subjects3).where(inArray2(subjects3.schoolId, targetSchoolIds)),
+    db.select().from(studentEnrollments3).where((0, import_drizzle_orm9.inArray)(studentEnrollments3.schoolId, targetSchoolIds)),
+    db.select().from(marks3).where((0, import_drizzle_orm9.inArray)(marks3.schoolId, targetSchoolIds)),
+    db.select().from(students3).where((0, import_drizzle_orm9.inArray)(students3.schoolId, targetSchoolIds)),
+    db.select().from(subjects3).where((0, import_drizzle_orm9.inArray)(subjects3.schoolId, targetSchoolIds)),
     teacherId ? db.select().from(teacherAssignments3).where(
-      and3(
-        inArray2(teacherAssignments3.schoolId, targetSchoolIds),
-        eq7(teacherAssignments3.teacherId, teacherId)
+      (0, import_drizzle_orm9.and)(
+        (0, import_drizzle_orm9.inArray)(teacherAssignments3.schoolId, targetSchoolIds),
+        (0, import_drizzle_orm9.eq)(teacherAssignments3.teacherId, teacherId)
       )
     ) : Promise.resolve([])
   ]);
@@ -7285,9 +7296,9 @@ var WEAK_SECRET_CODES = /* @__PURE__ */ new Set([
 ]);
 function generateMemorableSecretCode() {
   for (let i = 0; i < 30; i++) {
-    const pattern = crypto3.randomInt(0, 4);
-    const a = crypto3.randomInt(1, 10);
-    let b = crypto3.randomInt(0, 10);
+    const pattern = import_crypto3.default.randomInt(0, 4);
+    const a = import_crypto3.default.randomInt(1, 10);
+    let b = import_crypto3.default.randomInt(0, 10);
     if (b === a) b = (a + 3) % 10;
     let code = "";
     if (pattern === 0) {
@@ -7304,7 +7315,7 @@ function generateMemorableSecretCode() {
       return code;
     }
   }
-  return `${crypto3.randomInt(2, 9)}${crypto3.randomInt(1, 9)}`.repeat(2);
+  return `${import_crypto3.default.randomInt(2, 9)}${import_crypto3.default.randomInt(1, 9)}`.repeat(2);
 }
 async function verifyAdminSecretWithLockout(adminRow, providedCode) {
   if (adminRow.secretLockedUntil && adminRow.secretLockedUntil > /* @__PURE__ */ new Date()) {
@@ -7325,41 +7336,41 @@ async function verifyAdminSecretWithLockout(adminRow, providedCode) {
       error: "No secret proof code is configured yet. Complete setup first."
     };
   }
-  const matches = await bcrypt3.compare(providedCode, adminRow.secretCodeHash);
+  const matches = await import_bcryptjs3.default.compare(providedCode, adminRow.secretCodeHash);
   if (!matches) {
     const nextAttempts = (adminRow.secretVerifyAttempts ?? 0) + 1;
     if (nextAttempts >= 5) {
       await db.update(admins3).set({
         secretVerifyAttempts: 0,
         secretLockedUntil: new Date(Date.now() + 15 * 60 * 1e3)
-      }).where(eq8(admins3.id, adminRow.id));
+      }).where((0, import_drizzle_orm10.eq)(admins3.id, adminRow.id));
       return {
         ok: false,
         status: 429,
         error: "Too many failed secret code attempts. Verification locked for 15 minutes."
       };
     }
-    await db.update(admins3).set({ secretVerifyAttempts: nextAttempts }).where(eq8(admins3.id, adminRow.id));
+    await db.update(admins3).set({ secretVerifyAttempts: nextAttempts }).where((0, import_drizzle_orm10.eq)(admins3.id, adminRow.id));
     return {
       ok: false,
       status: 401,
       error: `Incorrect secret proof code. ${5 - nextAttempts} attempt(s) left before lockout.`
     };
   }
-  await db.update(admins3).set({ secretVerifyAttempts: 0, secretLockedUntil: null }).where(eq8(admins3.id, adminRow.id));
+  await db.update(admins3).set({ secretVerifyAttempts: 0, secretLockedUntil: null }).where((0, import_drizzle_orm10.eq)(admins3.id, adminRow.id));
   return { ok: true };
 }
 async function wipeDemoPlatformDefaults() {
-  const demoSchoolsList = await db.select({ id: schools3.id }).from(schools3).where(eq8(schools3.isDemo, 1));
+  const demoSchoolsList = await db.select({ id: schools3.id }).from(schools3).where((0, import_drizzle_orm10.eq)(schools3.isDemo, 1));
   const demoSchoolIds = demoSchoolsList.map((s) => s.id);
   if (demoSchoolIds.length > 0) {
-    await db.delete(trustedDevices3).where(inArray3(trustedDevices3.schoolId, demoSchoolIds));
-    await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where(inArray3(users3.linkedSchoolId, demoSchoolIds));
+    await db.delete(trustedDevices3).where((0, import_drizzle_orm10.inArray)(trustedDevices3.schoolId, demoSchoolIds));
+    await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where((0, import_drizzle_orm10.inArray)(users3.linkedSchoolId, demoSchoolIds));
   }
-  const deletedSchools = await deleteReturning(db, schools3, eq8(schools3.isDemo, 1));
-  const deletedDebs = await deleteReturning(db, debsOfficers3, eq8(debsOfficers3.isDemo, 1));
-  const deletedPeo = await deleteReturning(db, peoOfficers3, eq8(peoOfficers3.isDemo, 1));
-  const deletedDistrictAdmins = await deleteReturning(db, districtAdmins3, eq8(districtAdmins3.isDemo, 1));
+  const deletedSchools = await deleteReturning(db, schools3, (0, import_drizzle_orm10.eq)(schools3.isDemo, 1));
+  const deletedDebs = await deleteReturning(db, debsOfficers3, (0, import_drizzle_orm10.eq)(debsOfficers3.isDemo, 1));
+  const deletedPeo = await deleteReturning(db, peoOfficers3, (0, import_drizzle_orm10.eq)(peoOfficers3.isDemo, 1));
+  const deletedDistrictAdmins = await deleteReturning(db, districtAdmins3, (0, import_drizzle_orm10.eq)(districtAdmins3.isDemo, 1));
   const deletedRequests = await deleteReturning(db, demoVersionRequests3, void 0);
   return {
     demoSchoolsRemoved: deletedSchools.length,
@@ -7369,11 +7380,11 @@ async function wipeDemoPlatformDefaults() {
     demoRequestsRemoved: deletedRequests.length
   };
 }
-var adminRouter = Router();
+var adminRouter = (0, import_express.Router)();
 async function getAdminActorName(req) {
   const entityId = req.dbUser?.linkedEntityId ?? null;
   if (entityId) {
-    const [row] = await db.select({ id: admins3.id, fullName: admins3.fullName }).from(admins3).where(eq8(admins3.id, entityId)).limit(1);
+    const [row] = await db.select({ id: admins3.id, fullName: admins3.fullName }).from(admins3).where((0, import_drizzle_orm10.eq)(admins3.id, entityId)).limit(1);
     if (row) return { id: row.id, name: toUpperName(row.fullName) };
   }
   return { id: entityId, name: toUpperName(req.dbUser?.displayName || req.dbUser?.email || "Super Admin") };
@@ -7392,13 +7403,13 @@ async function logAdminAction(req, action, targetType, targetId, targetName, det
   });
 }
 async function revokeSchoolSessions(schoolId) {
-  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where(and4(eq8(users3.linkedSchoolId, schoolId), ne(users3.linkedRole, "admin")));
+  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(users3.linkedSchoolId, schoolId), (0, import_drizzle_orm10.ne)(users3.linkedRole, "admin")));
 }
 async function revokeEntitySessions(role, entityId) {
-  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where(and4(eq8(users3.linkedRole, role), eq8(users3.linkedEntityId, entityId)));
+  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(users3.linkedRole, role), (0, import_drizzle_orm10.eq)(users3.linkedEntityId, entityId)));
 }
 async function evaluateSchoolsCompliance(targetSchoolId) {
-  const schoolQuery = targetSchoolId ? db.select().from(schools3).where(and4(eq8(schools3.isDeleted, 0), eq8(schools3.id, targetSchoolId))) : db.select().from(schools3).where(eq8(schools3.isDeleted, 0)).orderBy(asc3(schools3.schoolName));
+  const schoolQuery = targetSchoolId ? db.select().from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0), (0, import_drizzle_orm10.eq)(schools3.id, targetSchoolId))) : db.select().from(schools3).where((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0)).orderBy((0, import_drizzle_orm10.asc)(schools3.schoolName));
   const [
     schoolRows,
     allPayments,
@@ -7504,14 +7515,14 @@ adminRouter.get("/dashboard", requireAuth, async (req, res) => {
       [{ value: peoCount }],
       [{ value: debsCount }]
     ] = await Promise.all([
-      db.select().from(schools3).orderBy(asc3(schools3.schoolName)),
+      db.select().from(schools3).orderBy((0, import_drizzle_orm10.asc)(schools3.schoolName)),
       db.select().from(schoolPayments3),
-      db.select().from(schoolPaymentSubmissions3).orderBy(desc2(schoolPaymentSubmissions3.submittedAt)),
-      db.select().from(adminAuditLogs3).orderBy(desc2(adminAuditLogs3.createdAt)).limit(15),
-      db.select({ value: count2() }).from(admins3),
-      db.select({ value: count2() }).from(districtAdmins3),
-      db.select({ value: count2() }).from(peoOfficers3),
-      db.select({ value: count2() }).from(debsOfficers3)
+      db.select().from(schoolPaymentSubmissions3).orderBy((0, import_drizzle_orm10.desc)(schoolPaymentSubmissions3.submittedAt)),
+      db.select().from(adminAuditLogs3).orderBy((0, import_drizzle_orm10.desc)(adminAuditLogs3.createdAt)).limit(15),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(admins3),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(districtAdmins3),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(peoOfficers3),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(debsOfficers3)
     ]);
     const liveSchools = allSchools.filter((s) => s.isDeleted === 0);
     const liveSchoolIds = liveSchools.map((s) => s.id);
@@ -7527,25 +7538,25 @@ adminRouter.get("/dashboard", requireAuth, async (req, res) => {
       [{ value: tResets }],
       [{ value: pResets }]
     ] = liveSchoolIds.length ? await Promise.all([
-      db.select({ value: count2() }).from(teachers3).where(inArray3(teachers3.schoolId, liveSchoolIds)),
-      db.select({ value: count2() }).from(students3).where(inArray3(students3.schoolId, liveSchoolIds)),
-      db.select({ value: count2() }).from(parents3).where(inArray3(parents3.schoolId, liveSchoolIds)),
-      db.select({ value: count2() }).from(headteachers3).where(inArray3(headteachers3.schoolId, liveSchoolIds)),
-      db.select({ value: count2() }).from(schoolIt3).where(inArray3(schoolIt3.schoolId, liveSchoolIds)),
-      db.select({ value: count2() }).from(headteachers3).where(
-        and4(
-          inArray3(headteachers3.schoolId, liveSchoolIds),
-          or(eq8(headteachers3.requiresReset, 1), eq8(headteachers3.mustChangePassword, 1))
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(teachers3).where((0, import_drizzle_orm10.inArray)(teachers3.schoolId, liveSchoolIds)),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(students3).where((0, import_drizzle_orm10.inArray)(students3.schoolId, liveSchoolIds)),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(parents3).where((0, import_drizzle_orm10.inArray)(parents3.schoolId, liveSchoolIds)),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(headteachers3).where((0, import_drizzle_orm10.inArray)(headteachers3.schoolId, liveSchoolIds)),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(schoolIt3).where((0, import_drizzle_orm10.inArray)(schoolIt3.schoolId, liveSchoolIds)),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(headteachers3).where(
+        (0, import_drizzle_orm10.and)(
+          (0, import_drizzle_orm10.inArray)(headteachers3.schoolId, liveSchoolIds),
+          (0, import_drizzle_orm10.or)((0, import_drizzle_orm10.eq)(headteachers3.requiresReset, 1), (0, import_drizzle_orm10.eq)(headteachers3.mustChangePassword, 1))
         )
       ),
-      db.select({ value: count2() }).from(schoolIt3).where(
-        and4(
-          inArray3(schoolIt3.schoolId, liveSchoolIds),
-          or(eq8(schoolIt3.requiresReset, 1), eq8(schoolIt3.forcePasswordChange, 1))
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(schoolIt3).where(
+        (0, import_drizzle_orm10.and)(
+          (0, import_drizzle_orm10.inArray)(schoolIt3.schoolId, liveSchoolIds),
+          (0, import_drizzle_orm10.or)((0, import_drizzle_orm10.eq)(schoolIt3.requiresReset, 1), (0, import_drizzle_orm10.eq)(schoolIt3.forcePasswordChange, 1))
         )
       ),
-      db.select({ value: count2() }).from(teachers3).where(and4(inArray3(teachers3.schoolId, liveSchoolIds), eq8(teachers3.requiresReset, 1))),
-      db.select({ value: count2() }).from(parents3).where(and4(inArray3(parents3.schoolId, liveSchoolIds), eq8(parents3.requiresReset, 1)))
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(teachers3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.inArray)(teachers3.schoolId, liveSchoolIds), (0, import_drizzle_orm10.eq)(teachers3.requiresReset, 1))),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(parents3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.inArray)(parents3.schoolId, liveSchoolIds), (0, import_drizzle_orm10.eq)(parents3.requiresReset, 1)))
     ]) : [
       [{ value: 0 }],
       [{ value: 0 }],
@@ -7598,9 +7609,9 @@ adminRouter.get("/schools", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
     const [plans, allSchools, paymentRows, submissionRows, allHt, allIt, allTeachers, allStudents] = await Promise.all([
-      db.select().from(pricingPlans3).orderBy(asc3(pricingPlans3.sortOrder)),
-      db.select().from(schools3).orderBy(asc3(schools3.schoolName)),
-      db.select().from(schoolPayments3).orderBy(desc2(schoolPayments3.id)),
+      db.select().from(pricingPlans3).orderBy((0, import_drizzle_orm10.asc)(pricingPlans3.sortOrder)),
+      db.select().from(schools3).orderBy((0, import_drizzle_orm10.asc)(schools3.schoolName)),
+      db.select().from(schoolPayments3).orderBy((0, import_drizzle_orm10.desc)(schoolPayments3.id)),
       db.select().from(schoolPaymentSubmissions3),
       db.select({ id: headteachers3.id, schoolId: headteachers3.schoolId }).from(headteachers3),
       db.select({ id: schoolIt3.id, schoolId: schoolIt3.schoolId }).from(schoolIt3),
@@ -7657,7 +7668,7 @@ adminRouter.post("/schools", requireAuth, async (req, res) => {
     if (!["primary", "secondary", "both", "combined"].includes(schoolLevel)) {
       return res.status(400).json({ error: "Invalid school level." });
     }
-    const [dupCode] = await db.select({ id: schools3.id, schoolName: schools3.schoolName, district: schools3.district }).from(schools3).where(and4(eq8(schools3.isDeleted, 0), sql3`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`)).limit(1);
+    const [dupCode] = await db.select({ id: schools3.id, schoolName: schools3.schoolName, district: schools3.district }).from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0), import_drizzle_orm10.sql`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`)).limit(1);
     if (dupCode) {
       return res.status(409).json({
         error: `School Center Code "${schoolCode}" is already registered to ${dupCode.schoolName} (${dupCode.district || "Unknown District"}).`
@@ -7705,15 +7716,15 @@ adminRouter.put("/schools/:id", requireAuth, async (req, res) => {
         error: "Province, district, school name, and school center code are required."
       });
     }
-    const [existing] = await db.select().from(schools3).where(and4(eq8(schools3.id, id), eq8(schools3.isDeleted, 0))).limit(1);
+    const [existing] = await db.select().from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.id, id), (0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))).limit(1);
     if (!existing) {
       return res.status(404).json({ error: "School not found." });
     }
     const [dupCode] = await db.select({ id: schools3.id, schoolName: schools3.schoolName, district: schools3.district }).from(schools3).where(
-      and4(
-        eq8(schools3.isDeleted, 0),
-        ne(schools3.id, id),
-        sql3`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`
+      (0, import_drizzle_orm10.and)(
+        (0, import_drizzle_orm10.eq)(schools3.isDeleted, 0),
+        (0, import_drizzle_orm10.ne)(schools3.id, id),
+        import_drizzle_orm10.sql`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`
       )
     ).limit(1);
     if (dupCode) {
@@ -7735,7 +7746,7 @@ adminRouter.put("/schools/:id", requireAuth, async (req, res) => {
         complianceStatus: ["compliant", "warning", "non_compliant"].includes(complianceStatus) ? complianceStatus : existing.complianceStatus,
         complianceNotes
       },
-      eq8(schools3.id, id)
+      (0, import_drizzle_orm10.eq)(schools3.id, id)
     );
     await logAdminAction(
       req,
@@ -7766,7 +7777,7 @@ adminRouter.post("/schools/:id/suspend", requireAuth, async (req, res) => {
         complianceStatus: "non_compliant",
         complianceNotes: reason
       },
-      eq8(schools3.id, id)
+      (0, import_drizzle_orm10.eq)(schools3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "School not found." });
     await revokeSchoolSessions(id);
@@ -7791,7 +7802,7 @@ adminRouter.post("/schools/:id/activate", requireAuth, async (req, res) => {
         complianceStatus: "compliant",
         complianceNotes: "Cleared by Super Admin"
       },
-      eq8(schools3.id, id)
+      (0, import_drizzle_orm10.eq)(schools3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "School not found." });
     await logAdminAction(
@@ -7821,7 +7832,7 @@ adminRouter.post("/schools/:id/restore", requireAuth, async (req, res) => {
         suspensionReason: null,
         suspendedAt: null
       },
-      eq8(schools3.id, id)
+      (0, import_drizzle_orm10.eq)(schools3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "School not found." });
     await logAdminAction(
@@ -7843,11 +7854,11 @@ adminRouter.delete("/schools/:id", requireAuth, async (req, res) => {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid school ID." });
     const mode = String(req.query.mode ?? req.body?.mode ?? "remove").trim();
-    const [existing] = await db.select().from(schools3).where(eq8(schools3.id, id)).limit(1);
+    const [existing] = await db.select().from(schools3).where((0, import_drizzle_orm10.eq)(schools3.id, id)).limit(1);
     if (!existing) return res.status(404).json({ error: "School not found." });
     await revokeSchoolSessions(id);
     if (mode === "permanent") {
-      await db.delete(schools3).where(eq8(schools3.id, id));
+      await db.delete(schools3).where((0, import_drizzle_orm10.eq)(schools3.id, id));
       await logAdminAction(
         req,
         "Permanently Delete School",
@@ -7863,7 +7874,7 @@ adminRouter.delete("/schools/:id", requireAuth, async (req, res) => {
       isSuspended: 0,
       complianceStatus: "non_compliant",
       complianceNotes: existing.complianceNotes || "Removed from active registry"
-    }).where(eq8(schools3.id, id));
+    }).where((0, import_drizzle_orm10.eq)(schools3.id, id));
     await logAdminAction(
       req,
       "Remove School",
@@ -7913,7 +7924,7 @@ adminRouter.post("/compliance/run", requireAuth, async (req, res) => {
           suspensionReason: `Automated compliance suspension: ${notes}`,
           suspendedAt: now
         } : {}
-      }).where(eq8(schools3.id, c.schoolId));
+      }).where((0, import_drizzle_orm10.eq)(schools3.id, c.schoolId));
       if (shouldSuspend) {
         await revokeSchoolSessions(c.schoolId);
         suspendedCount++;
@@ -7942,7 +7953,7 @@ adminRouter.post("/compliance/enforce", requireAuth, async (req, res) => {
     if (schoolIds.length === 0 || !["suspend", "remove", "delete", "clear"].includes(command)) {
       return res.status(400).json({ error: "Valid schoolIds and enforcement command required." });
     }
-    const targets = await db.select().from(schools3).where(inArray3(schools3.id, schoolIds));
+    const targets = await db.select().from(schools3).where((0, import_drizzle_orm10.inArray)(schools3.id, schoolIds));
     for (const s of targets) {
       if (command === "suspend") {
         await db.update(schools3).set({
@@ -7951,7 +7962,7 @@ adminRouter.post("/compliance/enforce", requireAuth, async (req, res) => {
           suspendedAt: /* @__PURE__ */ new Date(),
           complianceStatus: "non_compliant",
           complianceNotes: reason
-        }).where(eq8(schools3.id, s.id));
+        }).where((0, import_drizzle_orm10.eq)(schools3.id, s.id));
         await revokeSchoolSessions(s.id);
       } else if (command === "remove") {
         await revokeSchoolSessions(s.id);
@@ -7960,10 +7971,10 @@ adminRouter.post("/compliance/enforce", requireAuth, async (req, res) => {
           isSuspended: 0,
           complianceStatus: "non_compliant",
           complianceNotes: reason
-        }).where(eq8(schools3.id, s.id));
+        }).where((0, import_drizzle_orm10.eq)(schools3.id, s.id));
       } else if (command === "delete") {
         await revokeSchoolSessions(s.id);
-        await db.delete(schools3).where(eq8(schools3.id, s.id));
+        await db.delete(schools3).where((0, import_drizzle_orm10.eq)(schools3.id, s.id));
       } else if (command === "clear") {
         await db.update(schools3).set({
           isSuspended: 0,
@@ -7971,7 +7982,7 @@ adminRouter.post("/compliance/enforce", requireAuth, async (req, res) => {
           suspendedAt: null,
           complianceStatus: "compliant",
           complianceNotes: "Cleared by Super Admin"
-        }).where(eq8(schools3.id, s.id));
+        }).where((0, import_drizzle_orm10.eq)(schools3.id, s.id));
       }
       await logAdminAction(
         req,
@@ -8029,7 +8040,7 @@ adminRouter.put("/pricing-plans/:id", requireAuth, async (req, res) => {
       db,
       pricingPlans3,
       { planName, planCode, price, billingPeriod, description, isActive },
-      eq8(pricingPlans3.id, id)
+      (0, import_drizzle_orm10.eq)(pricingPlans3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "Pricing plan not found." });
     await logAdminAction(
@@ -8050,11 +8061,11 @@ adminRouter.delete("/pricing-plans/:id", requireAuth, async (req, res) => {
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid pricing plan ID." });
-    const [{ value: inUse }] = await db.select({ value: count2() }).from(schools3).where(eq8(schools3.pricingPlanId, id));
+    const [{ value: inUse }] = await db.select({ value: (0, import_drizzle_orm10.count)() }).from(schools3).where((0, import_drizzle_orm10.eq)(schools3.pricingPlanId, id));
     if (Number(inUse) > 0) {
       return res.status(400).json({ error: "Cannot delete plan assigned to existing schools. Deactivate it instead." });
     }
-    const [deleted] = await deleteReturning(db, pricingPlans3, eq8(pricingPlans3.id, id));
+    const [deleted] = await deleteReturning(db, pricingPlans3, (0, import_drizzle_orm10.eq)(pricingPlans3.id, id));
     if (!deleted) return res.status(404).json({ error: "Pricing plan not found." });
     await logAdminAction(req, "Delete Pricing Plan", "plan", id, deleted.planName, null);
     res.json({ success: true });
@@ -8096,7 +8107,7 @@ adminRouter.post("/payments", requireAuth, async (req, res) => {
     if (!["pending", "partial", "paid"].includes(paymentStatus)) {
       return res.status(400).json({ error: "Invalid payment status." });
     }
-    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where(and4(eq8(schools3.id, schoolId), eq8(schools3.isDeleted, 0))).limit(1);
+    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.id, schoolId), (0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))).limit(1);
     if (!targetSchool) {
       return res.status(404).json({ error: "Selected school was not found." });
     }
@@ -8151,7 +8162,7 @@ adminRouter.put("/payments/:id", requireAuth, async (req, res) => {
         notes,
         updatedAt: /* @__PURE__ */ new Date()
       },
-      eq8(schoolPayments3.id, id)
+      (0, import_drizzle_orm10.eq)(schoolPayments3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "Invoice record not found." });
     await logAdminAction(
@@ -8172,7 +8183,7 @@ adminRouter.delete("/payments/:id", requireAuth, async (req, res) => {
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid invoice ID." });
-    const [deleted] = await deleteReturning(db, schoolPayments3, eq8(schoolPayments3.id, id));
+    const [deleted] = await deleteReturning(db, schoolPayments3, (0, import_drizzle_orm10.eq)(schoolPayments3.id, id));
     if (!deleted) return res.status(404).json({ error: "Invoice record not found." });
     await logAdminAction(
       req,
@@ -8197,11 +8208,11 @@ adminRouter.post("/payment-submissions/:id/verify", requireAuth, async (req, res
     if (!["approved", "rejected"].includes(status)) {
       return res.status(400).json({ error: "Invalid verification status." });
     }
-    const [sub] = await db.select().from(schoolPaymentSubmissions3).where(eq8(schoolPaymentSubmissions3.id, id)).limit(1);
+    const [sub] = await db.select().from(schoolPaymentSubmissions3).where((0, import_drizzle_orm10.eq)(schoolPaymentSubmissions3.id, id)).limit(1);
     if (!sub) return res.status(404).json({ error: "Submission not found." });
-    await db.update(schoolPaymentSubmissions3).set({ verificationStatus: status, verificationNotes: notes }).where(eq8(schoolPaymentSubmissions3.id, id));
+    await db.update(schoolPaymentSubmissions3).set({ verificationStatus: status, verificationNotes: notes }).where((0, import_drizzle_orm10.eq)(schoolPaymentSubmissions3.id, id));
     if (status === "approved" && sub.schoolPaymentId) {
-      const [invoice] = await db.select().from(schoolPayments3).where(eq8(schoolPayments3.id, sub.schoolPaymentId)).limit(1);
+      const [invoice] = await db.select().from(schoolPayments3).where((0, import_drizzle_orm10.eq)(schoolPayments3.id, sub.schoolPaymentId)).limit(1);
       if (invoice) {
         const newPaid = Number(invoice.amountPaid || 0) + Number(sub.amount || 0);
         const newStatus = newPaid >= Number(invoice.amountDue || 0) ? "paid" : "partial";
@@ -8211,7 +8222,7 @@ adminRouter.post("/payment-submissions/:id/verify", requireAuth, async (req, res
           paymentDate: sub.paymentDate || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
           paymentReference: sub.transactionReference,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq8(schoolPayments3.id, invoice.id));
+        }).where((0, import_drizzle_orm10.eq)(schoolPayments3.id, invoice.id));
       }
     }
     await logAdminAction(
@@ -8230,10 +8241,10 @@ adminRouter.post("/payment-submissions/:id/verify", requireAuth, async (req, res
 adminRouter.get("/headteachers", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
-    const schoolRows = await db.select().from(schools3).where(eq8(schools3.isDeleted, 0)).orderBy(asc3(schools3.schoolName));
+    const schoolRows = await db.select().from(schools3).where((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0)).orderBy((0, import_drizzle_orm10.asc)(schools3.schoolName));
     const schoolMap = new Map(schoolRows.map((s) => [s.id, s.schoolName]));
     const liveIds = schoolRows.map((s) => s.id);
-    const rows = liveIds.length ? await db.select().from(headteachers3).where(inArray3(headteachers3.schoolId, liveIds)).orderBy(asc3(headteachers3.fullName)) : [];
+    const rows = liveIds.length ? await db.select().from(headteachers3).where((0, import_drizzle_orm10.inArray)(headteachers3.schoolId, liveIds)).orderBy((0, import_drizzle_orm10.asc)(headteachers3.fullName)) : [];
     res.json({
       headteachers: rows.map((h) => ({
         id: h.id,
@@ -8267,18 +8278,18 @@ adminRouter.post("/headteachers", requireAuth, async (req, res) => {
     if (!schoolId || !fullName || !phoneNumber || password.length < 6) {
       return res.status(400).json({ error: "School, full name, phone number, and password (min 6 chars) required." });
     }
-    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where(and4(eq8(schools3.id, schoolId), eq8(schools3.isDeleted, 0))).limit(1);
+    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.id, schoolId), (0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))).limit(1);
     if (!targetSchool) return res.status(404).json({ error: "Selected school was not found." });
     const [dup] = await db.select({ id: headteachers3.id }).from(headteachers3).where(
-      and4(
-        eq8(headteachers3.schoolId, schoolId),
-        email ? or(eq8(headteachers3.phoneNumber, phoneNumber), ciLike(headteachers3.email, email)) : eq8(headteachers3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm10.and)(
+        (0, import_drizzle_orm10.eq)(headteachers3.schoolId, schoolId),
+        email ? (0, import_drizzle_orm10.or)((0, import_drizzle_orm10.eq)(headteachers3.phoneNumber, phoneNumber), ciLike(headteachers3.email, email)) : (0, import_drizzle_orm10.eq)(headteachers3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
       return res.status(409).json({ error: "A headteacher with this phone number or email already exists at this school." });
     }
-    const hash = await bcrypt3.hash(password, 10);
+    const hash = await import_bcryptjs3.default.hash(password, 10);
     const [created] = await insertReturning(db, headteachers3, {
       schoolId,
       fullName,
@@ -8320,15 +8331,15 @@ adminRouter.put("/headteachers/:id", requireAuth, async (req, res) => {
     if (password && password.length < 6) {
       return res.status(400).json({ error: "New password must be at least 6 characters." });
     }
-    const [existing] = await db.select().from(headteachers3).where(eq8(headteachers3.id, id)).limit(1);
+    const [existing] = await db.select().from(headteachers3).where((0, import_drizzle_orm10.eq)(headteachers3.id, id)).limit(1);
     if (!existing) return res.status(404).json({ error: "Headteacher not found." });
-    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where(and4(eq8(schools3.id, schoolId), eq8(schools3.isDeleted, 0))).limit(1);
+    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.id, schoolId), (0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))).limit(1);
     if (!targetSchool) return res.status(404).json({ error: "Selected school was not found." });
     const [dup] = await db.select({ id: headteachers3.id }).from(headteachers3).where(
-      and4(
-        eq8(headteachers3.schoolId, schoolId),
-        ne(headteachers3.id, id),
-        email ? or(eq8(headteachers3.phoneNumber, phoneNumber), ciLike(headteachers3.email, email)) : eq8(headteachers3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm10.and)(
+        (0, import_drizzle_orm10.eq)(headteachers3.schoolId, schoolId),
+        (0, import_drizzle_orm10.ne)(headteachers3.id, id),
+        email ? (0, import_drizzle_orm10.or)((0, import_drizzle_orm10.eq)(headteachers3.phoneNumber, phoneNumber), ciLike(headteachers3.email, email)) : (0, import_drizzle_orm10.eq)(headteachers3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
@@ -8342,13 +8353,13 @@ adminRouter.put("/headteachers/:id", requireAuth, async (req, res) => {
       gender
     };
     if (password) {
-      updateSet.passwordHash = await bcrypt3.hash(password, 10);
+      updateSet.passwordHash = await import_bcryptjs3.default.hash(password, 10);
     }
     if (requiresReset !== void 0) {
       updateSet.requiresReset = requiresReset;
       updateSet.mustChangePassword = requiresReset;
     }
-    const [updated] = await updateReturning(db, headteachers3, updateSet, eq8(headteachers3.id, id));
+    const [updated] = await updateReturning(db, headteachers3, updateSet, (0, import_drizzle_orm10.eq)(headteachers3.id, id));
     if (existing.schoolId !== schoolId) {
       await revokeEntitySessions("headteacher", id);
     }
@@ -8370,12 +8381,12 @@ adminRouter.post("/headteachers/:id/reset-password", requireAuth, async (req, re
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid headteacher ID." });
-    const hash = await bcrypt3.hash("123456", 10);
+    const hash = await import_bcryptjs3.default.hash("123456", 10);
     const [updated] = await updateReturning(
       db,
       headteachers3,
       { passwordHash: hash, requiresReset: 1, mustChangePassword: 1 },
-      eq8(headteachers3.id, id)
+      (0, import_drizzle_orm10.eq)(headteachers3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "Headteacher not found." });
     await logAdminAction(req, "Reset Headteacher Password", "headteacher", id, updated.fullName, null);
@@ -8390,7 +8401,7 @@ adminRouter.delete("/headteachers/:id", requireAuth, async (req, res) => {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid headteacher ID." });
     await revokeEntitySessions("headteacher", id);
-    const [deleted] = await deleteReturning(db, headteachers3, eq8(headteachers3.id, id));
+    const [deleted] = await deleteReturning(db, headteachers3, (0, import_drizzle_orm10.eq)(headteachers3.id, id));
     if (!deleted) return res.status(404).json({ error: "Headteacher not found." });
     await logAdminAction(req, "Delete Headteacher", "headteacher", id, deleted.fullName, null);
     res.json({ success: true });
@@ -8401,10 +8412,10 @@ adminRouter.delete("/headteachers/:id", requireAuth, async (req, res) => {
 adminRouter.get("/school-it", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
-    const schoolRows = await db.select().from(schools3).where(eq8(schools3.isDeleted, 0)).orderBy(asc3(schools3.schoolName));
+    const schoolRows = await db.select().from(schools3).where((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0)).orderBy((0, import_drizzle_orm10.asc)(schools3.schoolName));
     const schoolMap = new Map(schoolRows.map((s) => [s.id, s.schoolName]));
     const liveIds = schoolRows.map((s) => s.id);
-    const rows = liveIds.length ? await db.select().from(schoolIt3).where(inArray3(schoolIt3.schoolId, liveIds)).orderBy(asc3(schoolIt3.fullName)) : [];
+    const rows = liveIds.length ? await db.select().from(schoolIt3).where((0, import_drizzle_orm10.inArray)(schoolIt3.schoolId, liveIds)).orderBy((0, import_drizzle_orm10.asc)(schoolIt3.fullName)) : [];
     res.json({
       officers: rows.map((o) => ({
         id: o.id,
@@ -8440,18 +8451,18 @@ adminRouter.post("/school-it", requireAuth, async (req, res) => {
     if (!schoolId || !fullName || !phoneNumber || password.length < 6) {
       return res.status(400).json({ error: "School, name, phone, and password (min 6 chars) are required." });
     }
-    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where(and4(eq8(schools3.id, schoolId), eq8(schools3.isDeleted, 0))).limit(1);
+    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.id, schoolId), (0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))).limit(1);
     if (!targetSchool) return res.status(404).json({ error: "Selected school was not found." });
     const [dup] = await db.select({ id: schoolIt3.id }).from(schoolIt3).where(
-      and4(
-        eq8(schoolIt3.schoolId, schoolId),
-        email ? or(eq8(schoolIt3.phoneNumber, phoneNumber), ciLike(schoolIt3.email, email)) : eq8(schoolIt3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm10.and)(
+        (0, import_drizzle_orm10.eq)(schoolIt3.schoolId, schoolId),
+        email ? (0, import_drizzle_orm10.or)((0, import_drizzle_orm10.eq)(schoolIt3.phoneNumber, phoneNumber), ciLike(schoolIt3.email, email)) : (0, import_drizzle_orm10.eq)(schoolIt3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
       return res.status(409).json({ error: "A School IT Officer with this phone number or email already exists at this school." });
     }
-    const hash = await bcrypt3.hash(password, 10);
+    const hash = await import_bcryptjs3.default.hash(password, 10);
     const [created] = await insertReturning(db, schoolIt3, {
       schoolId,
       fullName,
@@ -8495,15 +8506,15 @@ adminRouter.put("/school-it/:id", requireAuth, async (req, res) => {
     if (password && password.length < 6) {
       return res.status(400).json({ error: "New password must be at least 6 characters." });
     }
-    const [existing] = await db.select().from(schoolIt3).where(eq8(schoolIt3.id, id)).limit(1);
+    const [existing] = await db.select().from(schoolIt3).where((0, import_drizzle_orm10.eq)(schoolIt3.id, id)).limit(1);
     if (!existing) return res.status(404).json({ error: "School IT Officer not found." });
-    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where(and4(eq8(schools3.id, schoolId), eq8(schools3.isDeleted, 0))).limit(1);
+    const [targetSchool] = await db.select({ id: schools3.id }).from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.id, schoolId), (0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))).limit(1);
     if (!targetSchool) return res.status(404).json({ error: "Selected school was not found." });
     const [dup] = await db.select({ id: schoolIt3.id }).from(schoolIt3).where(
-      and4(
-        eq8(schoolIt3.schoolId, schoolId),
-        ne(schoolIt3.id, id),
-        email ? or(eq8(schoolIt3.phoneNumber, phoneNumber), ciLike(schoolIt3.email, email)) : eq8(schoolIt3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm10.and)(
+        (0, import_drizzle_orm10.eq)(schoolIt3.schoolId, schoolId),
+        (0, import_drizzle_orm10.ne)(schoolIt3.id, id),
+        email ? (0, import_drizzle_orm10.or)((0, import_drizzle_orm10.eq)(schoolIt3.phoneNumber, phoneNumber), ciLike(schoolIt3.email, email)) : (0, import_drizzle_orm10.eq)(schoolIt3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
@@ -8520,13 +8531,13 @@ adminRouter.put("/school-it/:id", requireAuth, async (req, res) => {
       updateSet.roleType = roleType;
     }
     if (password) {
-      updateSet.passwordHash = await bcrypt3.hash(password, 10);
+      updateSet.passwordHash = await import_bcryptjs3.default.hash(password, 10);
     }
     if (forcePasswordChange !== void 0) {
       updateSet.forcePasswordChange = forcePasswordChange;
       updateSet.requiresReset = forcePasswordChange;
     }
-    const [updated] = await updateReturning(db, schoolIt3, updateSet, eq8(schoolIt3.id, id));
+    const [updated] = await updateReturning(db, schoolIt3, updateSet, (0, import_drizzle_orm10.eq)(schoolIt3.id, id));
     if (existing.schoolId !== schoolId) {
       await revokeEntitySessions("school_it", id);
     }
@@ -8548,12 +8559,12 @@ adminRouter.post("/school-it/:id/reset-password", requireAuth, async (req, res) 
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid School IT Officer ID." });
-    const hash = await bcrypt3.hash("123456", 10);
+    const hash = await import_bcryptjs3.default.hash("123456", 10);
     const [updated] = await updateReturning(
       db,
       schoolIt3,
       { passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 },
-      eq8(schoolIt3.id, id)
+      (0, import_drizzle_orm10.eq)(schoolIt3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "School IT Officer not found." });
     await logAdminAction(req, "Reset School IT Password", "school_it", id, updated.fullName, null);
@@ -8568,7 +8579,7 @@ adminRouter.delete("/school-it/:id", requireAuth, async (req, res) => {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid School IT Officer ID." });
     await revokeEntitySessions("school_it", id);
-    const [deleted] = await deleteReturning(db, schoolIt3, eq8(schoolIt3.id, id));
+    const [deleted] = await deleteReturning(db, schoolIt3, (0, import_drizzle_orm10.eq)(schoolIt3.id, id));
     if (!deleted) return res.status(404).json({ error: "School IT Officer not found." });
     await logAdminAction(req, "Delete School IT Officer", "school_it", id, deleted.fullName, null);
     res.json({ success: true });
@@ -8579,17 +8590,17 @@ adminRouter.delete("/school-it/:id", requireAuth, async (req, res) => {
 adminRouter.get("/directory", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
-    const schoolRows = await db.select().from(schools3).where(eq8(schools3.isDeleted, 0));
+    const schoolRows = await db.select().from(schools3).where((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0));
     const schoolMap = new Map(schoolRows.map((s) => [s.id, s.schoolName]));
     const liveIds = schoolRows.map((s) => s.id);
     const [allTeachers, allStudents, allParents, allAdmins, allHt, allIt, logs] = await Promise.all([
-      liveIds.length ? db.select().from(teachers3).where(inArray3(teachers3.schoolId, liveIds)).orderBy(asc3(teachers3.fullName)) : Promise.resolve([]),
-      liveIds.length ? db.select().from(students3).where(inArray3(students3.schoolId, liveIds)).orderBy(asc3(students3.fullName)) : Promise.resolve([]),
-      liveIds.length ? db.select().from(parents3).where(inArray3(parents3.schoolId, liveIds)).orderBy(asc3(parents3.fullName)) : Promise.resolve([]),
-      db.select().from(admins3).orderBy(asc3(admins3.fullName)),
-      liveIds.length ? db.select().from(headteachers3).where(inArray3(headteachers3.schoolId, liveIds)).orderBy(asc3(headteachers3.fullName)) : Promise.resolve([]),
-      liveIds.length ? db.select().from(schoolIt3).where(inArray3(schoolIt3.schoolId, liveIds)).orderBy(asc3(schoolIt3.fullName)) : Promise.resolve([]),
-      db.select().from(adminAuditLogs3).orderBy(desc2(adminAuditLogs3.createdAt)).limit(100)
+      liveIds.length ? db.select().from(teachers3).where((0, import_drizzle_orm10.inArray)(teachers3.schoolId, liveIds)).orderBy((0, import_drizzle_orm10.asc)(teachers3.fullName)) : Promise.resolve([]),
+      liveIds.length ? db.select().from(students3).where((0, import_drizzle_orm10.inArray)(students3.schoolId, liveIds)).orderBy((0, import_drizzle_orm10.asc)(students3.fullName)) : Promise.resolve([]),
+      liveIds.length ? db.select().from(parents3).where((0, import_drizzle_orm10.inArray)(parents3.schoolId, liveIds)).orderBy((0, import_drizzle_orm10.asc)(parents3.fullName)) : Promise.resolve([]),
+      db.select().from(admins3).orderBy((0, import_drizzle_orm10.asc)(admins3.fullName)),
+      liveIds.length ? db.select().from(headteachers3).where((0, import_drizzle_orm10.inArray)(headteachers3.schoolId, liveIds)).orderBy((0, import_drizzle_orm10.asc)(headteachers3.fullName)) : Promise.resolve([]),
+      liveIds.length ? db.select().from(schoolIt3).where((0, import_drizzle_orm10.inArray)(schoolIt3.schoolId, liveIds)).orderBy((0, import_drizzle_orm10.asc)(schoolIt3.fullName)) : Promise.resolve([]),
+      db.select().from(adminAuditLogs3).orderBy((0, import_drizzle_orm10.desc)(adminAuditLogs3.createdAt)).limit(100)
     ]);
     const pendingResets = [
       ...allHt.filter((h) => h.requiresReset === 1 || h.mustChangePassword === 1).map((h) => ({
@@ -8686,7 +8697,7 @@ adminRouter.post("/administrators", requireAuth, async (req, res) => {
     if (existingAdmin) {
       return res.status(409).json({ error: "A Super Admin with this email already exists." });
     }
-    const passwordHash = await bcrypt3.hash(password, 10);
+    const passwordHash = await import_bcryptjs3.default.hash(password, 10);
     const [created] = await insertReturning(db, admins3, {
       fullName,
       email,
@@ -8723,7 +8734,7 @@ adminRouter.put("/administrators/:id", requireAuth, async (req, res) => {
     if (password && password.length < 6) {
       return res.status(400).json({ error: "New password must be at least 6 characters." });
     }
-    const [dupAdmin] = await db.select({ id: admins3.id }).from(admins3).where(and4(ciLike(admins3.email, email), ne(admins3.id, id))).limit(1);
+    const [dupAdmin] = await db.select({ id: admins3.id }).from(admins3).where((0, import_drizzle_orm10.and)(ciLike(admins3.email, email), (0, import_drizzle_orm10.ne)(admins3.id, id))).limit(1);
     if (dupAdmin) {
       return res.status(409).json({ error: "Another administrator with this email already exists." });
     }
@@ -8734,9 +8745,9 @@ adminRouter.put("/administrators/:id", requireAuth, async (req, res) => {
       roleLabel
     };
     if (password) {
-      updateSet.passwordHash = await bcrypt3.hash(password, 10);
+      updateSet.passwordHash = await import_bcryptjs3.default.hash(password, 10);
     }
-    const [updated] = await updateReturning(db, admins3, updateSet, eq8(admins3.id, id));
+    const [updated] = await updateReturning(db, admins3, updateSet, (0, import_drizzle_orm10.eq)(admins3.id, id));
     if (!updated) return res.status(404).json({ error: "Administrator not found." });
     await logAdminAction(req, "Update Administrator", "admin", id, updated.fullName, email);
     res.json({
@@ -8760,12 +8771,12 @@ adminRouter.delete("/administrators/:id", requireAuth, async (req, res) => {
     if (req.dbUser?.linkedEntityId === id) {
       return res.status(400).json({ error: "You cannot delete your own active administrator account." });
     }
-    const [{ value: totalAdmins }] = await db.select({ value: count2() }).from(admins3);
+    const [{ value: totalAdmins }] = await db.select({ value: (0, import_drizzle_orm10.count)() }).from(admins3);
     if (Number(totalAdmins) <= 1) {
       return res.status(400).json({ error: "At least one system administrator must remain." });
     }
     await revokeEntitySessions("admin", id);
-    const [deleted] = await deleteReturning(db, admins3, eq8(admins3.id, id));
+    const [deleted] = await deleteReturning(db, admins3, (0, import_drizzle_orm10.eq)(admins3.id, id));
     if (!deleted) return res.status(404).json({ error: "Administrator not found." });
     await logAdminAction(req, "Delete Administrator", "admin", id, deleted.fullName, null);
     res.json({ success: true });
@@ -8779,14 +8790,14 @@ adminRouter.post("/users/:role/:id/reset-password", requireAuth, async (req, res
     const role = String(req.params.role);
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid user ID." });
-    const hash = await bcrypt3.hash("123456", 10);
+    const hash = await import_bcryptjs3.default.hash("123456", 10);
     let targetName = `User #${id}`;
     if (role === "headteacher") {
       const [u] = await updateReturning(
         db,
         headteachers3,
         { passwordHash: hash, requiresReset: 1, mustChangePassword: 1 },
-        eq8(headteachers3.id, id)
+        (0, import_drizzle_orm10.eq)(headteachers3.id, id)
       );
       if (!u) return res.status(404).json({ error: "Headteacher not found." });
       targetName = u.fullName;
@@ -8795,7 +8806,7 @@ adminRouter.post("/users/:role/:id/reset-password", requireAuth, async (req, res
         db,
         schoolIt3,
         { passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 },
-        eq8(schoolIt3.id, id)
+        (0, import_drizzle_orm10.eq)(schoolIt3.id, id)
       );
       if (!u) return res.status(404).json({ error: "School IT Officer not found." });
       targetName = u.fullName;
@@ -8804,7 +8815,7 @@ adminRouter.post("/users/:role/:id/reset-password", requireAuth, async (req, res
         db,
         teachers3,
         { passwordHash: hash, requiresReset: 1 },
-        eq8(teachers3.id, id)
+        (0, import_drizzle_orm10.eq)(teachers3.id, id)
       );
       if (!u) return res.status(404).json({ error: "Teacher not found." });
       targetName = u.fullName;
@@ -8813,7 +8824,7 @@ adminRouter.post("/users/:role/:id/reset-password", requireAuth, async (req, res
         db,
         parents3,
         { passwordHash: hash, requiresReset: 1 },
-        eq8(parents3.id, id)
+        (0, import_drizzle_orm10.eq)(parents3.id, id)
       );
       if (!u) return res.status(404).json({ error: "Parent not found." });
       targetName = u.fullName;
@@ -8842,15 +8853,15 @@ adminRouter.delete("/users/:role/:id", requireAuth, async (req, res) => {
     let targetName = `User #${id}`;
     await revokeEntitySessions(role, id);
     if (role === "teacher") {
-      const [u] = await deleteReturning(db, teachers3, eq8(teachers3.id, id));
+      const [u] = await deleteReturning(db, teachers3, (0, import_drizzle_orm10.eq)(teachers3.id, id));
       if (!u) return res.status(404).json({ error: "Teacher not found." });
       targetName = u.fullName;
     } else if (role === "parent") {
-      const [u] = await deleteReturning(db, parents3, eq8(parents3.id, id));
+      const [u] = await deleteReturning(db, parents3, (0, import_drizzle_orm10.eq)(parents3.id, id));
       if (!u) return res.status(404).json({ error: "Parent not found." });
       targetName = u.fullName;
     } else if (role === "student") {
-      const [u] = await deleteReturning(db, students3, eq8(students3.id, id));
+      const [u] = await deleteReturning(db, students3, (0, import_drizzle_orm10.eq)(students3.id, id));
       if (!u) return res.status(404).json({ error: "Student not found." });
       targetName = u.fullName;
     } else {
@@ -8866,8 +8877,8 @@ adminRouter.get("/debs-officers", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
     const [officers, allSchools] = await Promise.all([
-      db.select().from(debsOfficers3).orderBy(asc3(debsOfficers3.district), asc3(debsOfficers3.fullName)),
-      db.select({ district: schools3.district }).from(schools3).where(eq8(schools3.isDeleted, 0))
+      db.select().from(debsOfficers3).orderBy((0, import_drizzle_orm10.asc)(debsOfficers3.district), (0, import_drizzle_orm10.asc)(debsOfficers3.fullName)),
+      db.select({ district: schools3.district }).from(schools3).where((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))
     ]);
     const districts = Array.from(
       new Set(allSchools.map((s) => s.district).filter((d) => Boolean(d && d.trim())))
@@ -8912,7 +8923,7 @@ adminRouter.post("/debs-officers", requireAuth, async (req, res) => {
     if (dupDebs) {
       return res.status(409).json({ error: "A DEBS officer with this email already exists." });
     }
-    const passwordHash = await bcrypt3.hash(password, 10);
+    const passwordHash = await import_bcryptjs3.default.hash(password, 10);
     const [created] = await insertReturning(db, debsOfficers3, {
       fullName,
       email,
@@ -8960,7 +8971,7 @@ adminRouter.put("/debs-officers/:id", requireAuth, async (req, res) => {
     if (password && password.length < 6) {
       return res.status(400).json({ error: "New password must be at least 6 characters." });
     }
-    const [dupDebs] = await db.select({ id: debsOfficers3.id }).from(debsOfficers3).where(and4(ciLike(debsOfficers3.email, email), ne(debsOfficers3.id, id))).limit(1);
+    const [dupDebs] = await db.select({ id: debsOfficers3.id }).from(debsOfficers3).where((0, import_drizzle_orm10.and)(ciLike(debsOfficers3.email, email), (0, import_drizzle_orm10.ne)(debsOfficers3.id, id))).limit(1);
     if (dupDebs) {
       return res.status(409).json({ error: "Another DEBS officer with this email already exists." });
     }
@@ -8972,10 +8983,10 @@ adminRouter.put("/debs-officers/:id", requireAuth, async (req, res) => {
       province,
       officeTitle
     };
-    if (password) updateSet.passwordHash = await bcrypt3.hash(password, 10);
+    if (password) updateSet.passwordHash = await import_bcryptjs3.default.hash(password, 10);
     if (isActive !== void 0) updateSet.isActive = isActive;
     if (requiresReset !== void 0) updateSet.requiresReset = requiresReset;
-    const [updated] = await updateReturning(db, debsOfficers3, updateSet, eq8(debsOfficers3.id, id));
+    const [updated] = await updateReturning(db, debsOfficers3, updateSet, (0, import_drizzle_orm10.eq)(debsOfficers3.id, id));
     if (!updated) return res.status(404).json({ error: "DEBS officer not found." });
     if (isActive === 0) {
       await revokeEntitySessions("debs", id);
@@ -8998,12 +9009,12 @@ adminRouter.post("/debs-officers/:id/reset-password", requireAuth, async (req, r
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid DEBS officer ID." });
-    const hash = await bcrypt3.hash("123456", 10);
+    const hash = await import_bcryptjs3.default.hash("123456", 10);
     const [updated] = await updateReturning(
       db,
       debsOfficers3,
       { passwordHash: hash, requiresReset: 1 },
-      eq8(debsOfficers3.id, id)
+      (0, import_drizzle_orm10.eq)(debsOfficers3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "DEBS officer not found." });
     await logAdminAction(req, "Reset DEBS Password", "debs", id, updated.fullName, null);
@@ -9018,7 +9029,7 @@ adminRouter.delete("/debs-officers/:id", requireAuth, async (req, res) => {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid DEBS officer ID." });
     await revokeEntitySessions("debs", id);
-    const [deleted] = await deleteReturning(db, debsOfficers3, eq8(debsOfficers3.id, id));
+    const [deleted] = await deleteReturning(db, debsOfficers3, (0, import_drizzle_orm10.eq)(debsOfficers3.id, id));
     if (!deleted) return res.status(404).json({ error: "DEBS officer not found." });
     await logAdminAction(req, "Delete DEBS Officer", "debs", id, deleted.fullName, null);
     res.json({ success: true });
@@ -9030,8 +9041,8 @@ adminRouter.get("/peo-officers", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
     const [officers, schoolRows] = await Promise.all([
-      db.select().from(peoOfficers3).orderBy(asc3(peoOfficers3.province), asc3(peoOfficers3.fullName)),
-      db.select({ province: schools3.province }).from(schools3).where(eq8(schools3.isDeleted, 0))
+      db.select().from(peoOfficers3).orderBy((0, import_drizzle_orm10.asc)(peoOfficers3.province), (0, import_drizzle_orm10.asc)(peoOfficers3.fullName)),
+      db.select({ province: schools3.province }).from(schools3).where((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))
     ]);
     const provinces = Array.from(
       /* @__PURE__ */ new Set([
@@ -9078,7 +9089,7 @@ adminRouter.post("/peo-officers", requireAuth, async (req, res) => {
     if (dupPeo) {
       return res.status(409).json({ error: "A PEO officer with this email already exists." });
     }
-    const passwordHash = await bcrypt3.hash(password, 10);
+    const passwordHash = await import_bcryptjs3.default.hash(password, 10);
     const [created] = await insertReturning(db, peoOfficers3, {
       fullName,
       email,
@@ -9124,7 +9135,7 @@ adminRouter.put("/peo-officers/:id", requireAuth, async (req, res) => {
     if (password && password.length < 6) {
       return res.status(400).json({ error: "New password must be at least 6 characters." });
     }
-    const [dupPeo] = await db.select({ id: peoOfficers3.id }).from(peoOfficers3).where(and4(ciLike(peoOfficers3.email, email), ne(peoOfficers3.id, id))).limit(1);
+    const [dupPeo] = await db.select({ id: peoOfficers3.id }).from(peoOfficers3).where((0, import_drizzle_orm10.and)(ciLike(peoOfficers3.email, email), (0, import_drizzle_orm10.ne)(peoOfficers3.id, id))).limit(1);
     if (dupPeo) {
       return res.status(409).json({ error: "Another PEO officer with this email already exists." });
     }
@@ -9135,10 +9146,10 @@ adminRouter.put("/peo-officers/:id", requireAuth, async (req, res) => {
       province,
       officeTitle
     };
-    if (password) updateSet.passwordHash = await bcrypt3.hash(password, 10);
+    if (password) updateSet.passwordHash = await import_bcryptjs3.default.hash(password, 10);
     if (isActive !== void 0) updateSet.isActive = isActive;
     if (requiresReset !== void 0) updateSet.requiresReset = requiresReset;
-    const [updated] = await updateReturning(db, peoOfficers3, updateSet, eq8(peoOfficers3.id, id));
+    const [updated] = await updateReturning(db, peoOfficers3, updateSet, (0, import_drizzle_orm10.eq)(peoOfficers3.id, id));
     if (!updated) return res.status(404).json({ error: "PEO officer not found." });
     if (isActive === 0) {
       await revokeEntitySessions("peo", id);
@@ -9161,12 +9172,12 @@ adminRouter.post("/peo-officers/:id/reset-password", requireAuth, async (req, re
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid PEO officer ID." });
-    const hash = await bcrypt3.hash("123456", 10);
+    const hash = await import_bcryptjs3.default.hash("123456", 10);
     const [updated] = await updateReturning(
       db,
       peoOfficers3,
       { passwordHash: hash, requiresReset: 1 },
-      eq8(peoOfficers3.id, id)
+      (0, import_drizzle_orm10.eq)(peoOfficers3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "PEO officer not found." });
     await logAdminAction(req, "Reset PEO Password", "peo", id, updated.fullName, null);
@@ -9181,7 +9192,7 @@ adminRouter.delete("/peo-officers/:id", requireAuth, async (req, res) => {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid PEO officer ID." });
     await revokeEntitySessions("peo", id);
-    const [deleted] = await deleteReturning(db, peoOfficers3, eq8(peoOfficers3.id, id));
+    const [deleted] = await deleteReturning(db, peoOfficers3, (0, import_drizzle_orm10.eq)(peoOfficers3.id, id));
     if (!deleted) return res.status(404).json({ error: "PEO officer not found." });
     await logAdminAction(req, "Delete PEO Officer", "peo", id, deleted.fullName, null);
     res.json({ success: true });
@@ -9193,8 +9204,8 @@ adminRouter.get("/district-admins", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
     const [officers, allSchools] = await Promise.all([
-      db.select().from(districtAdmins3).orderBy(asc3(districtAdmins3.district), asc3(districtAdmins3.fullName)),
-      db.select({ district: schools3.district }).from(schools3).where(eq8(schools3.isDeleted, 0))
+      db.select().from(districtAdmins3).orderBy((0, import_drizzle_orm10.asc)(districtAdmins3.district), (0, import_drizzle_orm10.asc)(districtAdmins3.fullName)),
+      db.select({ district: schools3.district }).from(schools3).where((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))
     ]);
     const districts = Array.from(
       /* @__PURE__ */ new Set([
@@ -9243,7 +9254,7 @@ adminRouter.post("/district-admins", requireAuth, async (req, res) => {
     if (dup) {
       return res.status(409).json({ error: "A District System Admin with this email already exists." });
     }
-    const passwordHash = await bcrypt3.hash(password, 10);
+    const passwordHash = await import_bcryptjs3.default.hash(password, 10);
     const [created] = await insertReturning(db, districtAdmins3, {
       fullName,
       email,
@@ -9291,7 +9302,7 @@ adminRouter.put("/district-admins/:id", requireAuth, async (req, res) => {
     if (password && password.length < 6) {
       return res.status(400).json({ error: "New password must be at least 6 characters." });
     }
-    const [dup] = await db.select({ id: districtAdmins3.id }).from(districtAdmins3).where(and4(ciLike(districtAdmins3.email, email), ne(districtAdmins3.id, id))).limit(1);
+    const [dup] = await db.select({ id: districtAdmins3.id }).from(districtAdmins3).where((0, import_drizzle_orm10.and)(ciLike(districtAdmins3.email, email), (0, import_drizzle_orm10.ne)(districtAdmins3.id, id))).limit(1);
     if (dup) {
       return res.status(409).json({ error: "Another District System Admin with this email already exists." });
     }
@@ -9303,10 +9314,10 @@ adminRouter.put("/district-admins/:id", requireAuth, async (req, res) => {
       province,
       officeTitle
     };
-    if (password) updateSet.passwordHash = await bcrypt3.hash(password, 10);
+    if (password) updateSet.passwordHash = await import_bcryptjs3.default.hash(password, 10);
     if (isActive !== void 0) updateSet.isActive = isActive;
     if (requiresReset !== void 0) updateSet.requiresReset = requiresReset;
-    const [updated] = await updateReturning(db, districtAdmins3, updateSet, eq8(districtAdmins3.id, id));
+    const [updated] = await updateReturning(db, districtAdmins3, updateSet, (0, import_drizzle_orm10.eq)(districtAdmins3.id, id));
     if (!updated) return res.status(404).json({ error: "District System Admin not found." });
     if (isActive === 0) {
       await revokeEntitySessions("district_admin", id);
@@ -9332,12 +9343,12 @@ adminRouter.post(
     try {
       const id = parsePositiveInt(req.params.id);
       if (!id) return res.status(400).json({ error: "Invalid District System Admin ID." });
-      const hash = await bcrypt3.hash("123456", 10);
+      const hash = await import_bcryptjs3.default.hash("123456", 10);
       const [updated] = await updateReturning(
         db,
         districtAdmins3,
         { passwordHash: hash, requiresReset: 1 },
-        eq8(districtAdmins3.id, id)
+        (0, import_drizzle_orm10.eq)(districtAdmins3.id, id)
       );
       if (!updated) return res.status(404).json({ error: "District System Admin not found." });
       await logAdminAction(
@@ -9363,7 +9374,7 @@ adminRouter.delete("/district-admins/:id", requireAuth, async (req, res) => {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid District System Admin ID." });
     await revokeEntitySessions("district_admin", id);
-    const [deleted] = await deleteReturning(db, districtAdmins3, eq8(districtAdmins3.id, id));
+    const [deleted] = await deleteReturning(db, districtAdmins3, (0, import_drizzle_orm10.eq)(districtAdmins3.id, id));
     if (!deleted) return res.status(404).json({ error: "District System Admin not found." });
     await logAdminAction(
       req,
@@ -9381,7 +9392,7 @@ adminRouter.delete("/district-admins/:id", requireAuth, async (req, res) => {
 adminRouter.get("/analytics/comparison", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
-    const liveSchools = await db.select({ id: schools3.id, schoolName: schools3.schoolName }).from(schools3).where(and4(eq8(schools3.isDeleted, 0), eq8(schools3.isDemo, 0))).orderBy(asc3(schools3.schoolName));
+    const liveSchools = await db.select({ id: schools3.id, schoolName: schools3.schoolName }).from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.isDeleted, 0), (0, import_drizzle_orm10.eq)(schools3.isDemo, 0))).orderBy((0, import_drizzle_orm10.asc)(schools3.schoolName));
     const selectedSchoolId = parsePositiveInt(req.query.schoolId);
     const validSchoolId = selectedSchoolId && liveSchools.some((s) => s.id === selectedSchoolId) ? selectedSchoolId : null;
     const comparison = await buildResultComparisonAnalysis({
@@ -9402,7 +9413,7 @@ adminRouter.get("/demo-hub", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
     const [requests, demoSchools, demoDebs, demoDistrictAdmins, demoPeo] = await Promise.all([
-      db.select().from(demoVersionRequests3).orderBy(desc2(demoVersionRequests3.createdAt)),
+      db.select().from(demoVersionRequests3).orderBy((0, import_drizzle_orm10.desc)(demoVersionRequests3.createdAt)),
       db.select({
         id: schools3.id,
         schoolName: schools3.schoolName,
@@ -9410,7 +9421,7 @@ adminRouter.get("/demo-hub", requireAuth, async (req, res) => {
         schoolLevel: schools3.schoolLevel,
         district: schools3.district,
         province: schools3.province
-      }).from(schools3).where(and4(eq8(schools3.isDemo, 1), eq8(schools3.isDeleted, 0))).orderBy(asc3(schools3.id)),
+      }).from(schools3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(schools3.isDemo, 1), (0, import_drizzle_orm10.eq)(schools3.isDeleted, 0))).orderBy((0, import_drizzle_orm10.asc)(schools3.id)),
       db.select({
         id: debsOfficers3.id,
         fullName: debsOfficers3.fullName,
@@ -9418,7 +9429,7 @@ adminRouter.get("/demo-hub", requireAuth, async (req, res) => {
         phoneNumber: debsOfficers3.phoneNumber,
         district: debsOfficers3.district,
         province: debsOfficers3.province
-      }).from(debsOfficers3).where(and4(eq8(debsOfficers3.isDemo, 1), eq8(debsOfficers3.isActive, 1))).orderBy(asc3(debsOfficers3.id)),
+      }).from(debsOfficers3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(debsOfficers3.isDemo, 1), (0, import_drizzle_orm10.eq)(debsOfficers3.isActive, 1))).orderBy((0, import_drizzle_orm10.asc)(debsOfficers3.id)),
       db.select({
         id: districtAdmins3.id,
         fullName: districtAdmins3.fullName,
@@ -9426,14 +9437,14 @@ adminRouter.get("/demo-hub", requireAuth, async (req, res) => {
         phoneNumber: districtAdmins3.phoneNumber,
         district: districtAdmins3.district,
         province: districtAdmins3.province
-      }).from(districtAdmins3).where(and4(eq8(districtAdmins3.isDemo, 1), eq8(districtAdmins3.isActive, 1))).orderBy(asc3(districtAdmins3.id)),
+      }).from(districtAdmins3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(districtAdmins3.isDemo, 1), (0, import_drizzle_orm10.eq)(districtAdmins3.isActive, 1))).orderBy((0, import_drizzle_orm10.asc)(districtAdmins3.id)),
       db.select({
         id: peoOfficers3.id,
         fullName: peoOfficers3.fullName,
         email: peoOfficers3.email,
         phoneNumber: peoOfficers3.phoneNumber,
         province: peoOfficers3.province
-      }).from(peoOfficers3).where(and4(eq8(peoOfficers3.isDemo, 1), eq8(peoOfficers3.isActive, 1))).orderBy(asc3(peoOfficers3.id))
+      }).from(peoOfficers3).where((0, import_drizzle_orm10.and)((0, import_drizzle_orm10.eq)(peoOfficers3.isDemo, 1), (0, import_drizzle_orm10.eq)(peoOfficers3.isActive, 1))).orderBy((0, import_drizzle_orm10.asc)(peoOfficers3.id))
     ]);
     res.json({
       requests,
@@ -9460,7 +9471,7 @@ adminRouter.patch("/demo-requests/:id", requireAuth, async (req, res) => {
       db,
       demoVersionRequests3,
       { status, adminNotes, updatedAt: /* @__PURE__ */ new Date() },
-      eq8(demoVersionRequests3.id, id)
+      (0, import_drizzle_orm10.eq)(demoVersionRequests3.id, id)
     );
     if (!updated) return res.status(404).json({ error: "Version request not found." });
     await logAdminAction(
@@ -9480,7 +9491,7 @@ adminRouter.get("/setup-status", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
     const adminId = req.dbUser.linkedEntityId;
-    const [adminRow] = await db.select().from(admins3).where(eq8(admins3.id, adminId)).limit(1);
+    const [adminRow] = await db.select().from(admins3).where((0, import_drizzle_orm10.eq)(admins3.id, adminId)).limit(1);
     if (!adminRow) return res.status(404).json({ error: "Administrator record not found." });
     const [
       [{ value: demoSchoolsCount }],
@@ -9489,11 +9500,11 @@ adminRouter.get("/setup-status", requireAuth, async (req, res) => {
       [{ value: demoDaCount }],
       [{ value: demoReqCount }]
     ] = await Promise.all([
-      db.select({ value: count2() }).from(schools3).where(eq8(schools3.isDemo, 1)),
-      db.select({ value: count2() }).from(debsOfficers3).where(eq8(debsOfficers3.isDemo, 1)),
-      db.select({ value: count2() }).from(peoOfficers3).where(eq8(peoOfficers3.isDemo, 1)),
-      db.select({ value: count2() }).from(districtAdmins3).where(eq8(districtAdmins3.isDemo, 1)),
-      db.select({ value: count2() }).from(demoVersionRequests3)
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(schools3).where((0, import_drizzle_orm10.eq)(schools3.isDemo, 1)),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(debsOfficers3).where((0, import_drizzle_orm10.eq)(debsOfficers3.isDemo, 1)),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(peoOfficers3).where((0, import_drizzle_orm10.eq)(peoOfficers3.isDemo, 1)),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(districtAdmins3).where((0, import_drizzle_orm10.eq)(districtAdmins3.isDemo, 1)),
+      db.select({ value: (0, import_drizzle_orm10.count)() }).from(demoVersionRequests3)
     ]);
     res.json({
       setupCompleted: adminRow.setupCompleted === 1,
@@ -9529,7 +9540,7 @@ adminRouter.post("/first-time-setup", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
     const adminId = req.dbUser.linkedEntityId;
-    const [adminRow] = await db.select().from(admins3).where(eq8(admins3.id, adminId)).limit(1);
+    const [adminRow] = await db.select().from(admins3).where((0, import_drizzle_orm10.eq)(admins3.id, adminId)).limit(1);
     if (!adminRow) return res.status(404).json({ error: "Administrator record not found." });
     const fullName = toUpperName(req.body?.fullName ?? "");
     const email = String(req.body?.email ?? "").trim().toLowerCase();
@@ -9545,7 +9556,7 @@ adminRouter.post("/first-time-setup", requireAuth, async (req, res) => {
     if (newPassword && newPassword.length < 6) {
       return res.status(400).json({ error: "New password must be at least 6 characters." });
     }
-    if (adminRow.isDefaultSeeded === 1 && !newPassword && await bcrypt3.compare("admin123", adminRow.passwordHash)) {
+    if (adminRow.isDefaultSeeded === 1 && !newPassword && await import_bcryptjs3.default.compare("admin123", adminRow.passwordHash)) {
       return res.status(400).json({
         error: "Please set a new personal password to replace the default admin123 password."
       });
@@ -9572,11 +9583,11 @@ adminRouter.post("/first-time-setup", requireAuth, async (req, res) => {
         error: "Please choose or generate a less predictable 4-digit code (avoid 0000, 1111, 1234)."
       });
     }
-    const [dupEmail] = await db.select({ id: admins3.id }).from(admins3).where(and4(ciLike(admins3.email, email), ne(admins3.id, adminId))).limit(1);
+    const [dupEmail] = await db.select({ id: admins3.id }).from(admins3).where((0, import_drizzle_orm10.and)(ciLike(admins3.email, email), (0, import_drizzle_orm10.ne)(admins3.id, adminId))).limit(1);
     if (dupEmail) {
       return res.status(409).json({ error: "Another Super Admin already uses this email." });
     }
-    const secretCodeHash = await bcrypt3.hash(finalSecretCode, 10);
+    const secretCodeHash = await import_bcryptjs3.default.hash(finalSecretCode, 10);
     const updateData = {
       fullName,
       email,
@@ -9591,10 +9602,10 @@ adminRouter.post("/first-time-setup", requireAuth, async (req, res) => {
       requiresReset: 0
     };
     if (newPassword) {
-      updateData.passwordHash = await bcrypt3.hash(newPassword, 10);
+      updateData.passwordHash = await import_bcryptjs3.default.hash(newPassword, 10);
     }
-    const [updated] = await updateReturning(db, admins3, updateData, eq8(admins3.id, adminId));
-    await db.update(users3).set({ email: updated.email, displayName: updated.fullName }).where(eq8(users3.uid, req.dbUser.uid));
+    const [updated] = await updateReturning(db, admins3, updateData, (0, import_drizzle_orm10.eq)(admins3.id, adminId));
+    await db.update(users3).set({ email: updated.email, displayName: updated.fullName }).where((0, import_drizzle_orm10.eq)(users3.uid, req.dbUser.uid));
     let resetSummary = null;
     if (resetMode === "wipe_demo_defaults") {
       resetSummary = await wipeDemoPlatformDefaults();
@@ -9653,7 +9664,7 @@ adminRouter.post("/security/rotate-secret", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
     const adminId = req.dbUser.linkedEntityId;
-    const [adminRow] = await db.select().from(admins3).where(eq8(admins3.id, adminId)).limit(1);
+    const [adminRow] = await db.select().from(admins3).where((0, import_drizzle_orm10.eq)(admins3.id, adminId)).limit(1);
     if (!adminRow) return res.status(404).json({ error: "Administrator record not found." });
     const currentPassword = String(req.body?.currentPassword ?? "");
     const currentSecretCode = String(req.body?.currentSecretCode ?? "").trim();
@@ -9662,12 +9673,12 @@ adminRouter.post("/security/rotate-secret", requireAuth, async (req, res) => {
       if (currentSecretCode) {
         const check = await verifyAdminSecretWithLockout(adminRow, currentSecretCode);
         if (!check.ok) return res.status(check.status).json({ error: check.error });
-      } else if (!currentPassword || !await bcrypt3.compare(currentPassword, adminRow.passwordHash)) {
+      } else if (!currentPassword || !await import_bcryptjs3.default.compare(currentPassword, adminRow.passwordHash)) {
         return res.status(401).json({
           error: "Verify your current password or existing 4-digit secret code to rotate."
         });
       }
-    } else if (currentPassword && !await bcrypt3.compare(currentPassword, adminRow.passwordHash)) {
+    } else if (currentPassword && !await import_bcryptjs3.default.compare(currentPassword, adminRow.passwordHash)) {
       return res.status(401).json({ error: "Incorrect administrator password." });
     }
     const nextCode = customSecretCode || generateMemorableSecretCode();
@@ -9676,14 +9687,14 @@ adminRouter.post("/security/rotate-secret", requireAuth, async (req, res) => {
         error: "Choose or generate a valid non-trivial numeric code of at least 4 digits."
       });
     }
-    const secretCodeHash = await bcrypt3.hash(nextCode, 10);
+    const secretCodeHash = await import_bcryptjs3.default.hash(nextCode, 10);
     await db.update(admins3).set({
       secretCodeHash,
       secretCodeUpdatedAt: /* @__PURE__ */ new Date(),
       secretVerifyAttempts: 0,
       secretLockedUntil: null,
       setupCompleted: 1
-    }).where(eq8(admins3.id, adminId));
+    }).where((0, import_drizzle_orm10.eq)(admins3.id, adminId));
     await logAdminAction(
       req,
       "Rotate Super Admin Secret Code",
@@ -9701,7 +9712,7 @@ adminRouter.post("/security/reset-defaults", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "admin")) return;
   try {
     const adminId = req.dbUser.linkedEntityId;
-    const [adminRow] = await db.select().from(admins3).where(eq8(admins3.id, adminId)).limit(1);
+    const [adminRow] = await db.select().from(admins3).where((0, import_drizzle_orm10.eq)(admins3.id, adminId)).limit(1);
     if (!adminRow) return res.status(404).json({ error: "Administrator record not found." });
     const secretCode = String(req.body?.secretCode ?? "").trim();
     if (!/^\d{4,12}$/.test(secretCode)) {
@@ -9729,11 +9740,11 @@ adminRouter.post("/security/reset-defaults", requireAuth, async (req, res) => {
 });
 
 // src/routes/authRoutes.ts
-import crypto4 from "crypto";
-import bcrypt4 from "bcryptjs";
-import { and as and5, desc as desc3, eq as eq9, gt, or as or2, sql as sql4 } from "drizzle-orm";
-import { Router as Router2 } from "express";
-var authRouter = Router2();
+var import_crypto4 = __toESM(require("crypto"), 1);
+var import_bcryptjs4 = __toESM(require("bcryptjs"), 1);
+var import_drizzle_orm11 = require("drizzle-orm");
+var import_express2 = require("express");
+var authRouter = (0, import_express2.Router)();
 var DEVICE_COOKIE_NAME = "edl_device_id";
 var DEVICE_TTL_MS = 90 * 24 * 60 * 60 * 1e3;
 function parseCookies(req) {
@@ -9757,7 +9768,7 @@ function getDeviceTokenHashFromReq(req) {
   const cookies = parseCookies(req);
   const raw = cookies[DEVICE_COOKIE_NAME];
   if (!raw || !/^[a-f0-9]{64}$/i.test(raw)) return null;
-  const hash = crypto4.createHash("sha256").update(raw).digest("hex");
+  const hash = import_crypto4.default.createHash("sha256").update(raw).digest("hex");
   return { raw, hash };
 }
 function setDeviceCookie(req, res, rawToken) {
@@ -9814,7 +9825,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
   let requiresReset = false;
   let isDemo = false;
   if (role === "admin") {
-    const [row] = await db.select().from(admins3).where(eq9(admins3.id, entityId)).limit(1);
+    const [row] = await db.select().from(admins3).where((0, import_drizzle_orm11.eq)(admins3.id, entityId)).limit(1);
     if (!row) return null;
     resolvedSchoolId = null;
     displayName = toUpperName(row.fullName);
@@ -9833,7 +9844,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
       hasSecretCode: Boolean(row.secretCodeHash)
     };
   } else if (role === "peo") {
-    const [row] = await db.select().from(peoOfficers3).where(eq9(peoOfficers3.id, entityId)).limit(1);
+    const [row] = await db.select().from(peoOfficers3).where((0, import_drizzle_orm11.eq)(peoOfficers3.id, entityId)).limit(1);
     if (!row || row.isActive !== 1 || row.province.trim().toLowerCase() === "all provinces") return null;
     resolvedSchoolId = null;
     displayName = toUpperName(row.fullName);
@@ -9851,7 +9862,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
       requiresReset: row.requiresReset
     };
   } else if (role === "debs") {
-    const [row] = await db.select().from(debsOfficers3).where(eq9(debsOfficers3.id, entityId)).limit(1);
+    const [row] = await db.select().from(debsOfficers3).where((0, import_drizzle_orm11.eq)(debsOfficers3.id, entityId)).limit(1);
     if (!row || row.isActive !== 1 || row.district.trim().toLowerCase() === "all districts") return null;
     resolvedSchoolId = null;
     displayName = toUpperName(row.fullName);
@@ -9870,7 +9881,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
       requiresReset: row.requiresReset
     };
   } else if (role === "district_admin") {
-    const [row] = await db.select().from(districtAdmins3).where(eq9(districtAdmins3.id, entityId)).limit(1);
+    const [row] = await db.select().from(districtAdmins3).where((0, import_drizzle_orm11.eq)(districtAdmins3.id, entityId)).limit(1);
     if (!row || row.isActive !== 1 || row.district.trim().toLowerCase() === "all districts") return null;
     resolvedSchoolId = null;
     displayName = toUpperName(row.fullName);
@@ -9889,7 +9900,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
       requiresReset: row.requiresReset
     };
   } else if (role === "headteacher") {
-    const [row] = await db.select().from(headteachers3).where(eq9(headteachers3.id, entityId)).limit(1);
+    const [row] = await db.select().from(headteachers3).where((0, import_drizzle_orm11.eq)(headteachers3.id, entityId)).limit(1);
     if (!row) return null;
     resolvedSchoolId = row.schoolId;
     displayName = toUpperName(row.fullName);
@@ -9904,7 +9915,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
       requiresReset: requiresReset ? 1 : 0
     };
   } else if (role === "school_it") {
-    const [row] = await db.select().from(schoolIt3).where(eq9(schoolIt3.id, entityId)).limit(1);
+    const [row] = await db.select().from(schoolIt3).where((0, import_drizzle_orm11.eq)(schoolIt3.id, entityId)).limit(1);
     if (!row || row.isActive !== 1) return null;
     resolvedSchoolId = row.schoolId;
     displayName = toUpperName(row.fullName);
@@ -9922,7 +9933,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
       requiresReset: requiresReset ? 1 : 0
     };
   } else if (role === "teacher") {
-    const [row] = await db.select().from(teachers3).where(eq9(teachers3.id, entityId)).limit(1);
+    const [row] = await db.select().from(teachers3).where((0, import_drizzle_orm11.eq)(teachers3.id, entityId)).limit(1);
     if (!row) return null;
     resolvedSchoolId = row.schoolId;
     displayName = toUpperName(row.fullName);
@@ -9938,7 +9949,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
       requiresReset: row.requiresReset
     };
   } else if (role === "parent") {
-    const [row] = await db.select().from(parents3).where(eq9(parents3.id, entityId)).limit(1);
+    const [row] = await db.select().from(parents3).where((0, import_drizzle_orm11.eq)(parents3.id, entityId)).limit(1);
     if (!row) return null;
     resolvedSchoolId = row.schoolId;
     displayName = row.fullName;
@@ -9954,7 +9965,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
       requiresReset: row.requiresReset
     };
   } else if (role === "student") {
-    const [row] = await db.select().from(students3).where(eq9(students3.id, entityId)).limit(1);
+    const [row] = await db.select().from(students3).where((0, import_drizzle_orm11.eq)(students3.id, entityId)).limit(1);
     if (!row || row.status === "removed") return null;
     resolvedSchoolId = row.schoolId;
     displayName = toUpperName(row.fullName);
@@ -9973,7 +9984,7 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
   }
   if (!profile) return null;
   if (resolvedSchoolId) {
-    const [foundSchool] = await db.select().from(schools3).where(eq9(schools3.id, resolvedSchoolId)).limit(1);
+    const [foundSchool] = await db.select().from(schools3).where((0, import_drizzle_orm11.eq)(schools3.id, resolvedSchoolId)).limit(1);
     school = foundSchool ?? null;
     if (!school || school.isDeleted === 1) return null;
     isDemo = school.isDemo === 1;
@@ -10009,14 +10020,14 @@ async function resolvePortalEntity(role, entityId, schoolIdHint) {
 async function upsertRememberedDevice(req, res, session, identityLabel, createIfMissing = true) {
   const existing = getDeviceTokenHashFromReq(req);
   if (!existing && !createIfMissing) return;
-  const rawToken = existing?.raw ?? crypto4.randomBytes(32).toString("hex");
-  const tokenHash = existing?.hash ?? crypto4.createHash("sha256").update(rawToken).digest("hex");
+  const rawToken = existing?.raw ?? import_crypto4.default.randomBytes(32).toString("hex");
+  const tokenHash = existing?.hash ?? import_crypto4.default.createHash("sha256").update(rawToken).digest("hex");
   const expiresAt = new Date(Date.now() + DEVICE_TTL_MS);
   const [existingRow] = await db.select({ id: trustedDevices3.id }).from(trustedDevices3).where(
-    and5(
-      eq9(trustedDevices3.deviceTokenHash, tokenHash),
-      eq9(trustedDevices3.role, session.role),
-      eq9(trustedDevices3.entityId, session.entityId)
+    (0, import_drizzle_orm11.and)(
+      (0, import_drizzle_orm11.eq)(trustedDevices3.deviceTokenHash, tokenHash),
+      (0, import_drizzle_orm11.eq)(trustedDevices3.role, session.role),
+      (0, import_drizzle_orm11.eq)(trustedDevices3.entityId, session.entityId)
     )
   ).limit(1);
   if (!existingRow && !createIfMissing) return;
@@ -10032,7 +10043,7 @@ async function upsertRememberedDevice(req, res, session, identityLabel, createIf
       staySignedIn: 1,
       lastUsedAt: /* @__PURE__ */ new Date(),
       expiresAt
-    }).where(eq9(trustedDevices3.id, existingRow.id));
+    }).where((0, import_drizzle_orm11.eq)(trustedDevices3.id, existingRow.id));
   } else {
     await db.insert(trustedDevices3).values({
       deviceTokenHash: tokenHash,
@@ -10074,7 +10085,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
     let profile = null;
     let school = null;
     if (dbUser.linkedSchoolId) {
-      const [foundSchool] = await db.select().from(schools3).where(eq9(schools3.id, dbUser.linkedSchoolId)).limit(1);
+      const [foundSchool] = await db.select().from(schools3).where((0, import_drizzle_orm11.eq)(schools3.id, dbUser.linkedSchoolId)).limit(1);
       school = foundSchool ?? null;
       if (!school || school.isDeleted === 1) {
         await updateUserPortalLink(dbUser.uid, null, null, null);
@@ -10082,7 +10093,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
       }
     }
     if (dbUser.linkedRole === "admin") {
-      const [row] = await db.select().from(admins3).where(eq9(admins3.id, dbUser.linkedEntityId)).limit(1);
+      const [row] = await db.select().from(admins3).where((0, import_drizzle_orm11.eq)(admins3.id, dbUser.linkedEntityId)).limit(1);
       if (row) {
         profile = {
           id: row.id,
@@ -10097,7 +10108,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
         };
       }
     } else if (dbUser.linkedRole === "peo") {
-      const [row] = await db.select().from(peoOfficers3).where(eq9(peoOfficers3.id, dbUser.linkedEntityId)).limit(1);
+      const [row] = await db.select().from(peoOfficers3).where((0, import_drizzle_orm11.eq)(peoOfficers3.id, dbUser.linkedEntityId)).limit(1);
       if (row && row.isActive === 1 && row.province.trim().toLowerCase() !== "all provinces") {
         profile = {
           id: row.id,
@@ -10111,7 +10122,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
         };
       }
     } else if (dbUser.linkedRole === "debs") {
-      const [row] = await db.select().from(debsOfficers3).where(eq9(debsOfficers3.id, dbUser.linkedEntityId)).limit(1);
+      const [row] = await db.select().from(debsOfficers3).where((0, import_drizzle_orm11.eq)(debsOfficers3.id, dbUser.linkedEntityId)).limit(1);
       if (row && row.isActive === 1 && row.district.trim().toLowerCase() !== "all districts") {
         profile = {
           id: row.id,
@@ -10126,7 +10137,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
         };
       }
     } else if (dbUser.linkedRole === "district_admin") {
-      const [row] = await db.select().from(districtAdmins3).where(eq9(districtAdmins3.id, dbUser.linkedEntityId)).limit(1);
+      const [row] = await db.select().from(districtAdmins3).where((0, import_drizzle_orm11.eq)(districtAdmins3.id, dbUser.linkedEntityId)).limit(1);
       if (row && row.isActive === 1 && row.district.trim().toLowerCase() !== "all districts") {
         profile = {
           id: row.id,
@@ -10141,7 +10152,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
         };
       }
     } else if (dbUser.linkedRole === "headteacher") {
-      const [row] = await db.select().from(headteachers3).where(eq9(headteachers3.id, dbUser.linkedEntityId)).limit(1);
+      const [row] = await db.select().from(headteachers3).where((0, import_drizzle_orm11.eq)(headteachers3.id, dbUser.linkedEntityId)).limit(1);
       if (row) {
         profile = {
           id: row.id,
@@ -10152,7 +10163,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
         };
       }
     } else if (dbUser.linkedRole === "school_it") {
-      const [row] = await db.select().from(schoolIt3).where(eq9(schoolIt3.id, dbUser.linkedEntityId)).limit(1);
+      const [row] = await db.select().from(schoolIt3).where((0, import_drizzle_orm11.eq)(schoolIt3.id, dbUser.linkedEntityId)).limit(1);
       if (row && row.isActive === 1) {
         profile = {
           id: row.id,
@@ -10166,7 +10177,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
         };
       }
     } else if (dbUser.linkedRole === "teacher") {
-      const [row] = await db.select().from(teachers3).where(eq9(teachers3.id, dbUser.linkedEntityId)).limit(1);
+      const [row] = await db.select().from(teachers3).where((0, import_drizzle_orm11.eq)(teachers3.id, dbUser.linkedEntityId)).limit(1);
       if (row) {
         profile = {
           id: row.id,
@@ -10178,7 +10189,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
         };
       }
     } else if (dbUser.linkedRole === "parent") {
-      const [row] = await db.select().from(parents3).where(eq9(parents3.id, dbUser.linkedEntityId)).limit(1);
+      const [row] = await db.select().from(parents3).where((0, import_drizzle_orm11.eq)(parents3.id, dbUser.linkedEntityId)).limit(1);
       if (row) {
         profile = {
           id: row.id,
@@ -10190,7 +10201,7 @@ authRouter.get("/session", requireAuth, async (req, res) => {
         };
       }
     } else if (dbUser.linkedRole === "student") {
-      const [row] = await db.select().from(students3).where(eq9(students3.id, dbUser.linkedEntityId)).limit(1);
+      const [row] = await db.select().from(students3).where((0, import_drizzle_orm11.eq)(students3.id, dbUser.linkedEntityId)).limit(1);
       if (row) {
         profile = {
           id: row.id,
@@ -10243,18 +10254,18 @@ authRouter.post("/school-login", optionalAuth, async (req, res) => {
     }
     let school;
     if (schoolIdRaw > 0) {
-      const [found] = await db.select().from(schools3).where(and5(eq9(schools3.id, schoolIdRaw), eq9(schools3.isDeleted, 0))).limit(1);
+      const [found] = await db.select().from(schools3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(schools3.id, schoolIdRaw), (0, import_drizzle_orm11.eq)(schools3.isDeleted, 0))).limit(1);
       school = found;
     } else if (schoolCode) {
       const [found] = await db.select().from(schools3).where(
-        and5(
-          eq9(schools3.isDeleted, 0),
-          sql4`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`
+        (0, import_drizzle_orm11.and)(
+          (0, import_drizzle_orm11.eq)(schools3.isDeleted, 0),
+          import_drizzle_orm11.sql`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`
         )
       ).limit(1);
       school = found;
     } else {
-      const matches = await db.select().from(schools3).where(and5(ciLike(schools3.schoolName, schoolName), eq9(schools3.isDeleted, 0)));
+      const matches = await db.select().from(schools3).where((0, import_drizzle_orm11.and)(ciLike(schools3.schoolName, schoolName), (0, import_drizzle_orm11.eq)(schools3.isDeleted, 0)));
       if (matches.length > 1) {
         return res.status(409).json({
           error: `Multiple schools are named "${schoolName}". Please choose your school with its Center Code and District from the list.`
@@ -10271,12 +10282,12 @@ authRouter.post("/school-login", optionalAuth, async (req, res) => {
     let extraProfile = {};
     if (role === "headteacher") {
       const [user] = await db.select().from(headteachers3).where(
-        and5(
-          eq9(headteachers3.schoolId, school.id),
-          or2(ciLike(headteachers3.email, identity), eq9(headteachers3.phoneNumber, identity))
+        (0, import_drizzle_orm11.and)(
+          (0, import_drizzle_orm11.eq)(headteachers3.schoolId, school.id),
+          (0, import_drizzle_orm11.or)(ciLike(headteachers3.email, identity), (0, import_drizzle_orm11.eq)(headteachers3.phoneNumber, identity))
         )
       ).limit(1);
-      if (!user || !await bcrypt4.compare(password, user.passwordHash)) {
+      if (!user || !await import_bcryptjs4.default.compare(password, user.passwordHash)) {
         return res.status(401).json({ error: "Invalid headteacher credentials." });
       }
       entityId = user.id;
@@ -10284,18 +10295,18 @@ authRouter.post("/school-login", optionalAuth, async (req, res) => {
       requiresReset = user.requiresReset || user.mustChangePassword ? 1 : 0;
     } else if (role === "school_it") {
       const candidates = await db.select().from(schoolIt3).where(
-        and5(
-          eq9(schoolIt3.schoolId, school.id),
-          or2(
+        (0, import_drizzle_orm11.and)(
+          (0, import_drizzle_orm11.eq)(schoolIt3.schoolId, school.id),
+          (0, import_drizzle_orm11.or)(
             ciLike(schoolIt3.email, identity),
-            eq9(schoolIt3.phoneNumber, identity),
+            (0, import_drizzle_orm11.eq)(schoolIt3.phoneNumber, identity),
             ciLike(schoolIt3.fullName, identity)
           )
         )
       );
       let matched = null;
       for (const candidate of candidates) {
-        if (await bcrypt4.compare(password, candidate.passwordHash)) {
+        if (await import_bcryptjs4.default.compare(password, candidate.passwordHash)) {
           matched = candidate;
           break;
         }
@@ -10317,12 +10328,12 @@ authRouter.post("/school-login", optionalAuth, async (req, res) => {
       };
     } else if (role === "teacher") {
       const [user] = await db.select().from(teachers3).where(
-        and5(
-          eq9(teachers3.schoolId, school.id),
-          or2(ciLike(teachers3.email, identity), eq9(teachers3.phoneNumber, identity))
+        (0, import_drizzle_orm11.and)(
+          (0, import_drizzle_orm11.eq)(teachers3.schoolId, school.id),
+          (0, import_drizzle_orm11.or)(ciLike(teachers3.email, identity), (0, import_drizzle_orm11.eq)(teachers3.phoneNumber, identity))
         )
       ).limit(1);
-      if (!user || !await bcrypt4.compare(password, user.passwordHash)) {
+      if (!user || !await import_bcryptjs4.default.compare(password, user.passwordHash)) {
         return res.status(401).json({ error: "Invalid teacher credentials." });
       }
       entityId = user.id;
@@ -10330,12 +10341,12 @@ authRouter.post("/school-login", optionalAuth, async (req, res) => {
       requiresReset = user.requiresReset ? 1 : 0;
     } else if (role === "parent") {
       const [user] = await db.select().from(parents3).where(
-        and5(
-          eq9(parents3.schoolId, school.id),
-          or2(ciLike(parents3.email, identity), eq9(parents3.phoneNumber, identity))
+        (0, import_drizzle_orm11.and)(
+          (0, import_drizzle_orm11.eq)(parents3.schoolId, school.id),
+          (0, import_drizzle_orm11.or)(ciLike(parents3.email, identity), (0, import_drizzle_orm11.eq)(parents3.phoneNumber, identity))
         )
       ).limit(1);
-      if (!user || !await bcrypt4.compare(password, user.passwordHash)) {
+      if (!user || !await import_bcryptjs4.default.compare(password, user.passwordHash)) {
         return res.status(401).json({ error: "Invalid parent/guardian credentials." });
       }
       entityId = user.id;
@@ -10343,9 +10354,9 @@ authRouter.post("/school-login", optionalAuth, async (req, res) => {
       requiresReset = user.requiresReset ? 1 : 0;
     } else if (role === "student") {
       const [student] = await db.select().from(students3).where(
-        and5(
-          eq9(students3.schoolId, school.id),
-          or2(
+        (0, import_drizzle_orm11.and)(
+          (0, import_drizzle_orm11.eq)(students3.schoolId, school.id),
+          (0, import_drizzle_orm11.or)(
             ciLike(students3.studentIdNumber, identity),
             ciLike(students3.fullName, identity)
           )
@@ -10413,7 +10424,7 @@ authRouter.post("/admin-login", optionalAuth, async (req, res) => {
       return res.status(400).json({ error: "Email and password are required." });
     }
     const [adminRow] = await db.select().from(admins3).where(ciLike(admins3.email, email)).limit(1);
-    if (!adminRow || !await bcrypt4.compare(password, adminRow.passwordHash)) {
+    if (!adminRow || !await import_bcryptjs4.default.compare(password, adminRow.passwordHash)) {
       return res.status(401).json({ error: "Invalid administrator credentials." });
     }
     const adminFullName = toUpperName(adminRow.fullName);
@@ -10472,8 +10483,8 @@ authRouter.post("/debs-login", optionalAuth, async (req, res) => {
     if (!identity || !password) {
       return res.status(400).json({ error: "Email or phone number and password are required." });
     }
-    const [debsRow] = await db.select().from(debsOfficers3).where(or2(ciLike(debsOfficers3.email, identity), eq9(debsOfficers3.phoneNumber, identity))).limit(1);
-    if (!debsRow || !await bcrypt4.compare(password, debsRow.passwordHash)) {
+    const [debsRow] = await db.select().from(debsOfficers3).where((0, import_drizzle_orm11.or)(ciLike(debsOfficers3.email, identity), (0, import_drizzle_orm11.eq)(debsOfficers3.phoneNumber, identity))).limit(1);
+    if (!debsRow || !await import_bcryptjs4.default.compare(password, debsRow.passwordHash)) {
       return res.status(401).json({ error: "Invalid District Education Board credentials." });
     }
     if (debsRow.isActive !== 1) {
@@ -10541,8 +10552,8 @@ authRouter.post("/peo-login", optionalAuth, async (req, res) => {
     if (!identity || !password) {
       return res.status(400).json({ error: "Email or phone number and password are required." });
     }
-    const [peoRow] = await db.select().from(peoOfficers3).where(or2(ciLike(peoOfficers3.email, identity), eq9(peoOfficers3.phoneNumber, identity))).limit(1);
-    if (!peoRow || !await bcrypt4.compare(password, peoRow.passwordHash)) {
+    const [peoRow] = await db.select().from(peoOfficers3).where((0, import_drizzle_orm11.or)(ciLike(peoOfficers3.email, identity), (0, import_drizzle_orm11.eq)(peoOfficers3.phoneNumber, identity))).limit(1);
+    if (!peoRow || !await import_bcryptjs4.default.compare(password, peoRow.passwordHash)) {
       return res.status(401).json({ error: "Invalid Provincial Education Office credentials." });
     }
     if (peoRow.isActive !== 1) {
@@ -10609,8 +10620,8 @@ authRouter.post("/district-admin-login", optionalAuth, async (req, res) => {
     if (!identity || !password) {
       return res.status(400).json({ error: "Email or phone number and password are required." });
     }
-    const [daRow] = await db.select().from(districtAdmins3).where(or2(ciLike(districtAdmins3.email, identity), eq9(districtAdmins3.phoneNumber, identity))).limit(1);
-    if (!daRow || !await bcrypt4.compare(password, daRow.passwordHash)) {
+    const [daRow] = await db.select().from(districtAdmins3).where((0, import_drizzle_orm11.or)(ciLike(districtAdmins3.email, identity), (0, import_drizzle_orm11.eq)(districtAdmins3.phoneNumber, identity))).limit(1);
+    if (!daRow || !await import_bcryptjs4.default.compare(password, daRow.passwordHash)) {
       return res.status(401).json({ error: "Invalid District System Admin credentials." });
     }
     if (daRow.isActive !== 1) {
@@ -10688,7 +10699,7 @@ authRouter.post("/demo-login", optionalAuth, async (req, res) => {
     const role = String(req.body?.role ?? "").trim();
     const variant = String(req.body?.variant ?? "combined").trim();
     if (role === "peo") {
-      const [peoRow] = await db.select().from(peoOfficers3).where(and5(eq9(peoOfficers3.isDemo, 1), eq9(peoOfficers3.isActive, 1))).limit(1);
+      const [peoRow] = await db.select().from(peoOfficers3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(peoOfficers3.isDemo, 1), (0, import_drizzle_orm11.eq)(peoOfficers3.isActive, 1))).limit(1);
       if (!peoRow) {
         return res.status(404).json({ error: "Demo PEO account is not provisioned." });
       }
@@ -10726,7 +10737,7 @@ authRouter.post("/demo-login", optionalAuth, async (req, res) => {
       });
     }
     if (role === "debs") {
-      const [debsRow] = await db.select().from(debsOfficers3).where(and5(eq9(debsOfficers3.isDemo, 1), eq9(debsOfficers3.isActive, 1))).limit(1);
+      const [debsRow] = await db.select().from(debsOfficers3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(debsOfficers3.isDemo, 1), (0, import_drizzle_orm11.eq)(debsOfficers3.isActive, 1))).limit(1);
       if (!debsRow) {
         return res.status(404).json({ error: "Demo DEBS account is not provisioned." });
       }
@@ -10765,7 +10776,7 @@ authRouter.post("/demo-login", optionalAuth, async (req, res) => {
       });
     }
     if (role === "district_admin") {
-      const [daRow] = await db.select().from(districtAdmins3).where(and5(eq9(districtAdmins3.isDemo, 1), eq9(districtAdmins3.isActive, 1))).limit(1);
+      const [daRow] = await db.select().from(districtAdmins3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(districtAdmins3.isDemo, 1), (0, import_drizzle_orm11.eq)(districtAdmins3.isActive, 1))).limit(1);
       if (!daRow) {
         return res.status(404).json({ error: "Demo District System Admin account is not provisioned." });
       }
@@ -10805,13 +10816,13 @@ authRouter.post("/demo-login", optionalAuth, async (req, res) => {
     }
     const demoSchoolCode = variant === "primary" ? "DEMO-PRI-02" : "DEMO-SCH-01";
     const [demoSchool] = await db.select().from(schools3).where(
-      and5(
-        eq9(schools3.isDemo, 1),
-        eq9(schools3.isDeleted, 0),
-        eq9(schools3.schoolCode, demoSchoolCode)
+      (0, import_drizzle_orm11.and)(
+        (0, import_drizzle_orm11.eq)(schools3.isDemo, 1),
+        (0, import_drizzle_orm11.eq)(schools3.isDeleted, 0),
+        (0, import_drizzle_orm11.eq)(schools3.schoolCode, demoSchoolCode)
       )
     ).limit(1);
-    const targetSchool = demoSchool ?? (await db.select().from(schools3).where(and5(eq9(schools3.isDemo, 1), eq9(schools3.isDeleted, 0))).limit(1))[0];
+    const targetSchool = demoSchool ?? (await db.select().from(schools3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(schools3.isDemo, 1), (0, import_drizzle_orm11.eq)(schools3.isDeleted, 0))).limit(1))[0];
     if (!targetSchool) {
       return res.status(404).json({ error: "Demo school sandbox is not provisioned." });
     }
@@ -10819,13 +10830,13 @@ authRouter.post("/demo-login", optionalAuth, async (req, res) => {
     let fullName = "";
     let extraProfile = {};
     if (role === "headteacher") {
-      const [row] = await db.select().from(headteachers3).where(eq9(headteachers3.schoolId, targetSchool.id)).limit(1);
+      const [row] = await db.select().from(headteachers3).where((0, import_drizzle_orm11.eq)(headteachers3.schoolId, targetSchool.id)).limit(1);
       if (row) {
         entityId = row.id;
         fullName = toUpperName(row.fullName);
       }
     } else if (role === "school_it") {
-      const [row] = await db.select().from(schoolIt3).where(and5(eq9(schoolIt3.schoolId, targetSchool.id), eq9(schoolIt3.isActive, 1))).limit(1);
+      const [row] = await db.select().from(schoolIt3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(schoolIt3.schoolId, targetSchool.id), (0, import_drizzle_orm11.eq)(schoolIt3.isActive, 1))).limit(1);
       if (row) {
         entityId = row.id;
         fullName = toUpperName(row.fullName);
@@ -10835,21 +10846,21 @@ authRouter.post("/demo-login", optionalAuth, async (req, res) => {
         };
       }
     } else if (role === "teacher") {
-      const [row] = await db.select().from(teachers3).where(eq9(teachers3.schoolId, targetSchool.id)).limit(1);
+      const [row] = await db.select().from(teachers3).where((0, import_drizzle_orm11.eq)(teachers3.schoolId, targetSchool.id)).limit(1);
       if (row) {
         entityId = row.id;
         fullName = toUpperName(row.fullName);
         extraProfile = { level: row.level };
       }
     } else if (role === "parent") {
-      const [row] = await db.select().from(parents3).where(eq9(parents3.schoolId, targetSchool.id)).limit(1);
+      const [row] = await db.select().from(parents3).where((0, import_drizzle_orm11.eq)(parents3.schoolId, targetSchool.id)).limit(1);
       if (row) {
         entityId = row.id;
         fullName = row.fullName;
         extraProfile = { relationship: row.relationship };
       }
     } else if (role === "student") {
-      const [row] = await db.select().from(students3).where(eq9(students3.schoolId, targetSchool.id)).limit(1);
+      const [row] = await db.select().from(students3).where((0, import_drizzle_orm11.eq)(students3.schoolId, targetSchool.id)).limit(1);
       if (row) {
         entityId = row.id;
         fullName = toUpperName(row.fullName);
@@ -10911,7 +10922,7 @@ authRouter.post("/force-password", requireAuth, async (req, res) => {
         isSuspended: schools3.isSuspended,
         isDeleted: schools3.isDeleted,
         isDemo: schools3.isDemo
-      }).from(schools3).where(eq9(schools3.id, dbUser.linkedSchoolId)).limit(1);
+      }).from(schools3).where((0, import_drizzle_orm11.eq)(schools3.id, dbUser.linkedSchoolId)).limit(1);
       if (!school || school.isDeleted === 1 || school.isSuspended === 1) {
         return res.status(403).json({
           error: "Account access is currently suspended. Contact the support team."
@@ -10923,44 +10934,44 @@ authRouter.post("/force-password", requireAuth, async (req, res) => {
         });
       }
     } else if (dbUser.linkedRole === "debs") {
-      const [debsRow] = await db.select({ isDemo: debsOfficers3.isDemo }).from(debsOfficers3).where(eq9(debsOfficers3.id, dbUser.linkedEntityId)).limit(1);
+      const [debsRow] = await db.select({ isDemo: debsOfficers3.isDemo }).from(debsOfficers3).where((0, import_drizzle_orm11.eq)(debsOfficers3.id, dbUser.linkedEntityId)).limit(1);
       if (debsRow?.isDemo === 1) {
         return res.status(403).json({
           error: "This is a Demo version. Password changes are disabled \u2014 to request the full version, please contact the Super Admin (admin@edulincore.com)."
         });
       }
     } else if (dbUser.linkedRole === "peo") {
-      const [peoRow] = await db.select({ isDemo: peoOfficers3.isDemo }).from(peoOfficers3).where(eq9(peoOfficers3.id, dbUser.linkedEntityId)).limit(1);
+      const [peoRow] = await db.select({ isDemo: peoOfficers3.isDemo }).from(peoOfficers3).where((0, import_drizzle_orm11.eq)(peoOfficers3.id, dbUser.linkedEntityId)).limit(1);
       if (peoRow?.isDemo === 1) {
         return res.status(403).json({
           error: "This is a Demo version. Password changes are disabled \u2014 to request the full version, please contact the Super Admin (admin@edulincore.com)."
         });
       }
     } else if (dbUser.linkedRole === "district_admin") {
-      const [daRow] = await db.select({ isDemo: districtAdmins3.isDemo }).from(districtAdmins3).where(eq9(districtAdmins3.id, dbUser.linkedEntityId)).limit(1);
+      const [daRow] = await db.select({ isDemo: districtAdmins3.isDemo }).from(districtAdmins3).where((0, import_drizzle_orm11.eq)(districtAdmins3.id, dbUser.linkedEntityId)).limit(1);
       if (daRow?.isDemo === 1) {
         return res.status(403).json({
           error: "This is a Demo version. Password changes are disabled \u2014 to request the full version, please contact the Super Admin (admin@edulincore.com)."
         });
       }
     }
-    const hashed = await bcrypt4.hash(newPassword, 10);
+    const hashed = await import_bcryptjs4.default.hash(newPassword, 10);
     if (dbUser.linkedRole === "headteacher") {
-      await db.update(headteachers3).set({ passwordHash: hashed, requiresReset: 0, mustChangePassword: 0 }).where(eq9(headteachers3.id, dbUser.linkedEntityId));
+      await db.update(headteachers3).set({ passwordHash: hashed, requiresReset: 0, mustChangePassword: 0 }).where((0, import_drizzle_orm11.eq)(headteachers3.id, dbUser.linkedEntityId));
     } else if (dbUser.linkedRole === "school_it") {
-      await db.update(schoolIt3).set({ passwordHash: hashed, requiresReset: 0, forcePasswordChange: 0 }).where(eq9(schoolIt3.id, dbUser.linkedEntityId));
+      await db.update(schoolIt3).set({ passwordHash: hashed, requiresReset: 0, forcePasswordChange: 0 }).where((0, import_drizzle_orm11.eq)(schoolIt3.id, dbUser.linkedEntityId));
     } else if (dbUser.linkedRole === "teacher") {
-      await db.update(teachers3).set({ passwordHash: hashed, requiresReset: 0 }).where(eq9(teachers3.id, dbUser.linkedEntityId));
+      await db.update(teachers3).set({ passwordHash: hashed, requiresReset: 0 }).where((0, import_drizzle_orm11.eq)(teachers3.id, dbUser.linkedEntityId));
     } else if (dbUser.linkedRole === "parent") {
-      await db.update(parents3).set({ passwordHash: hashed, requiresReset: 0 }).where(eq9(parents3.id, dbUser.linkedEntityId));
+      await db.update(parents3).set({ passwordHash: hashed, requiresReset: 0 }).where((0, import_drizzle_orm11.eq)(parents3.id, dbUser.linkedEntityId));
     } else if (dbUser.linkedRole === "debs") {
-      await db.update(debsOfficers3).set({ passwordHash: hashed, requiresReset: 0 }).where(eq9(debsOfficers3.id, dbUser.linkedEntityId));
+      await db.update(debsOfficers3).set({ passwordHash: hashed, requiresReset: 0 }).where((0, import_drizzle_orm11.eq)(debsOfficers3.id, dbUser.linkedEntityId));
     } else if (dbUser.linkedRole === "peo") {
-      await db.update(peoOfficers3).set({ passwordHash: hashed, requiresReset: 0 }).where(eq9(peoOfficers3.id, dbUser.linkedEntityId));
+      await db.update(peoOfficers3).set({ passwordHash: hashed, requiresReset: 0 }).where((0, import_drizzle_orm11.eq)(peoOfficers3.id, dbUser.linkedEntityId));
     } else if (dbUser.linkedRole === "district_admin") {
-      await db.update(districtAdmins3).set({ passwordHash: hashed, requiresReset: 0 }).where(eq9(districtAdmins3.id, dbUser.linkedEntityId));
+      await db.update(districtAdmins3).set({ passwordHash: hashed, requiresReset: 0 }).where((0, import_drizzle_orm11.eq)(districtAdmins3.id, dbUser.linkedEntityId));
     } else if (dbUser.linkedRole === "admin") {
-      await db.update(admins3).set({ passwordHash: hashed, requiresReset: 0 }).where(eq9(admins3.id, dbUser.linkedEntityId));
+      await db.update(admins3).set({ passwordHash: hashed, requiresReset: 0 }).where((0, import_drizzle_orm11.eq)(admins3.id, dbUser.linkedEntityId));
     } else {
       return res.status(400).json({ error: "Password updates are not applicable for students." });
     }
@@ -10982,42 +10993,42 @@ authRouter.post("/forgot-password", async (req, res) => {
     if (["headteacher", "school_it", "teacher", "parent"].includes(role) && (schoolIdRaw > 0 || schoolCode || schoolName)) {
       let school;
       if (schoolIdRaw > 0) {
-        const [found] = await db.select().from(schools3).where(and5(eq9(schools3.id, schoolIdRaw), eq9(schools3.isDeleted, 0))).limit(1);
+        const [found] = await db.select().from(schools3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(schools3.id, schoolIdRaw), (0, import_drizzle_orm11.eq)(schools3.isDeleted, 0))).limit(1);
         school = found;
       } else if (schoolCode) {
-        const [found] = await db.select().from(schools3).where(and5(eq9(schools3.isDeleted, 0), sql4`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`)).limit(1);
+        const [found] = await db.select().from(schools3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(schools3.isDeleted, 0), import_drizzle_orm11.sql`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`)).limit(1);
         school = found;
       } else {
-        const matches = await db.select().from(schools3).where(and5(ciLike(schools3.schoolName, schoolName), eq9(schools3.isDeleted, 0)));
+        const matches = await db.select().from(schools3).where((0, import_drizzle_orm11.and)(ciLike(schools3.schoolName, schoolName), (0, import_drizzle_orm11.eq)(schools3.isDeleted, 0)));
         if (matches.length === 1) school = matches[0];
       }
       if (school && school.isDemo !== 1) {
         if (role === "headteacher") {
           await db.update(headteachers3).set({ requiresReset: 1 }).where(
-            and5(
-              eq9(headteachers3.schoolId, school.id),
-              or2(ciLike(headteachers3.email, identity), eq9(headteachers3.phoneNumber, identity))
+            (0, import_drizzle_orm11.and)(
+              (0, import_drizzle_orm11.eq)(headteachers3.schoolId, school.id),
+              (0, import_drizzle_orm11.or)(ciLike(headteachers3.email, identity), (0, import_drizzle_orm11.eq)(headteachers3.phoneNumber, identity))
             )
           );
         } else if (role === "school_it") {
           await db.update(schoolIt3).set({ requiresReset: 1 }).where(
-            and5(
-              eq9(schoolIt3.schoolId, school.id),
-              or2(ciLike(schoolIt3.email, identity), eq9(schoolIt3.phoneNumber, identity))
+            (0, import_drizzle_orm11.and)(
+              (0, import_drizzle_orm11.eq)(schoolIt3.schoolId, school.id),
+              (0, import_drizzle_orm11.or)(ciLike(schoolIt3.email, identity), (0, import_drizzle_orm11.eq)(schoolIt3.phoneNumber, identity))
             )
           );
         } else if (role === "teacher") {
           await db.update(teachers3).set({ requiresReset: 1 }).where(
-            and5(
-              eq9(teachers3.schoolId, school.id),
-              or2(ciLike(teachers3.email, identity), eq9(teachers3.phoneNumber, identity))
+            (0, import_drizzle_orm11.and)(
+              (0, import_drizzle_orm11.eq)(teachers3.schoolId, school.id),
+              (0, import_drizzle_orm11.or)(ciLike(teachers3.email, identity), (0, import_drizzle_orm11.eq)(teachers3.phoneNumber, identity))
             )
           );
         } else if (role === "parent") {
           await db.update(parents3).set({ requiresReset: 1 }).where(
-            and5(
-              eq9(parents3.schoolId, school.id),
-              or2(ciLike(parents3.email, identity), eq9(parents3.phoneNumber, identity))
+            (0, import_drizzle_orm11.and)(
+              (0, import_drizzle_orm11.eq)(parents3.schoolId, school.id),
+              (0, import_drizzle_orm11.or)(ciLike(parents3.email, identity), (0, import_drizzle_orm11.eq)(parents3.phoneNumber, identity))
             )
           );
         }
@@ -11037,10 +11048,10 @@ authRouter.post("/portal-logout", requireAuth, async (req, res) => {
     const device = getDeviceTokenHashFromReq(req);
     if (device && dbUser.linkedRole && dbUser.linkedEntityId) {
       await db.update(trustedDevices3).set({ staySignedIn: 0 }).where(
-        and5(
-          eq9(trustedDevices3.deviceTokenHash, device.hash),
-          eq9(trustedDevices3.role, dbUser.linkedRole),
-          eq9(trustedDevices3.entityId, dbUser.linkedEntityId)
+        (0, import_drizzle_orm11.and)(
+          (0, import_drizzle_orm11.eq)(trustedDevices3.deviceTokenHash, device.hash),
+          (0, import_drizzle_orm11.eq)(trustedDevices3.role, dbUser.linkedRole),
+          (0, import_drizzle_orm11.eq)(trustedDevices3.entityId, dbUser.linkedEntityId)
         )
       );
     }
@@ -11057,12 +11068,12 @@ authRouter.get("/remembered-devices", async (req, res) => {
     if (!device) {
       return res.json({ devices: [] });
     }
-    const rows = await db.select().from(trustedDevices3).where(and5(eq9(trustedDevices3.deviceTokenHash, device.hash), gt(trustedDevices3.expiresAt, /* @__PURE__ */ new Date()))).orderBy(desc3(trustedDevices3.lastUsedAt));
+    const rows = await db.select().from(trustedDevices3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(trustedDevices3.deviceTokenHash, device.hash), (0, import_drizzle_orm11.gt)(trustedDevices3.expiresAt, /* @__PURE__ */ new Date()))).orderBy((0, import_drizzle_orm11.desc)(trustedDevices3.lastUsedAt));
     const validDevices = [];
     for (const row of rows) {
       const resolved = await resolvePortalEntity(row.role, row.entityId, row.schoolId);
       if (!resolved) {
-        await db.delete(trustedDevices3).where(eq9(trustedDevices3.id, row.id));
+        await db.delete(trustedDevices3).where((0, import_drizzle_orm11.eq)(trustedDevices3.id, row.id));
         continue;
       }
       validDevices.push({
@@ -11092,22 +11103,22 @@ authRouter.get("/auto-login", async (req, res) => {
       return res.json({ authToken: null, portalSession: null });
     }
     const rows = await db.select().from(trustedDevices3).where(
-      and5(
-        eq9(trustedDevices3.deviceTokenHash, device.hash),
-        eq9(trustedDevices3.staySignedIn, 1),
-        gt(trustedDevices3.expiresAt, /* @__PURE__ */ new Date())
+      (0, import_drizzle_orm11.and)(
+        (0, import_drizzle_orm11.eq)(trustedDevices3.deviceTokenHash, device.hash),
+        (0, import_drizzle_orm11.eq)(trustedDevices3.staySignedIn, 1),
+        (0, import_drizzle_orm11.gt)(trustedDevices3.expiresAt, /* @__PURE__ */ new Date())
       )
-    ).orderBy(desc3(trustedDevices3.lastUsedAt)).limit(3);
+    ).orderBy((0, import_drizzle_orm11.desc)(trustedDevices3.lastUsedAt)).limit(3);
     for (const row of rows) {
       const resolved = await resolvePortalEntity(row.role, row.entityId, row.schoolId);
       if (!resolved) {
-        await db.delete(trustedDevices3).where(eq9(trustedDevices3.id, row.id));
+        await db.delete(trustedDevices3).where((0, import_drizzle_orm11.eq)(trustedDevices3.id, row.id));
         continue;
       }
       await db.update(trustedDevices3).set({
         lastUsedAt: /* @__PURE__ */ new Date(),
         expiresAt: new Date(Date.now() + DEVICE_TTL_MS)
-      }).where(eq9(trustedDevices3.id, row.id));
+      }).where((0, import_drizzle_orm11.eq)(trustedDevices3.id, row.id));
       const authToken = await issueSessionLinkAndToken(
         req,
         resolved.portalSession.role,
@@ -11140,10 +11151,10 @@ authRouter.post("/device-login", optionalAuth, async (req, res) => {
       return res.status(400).json({ error: "Invalid saved device account ID." });
     }
     const [row] = await db.select().from(trustedDevices3).where(
-      and5(
-        eq9(trustedDevices3.id, deviceRecordId),
-        eq9(trustedDevices3.deviceTokenHash, device.hash),
-        gt(trustedDevices3.expiresAt, /* @__PURE__ */ new Date())
+      (0, import_drizzle_orm11.and)(
+        (0, import_drizzle_orm11.eq)(trustedDevices3.id, deviceRecordId),
+        (0, import_drizzle_orm11.eq)(trustedDevices3.deviceTokenHash, device.hash),
+        (0, import_drizzle_orm11.gt)(trustedDevices3.expiresAt, /* @__PURE__ */ new Date())
       )
     ).limit(1);
     if (!row) {
@@ -11151,7 +11162,7 @@ authRouter.post("/device-login", optionalAuth, async (req, res) => {
     }
     const resolved = await resolvePortalEntity(row.role, row.entityId, row.schoolId);
     if (!resolved) {
-      await db.delete(trustedDevices3).where(eq9(trustedDevices3.id, row.id));
+      await db.delete(trustedDevices3).where((0, import_drizzle_orm11.eq)(trustedDevices3.id, row.id));
       return res.status(403).json({ error: "This account is no longer active in EduLinCore." });
     }
     await db.update(trustedDevices3).set({
@@ -11161,7 +11172,7 @@ authRouter.post("/device-login", optionalAuth, async (req, res) => {
       schoolCode: resolved.portalSession.schoolCode ?? null,
       lastUsedAt: /* @__PURE__ */ new Date(),
       expiresAt: new Date(Date.now() + DEVICE_TTL_MS)
-    }).where(eq9(trustedDevices3.id, row.id));
+    }).where((0, import_drizzle_orm11.eq)(trustedDevices3.id, row.id));
     setDeviceCookie(req, res, device.raw);
     const authToken = await issueSessionLinkAndToken(
       req,
@@ -11210,7 +11221,7 @@ authRouter.delete("/remembered-devices/:id", async (req, res) => {
     if (!device || !Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid device removal request." });
     }
-    await db.delete(trustedDevices3).where(and5(eq9(trustedDevices3.id, id), eq9(trustedDevices3.deviceTokenHash, device.hash)));
+    await db.delete(trustedDevices3).where((0, import_drizzle_orm11.and)((0, import_drizzle_orm11.eq)(trustedDevices3.id, id), (0, import_drizzle_orm11.eq)(trustedDevices3.deviceTokenHash, device.hash)));
     res.json({ success: true });
   } catch (err) {
     sendServerError(res, "Forget device failed:", err);
@@ -11235,13 +11246,13 @@ authRouter.post("/social-login", async (req, res) => {
     const googleEmail = decoded.email?.trim().toLowerCase() ?? "";
     const emailVerified = Boolean(decoded.email_verified && googleEmail);
     const candidatesMap = /* @__PURE__ */ new Map();
-    const existingLinks = await db.select().from(socialLinks3).where(eq9(socialLinks3.firebaseUid, googleUid));
+    const existingLinks = await db.select().from(socialLinks3).where((0, import_drizzle_orm11.eq)(socialLinks3.firebaseUid, googleUid));
     for (const link of existingLinks) {
       const resolved = await resolvePortalEntity(link.role, link.entityId, link.schoolId);
       if (resolved) {
         candidatesMap.set(`${link.role}:${link.entityId}`, resolved);
       } else {
-        await db.delete(socialLinks3).where(eq9(socialLinks3.id, link.id));
+        await db.delete(socialLinks3).where((0, import_drizzle_orm11.eq)(socialLinks3.id, link.id));
       }
     }
     if (emailVerified) {
@@ -11256,11 +11267,11 @@ authRouter.post("/social-login", async (req, res) => {
         matchedParents
       ] = await Promise.all([
         db.select({ id: admins3.id }).from(admins3).where(ciLike(admins3.email, googleEmail)),
-        db.select({ id: peoOfficers3.id }).from(peoOfficers3).where(and5(ciLike(peoOfficers3.email, googleEmail), eq9(peoOfficers3.isActive, 1))),
-        db.select({ id: districtAdmins3.id }).from(districtAdmins3).where(and5(ciLike(districtAdmins3.email, googleEmail), eq9(districtAdmins3.isActive, 1))),
-        db.select({ id: debsOfficers3.id }).from(debsOfficers3).where(and5(ciLike(debsOfficers3.email, googleEmail), eq9(debsOfficers3.isActive, 1))),
+        db.select({ id: peoOfficers3.id }).from(peoOfficers3).where((0, import_drizzle_orm11.and)(ciLike(peoOfficers3.email, googleEmail), (0, import_drizzle_orm11.eq)(peoOfficers3.isActive, 1))),
+        db.select({ id: districtAdmins3.id }).from(districtAdmins3).where((0, import_drizzle_orm11.and)(ciLike(districtAdmins3.email, googleEmail), (0, import_drizzle_orm11.eq)(districtAdmins3.isActive, 1))),
+        db.select({ id: debsOfficers3.id }).from(debsOfficers3).where((0, import_drizzle_orm11.and)(ciLike(debsOfficers3.email, googleEmail), (0, import_drizzle_orm11.eq)(debsOfficers3.isActive, 1))),
         db.select({ id: headteachers3.id, schoolId: headteachers3.schoolId }).from(headteachers3).where(ciLike(headteachers3.email, googleEmail)),
-        db.select({ id: schoolIt3.id, schoolId: schoolIt3.schoolId }).from(schoolIt3).where(and5(ciLike(schoolIt3.email, googleEmail), eq9(schoolIt3.isActive, 1))),
+        db.select({ id: schoolIt3.id, schoolId: schoolIt3.schoolId }).from(schoolIt3).where((0, import_drizzle_orm11.and)(ciLike(schoolIt3.email, googleEmail), (0, import_drizzle_orm11.eq)(schoolIt3.isActive, 1))),
         db.select({ id: teachers3.id, schoolId: teachers3.schoolId }).from(teachers3).where(ciLike(teachers3.email, googleEmail)),
         db.select({ id: parents3.id, schoolId: parents3.schoolId }).from(parents3).where(ciLike(parents3.email, googleEmail))
       ]);
@@ -11323,10 +11334,10 @@ authRouter.post("/social-login", async (req, res) => {
       });
     }
     const [existingLink] = await db.select({ id: socialLinks3.id }).from(socialLinks3).where(
-      and5(
-        eq9(socialLinks3.firebaseUid, googleUid),
-        eq9(socialLinks3.role, chosen.portalSession.role),
-        eq9(socialLinks3.entityId, chosen.portalSession.entityId)
+      (0, import_drizzle_orm11.and)(
+        (0, import_drizzle_orm11.eq)(socialLinks3.firebaseUid, googleUid),
+        (0, import_drizzle_orm11.eq)(socialLinks3.role, chosen.portalSession.role),
+        (0, import_drizzle_orm11.eq)(socialLinks3.entityId, chosen.portalSession.entityId)
       )
     ).limit(1);
     if (!existingLink && googleEmail) {
@@ -11376,11 +11387,11 @@ authRouter.get("/social-links", requireAuth, async (req, res) => {
       provider: socialLinks3.provider,
       createdAt: socialLinks3.createdAt
     }).from(socialLinks3).where(
-      and5(
-        eq9(socialLinks3.role, dbUser.linkedRole),
-        eq9(socialLinks3.entityId, dbUser.linkedEntityId)
+      (0, import_drizzle_orm11.and)(
+        (0, import_drizzle_orm11.eq)(socialLinks3.role, dbUser.linkedRole),
+        (0, import_drizzle_orm11.eq)(socialLinks3.entityId, dbUser.linkedEntityId)
       )
-    ).orderBy(desc3(socialLinks3.createdAt));
+    ).orderBy((0, import_drizzle_orm11.desc)(socialLinks3.createdAt));
     res.json({ links });
   } catch (err) {
     sendServerError(res, "Load social links failed:", err);
@@ -11407,10 +11418,10 @@ authRouter.post("/social-link", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Google account must provide a valid email address." });
     }
     const [already] = await db.select({ id: socialLinks3.id }).from(socialLinks3).where(
-      and5(
-        eq9(socialLinks3.firebaseUid, decoded.uid),
-        eq9(socialLinks3.role, dbUser.linkedRole),
-        eq9(socialLinks3.entityId, dbUser.linkedEntityId)
+      (0, import_drizzle_orm11.and)(
+        (0, import_drizzle_orm11.eq)(socialLinks3.firebaseUid, decoded.uid),
+        (0, import_drizzle_orm11.eq)(socialLinks3.role, dbUser.linkedRole),
+        (0, import_drizzle_orm11.eq)(socialLinks3.entityId, dbUser.linkedEntityId)
       )
     ).limit(1);
     if (!already) {
@@ -11431,11 +11442,11 @@ authRouter.post("/social-link", requireAuth, async (req, res) => {
       provider: socialLinks3.provider,
       createdAt: socialLinks3.createdAt
     }).from(socialLinks3).where(
-      and5(
-        eq9(socialLinks3.role, dbUser.linkedRole),
-        eq9(socialLinks3.entityId, dbUser.linkedEntityId)
+      (0, import_drizzle_orm11.and)(
+        (0, import_drizzle_orm11.eq)(socialLinks3.role, dbUser.linkedRole),
+        (0, import_drizzle_orm11.eq)(socialLinks3.entityId, dbUser.linkedEntityId)
       )
-    ).orderBy(desc3(socialLinks3.createdAt));
+    ).orderBy((0, import_drizzle_orm11.desc)(socialLinks3.createdAt));
     res.json({ success: true, links });
   } catch (err) {
     sendServerError(res, "Link Google account failed:", err);
@@ -11449,10 +11460,10 @@ authRouter.delete("/social-links/:id", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Invalid social link removal request." });
     }
     await db.delete(socialLinks3).where(
-      and5(
-        eq9(socialLinks3.id, id),
-        eq9(socialLinks3.role, dbUser.linkedRole),
-        eq9(socialLinks3.entityId, dbUser.linkedEntityId)
+      (0, import_drizzle_orm11.and)(
+        (0, import_drizzle_orm11.eq)(socialLinks3.id, id),
+        (0, import_drizzle_orm11.eq)(socialLinks3.role, dbUser.linkedRole),
+        (0, import_drizzle_orm11.eq)(socialLinks3.entityId, dbUser.linkedEntityId)
       )
     );
     res.json({ success: true });
@@ -11489,30 +11500,30 @@ authRouter.post("/admin-secret-reset", async (req, res) => {
         error: "A 4-digit secret code has not been configured for this Super Admin account yet. Complete First-Time Setup after signing in."
       });
     }
-    const matches = await bcrypt4.compare(secretCode, adminRow.secretCodeHash);
+    const matches = await import_bcryptjs4.default.compare(secretCode, adminRow.secretCodeHash);
     if (!matches) {
       const nextAttempts = (adminRow.secretVerifyAttempts ?? 0) + 1;
       if (nextAttempts >= 5) {
         await db.update(admins3).set({
           secretVerifyAttempts: 0,
           secretLockedUntil: new Date(Date.now() + 15 * 60 * 1e3)
-        }).where(eq9(admins3.id, adminRow.id));
+        }).where((0, import_drizzle_orm11.eq)(admins3.id, adminRow.id));
         return res.status(429).json({
           error: "Too many failed secret code attempts. Secret recovery locked for 15 minutes."
         });
       }
-      await db.update(admins3).set({ secretVerifyAttempts: nextAttempts }).where(eq9(admins3.id, adminRow.id));
+      await db.update(admins3).set({ secretVerifyAttempts: nextAttempts }).where((0, import_drizzle_orm11.eq)(admins3.id, adminRow.id));
       return res.status(401).json({
         error: `Incorrect secret proof code. ${5 - nextAttempts} attempt(s) remaining before temporary lockout.`
       });
     }
-    const newHash = await bcrypt4.hash(newPassword, 10);
+    const newHash = await import_bcryptjs4.default.hash(newPassword, 10);
     await db.update(admins3).set({
       passwordHash: newHash,
       requiresReset: 0,
       secretVerifyAttempts: 0,
       secretLockedUntil: null
-    }).where(eq9(admins3.id, adminRow.id));
+    }).where((0, import_drizzle_orm11.eq)(admins3.id, adminRow.id));
     await db.insert(adminAuditLogs3).values({
       adminId: adminRow.id,
       adminName: adminRow.fullName,
@@ -11533,19 +11544,19 @@ authRouter.post("/admin-secret-reset", async (req, res) => {
 });
 
 // src/routes/debsRoutes.ts
-import { and as and6, asc as asc4, desc as desc4, eq as eq10, inArray as inArray4 } from "drizzle-orm";
-import { Router as Router3 } from "express";
-var debsRouter = Router3();
+var import_drizzle_orm12 = require("drizzle-orm");
+var import_express3 = require("express");
+var debsRouter = (0, import_express3.Router)();
 async function resolveDebsScope(req) {
   const officerId = req.dbUser?.linkedEntityId;
   if (!officerId) return null;
-  const [officer] = await db.select().from(debsOfficers3).where(and6(eq10(debsOfficers3.id, officerId), eq10(debsOfficers3.isActive, 1))).limit(1);
+  const [officer] = await db.select().from(debsOfficers3).where((0, import_drizzle_orm12.and)((0, import_drizzle_orm12.eq)(debsOfficers3.id, officerId), (0, import_drizzle_orm12.eq)(debsOfficers3.isActive, 1))).limit(1);
   if (!officer) return null;
   const effectiveDistrict = officer.district.trim();
   if (!effectiveDistrict || effectiveDistrict.toLowerCase() === "all districts") {
     return null;
   }
-  const allNonDeleted = await db.select().from(schools3).where(and6(eq10(schools3.isDeleted, 0), eq10(schools3.isDemo, officer.isDemo))).orderBy(asc4(schools3.schoolName));
+  const allNonDeleted = await db.select().from(schools3).where((0, import_drizzle_orm12.and)((0, import_drizzle_orm12.eq)(schools3.isDeleted, 0), (0, import_drizzle_orm12.eq)(schools3.isDemo, officer.isDemo))).orderBy((0, import_drizzle_orm12.asc)(schools3.schoolName));
   const scopedSchools = allNonDeleted.filter(
     (s) => (s.district || "").trim().toLowerCase() === effectiveDistrict.toLowerCase()
   );
@@ -11572,11 +11583,11 @@ async function getDistrictFilterOptions(scopedSchools) {
     db.select({
       academicYear: studentEnrollments3.academicYear,
       gradeLevel: studentEnrollments3.gradeLevel
-    }).from(studentEnrollments3).where(inArray4(studentEnrollments3.schoolId, schoolIds)),
+    }).from(studentEnrollments3).where((0, import_drizzle_orm12.inArray)(studentEnrollments3.schoolId, schoolIds)),
     db.select({
       academicYear: marks3.academicYear,
       term: marks3.term
-    }).from(marks3).where(inArray4(marks3.schoolId, schoolIds))
+    }).from(marks3).where((0, import_drizzle_orm12.inArray)(marks3.schoolId, schoolIds))
   ]);
   const years = Array.from(
     /* @__PURE__ */ new Set([...scopedEnr.map((e) => e.academicYear), ...scopedMarks.map((m) => m.academicYear)])
@@ -11906,11 +11917,11 @@ debsRouter.get("/dashboard", requireAuth, async (req, res) => {
     ).length;
     const poorSubjectsTotal = schoolMetrics.reduce((s, m) => s + m.poorSubjectsCount, 0);
     const openFollowups = await db.select().from(debsFollowups3).where(
-      and6(
+      (0, import_drizzle_orm12.and)(
         ciLike(debsFollowups3.district, scope.effectiveDistrict),
-        eq10(debsFollowups3.status, "open")
+        (0, import_drizzle_orm12.eq)(debsFollowups3.status, "open")
       )
-    ).orderBy(desc4(debsFollowups3.createdAt));
+    ).orderBy((0, import_drizzle_orm12.desc)(debsFollowups3.createdAt));
     const schoolRanking = [...schoolMetrics].sort((a, b) => b.overallPassRate - a.overallPassRate || b.meanScore - a.meanScore).map((m, idx) => ({
       rank: idx + 1,
       schoolId: m.school.id,
@@ -12430,7 +12441,7 @@ debsRouter.get("/followups", requireAuth, async (req, res) => {
     if (!scope) return res.status(403).json({ error: "DEBS officer scope unavailable." });
     const schoolIdsList = scope.schools.map((s) => s.id);
     const schoolMap = new Map(scope.schools.map((s) => [s.id, s]));
-    const rows = schoolIdsList.length ? await db.select().from(debsFollowups3).where(inArray4(debsFollowups3.schoolId, schoolIdsList)).orderBy(desc4(debsFollowups3.createdAt)) : [];
+    const rows = schoolIdsList.length ? await db.select().from(debsFollowups3).where((0, import_drizzle_orm12.inArray)(debsFollowups3.schoolId, schoolIdsList)).orderBy((0, import_drizzle_orm12.desc)(debsFollowups3.createdAt)) : [];
     const scoped = rows.map((r) => ({
       ...r,
       schoolName: schoolMap.get(r.schoolId)?.schoolName ?? "School",
@@ -12489,7 +12500,7 @@ debsRouter.patch("/followups/:id", requireAuth, async (req, res) => {
     if (!["open", "acknowledged", "resolved"].includes(status)) {
       return res.status(400).json({ error: "Invalid follow-up status." });
     }
-    const [existing] = await db.select().from(debsFollowups3).where(eq10(debsFollowups3.id, id)).limit(1);
+    const [existing] = await db.select().from(debsFollowups3).where((0, import_drizzle_orm12.eq)(debsFollowups3.id, id)).limit(1);
     if (!existing || !scope.schools.some((s) => s.id === existing.schoolId)) {
       return res.status(404).json({ error: "Follow-up directive not found in your district." });
     }
@@ -12500,7 +12511,7 @@ debsRouter.patch("/followups/:id", requireAuth, async (req, res) => {
         status,
         resolvedAt: status === "resolved" ? /* @__PURE__ */ new Date() : null
       },
-      eq10(debsFollowups3.id, id)
+      (0, import_drizzle_orm12.eq)(debsFollowups3.id, id)
     );
     res.json({ followup: updated });
   } catch (err) {
@@ -12530,10 +12541,10 @@ debsRouter.get("/analytics/comparison", requireAuth, async (req, res) => {
 });
 
 // src/routes/districtAdminRoutes.ts
-import bcrypt5 from "bcryptjs";
-import { and as and7, asc as asc5, count as count3, desc as desc5, eq as eq11, inArray as inArray5, ne as ne2, or as or3, sql as sql5 } from "drizzle-orm";
-import { Router as Router4 } from "express";
-var districtAdminRouter = Router4();
+var import_bcryptjs5 = __toESM(require("bcryptjs"), 1);
+var import_drizzle_orm13 = require("drizzle-orm");
+var import_express4 = require("express");
+var districtAdminRouter = (0, import_express4.Router)();
 async function getDistrictAdminContext(req, res) {
   if (!requireRole(req, res, "district_admin")) return null;
   const entityId = req.dbUser?.linkedEntityId;
@@ -12541,7 +12552,7 @@ async function getDistrictAdminContext(req, res) {
     res.status(403).json({ error: "District System Admin profile is not linked." });
     return null;
   }
-  const [officer] = await db.select().from(districtAdmins3).where(eq11(districtAdmins3.id, entityId)).limit(1);
+  const [officer] = await db.select().from(districtAdmins3).where((0, import_drizzle_orm13.eq)(districtAdmins3.id, entityId)).limit(1);
   if (!officer || officer.isActive !== 1) {
     res.status(403).json({
       error: "Your District System Admin account has been deactivated. Contact the Super Admin."
@@ -12562,18 +12573,18 @@ async function getDistrictAdminContext(req, res) {
   };
 }
 async function getDistrictSchools(district, includeDemo = true) {
-  const rows = await db.select().from(schools3).where(and7(eq11(schools3.isDeleted, 0), ciLike(schools3.district, district))).orderBy(asc5(schools3.schoolName));
+  const rows = await db.select().from(schools3).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(schools3.isDeleted, 0), ciLike(schools3.district, district))).orderBy((0, import_drizzle_orm13.asc)(schools3.schoolName));
   return includeDemo ? rows : rows.filter((s) => s.isDemo === 0);
 }
 async function verifySchoolInDistrict(schoolId, district) {
-  const [row] = await db.select().from(schools3).where(and7(eq11(schools3.id, schoolId), eq11(schools3.isDeleted, 0), ciLike(schools3.district, district))).limit(1);
+  const [row] = await db.select().from(schools3).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(schools3.id, schoolId), (0, import_drizzle_orm13.eq)(schools3.isDeleted, 0), ciLike(schools3.district, district))).limit(1);
   return row ?? null;
 }
 async function revokeSchoolSessions2(schoolId) {
-  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where(and7(eq11(users3.linkedSchoolId, schoolId), ne2(users3.linkedRole, "admin")));
+  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(users3.linkedSchoolId, schoolId), (0, import_drizzle_orm13.ne)(users3.linkedRole, "admin")));
 }
 async function revokeEntitySessions2(role, entityId) {
-  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where(and7(eq11(users3.linkedRole, role), eq11(users3.linkedEntityId, entityId)));
+  await db.update(users3).set({ linkedRole: null, linkedSchoolId: null, linkedEntityId: null }).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(users3.linkedRole, role), (0, import_drizzle_orm13.eq)(users3.linkedEntityId, entityId)));
 }
 async function logDistrictAdminAction(ctx, action, targetType, targetId, targetName, details) {
   await db.insert(adminAuditLogs3).values({
@@ -12590,22 +12601,22 @@ async function logDistrictAdminAction(ctx, action, targetType, targetId, targetN
 }
 async function evaluateDistrictCompliance(district, targetSchoolId) {
   const schoolRows = targetSchoolId ? await db.select().from(schools3).where(
-    and7(
-      eq11(schools3.isDeleted, 0),
+    (0, import_drizzle_orm13.and)(
+      (0, import_drizzle_orm13.eq)(schools3.isDeleted, 0),
       ciLike(schools3.district, district),
-      eq11(schools3.id, targetSchoolId)
+      (0, import_drizzle_orm13.eq)(schools3.id, targetSchoolId)
     )
   ) : await getDistrictSchools(district, true);
   const ids = schoolRows.map((s) => s.id);
   if (ids.length === 0) return [];
   const [allHt, allIt, allTeachers, allStudents, allParents, allSubjects, allMarks] = await Promise.all([
-    db.select().from(headteachers3).where(inArray5(headteachers3.schoolId, ids)),
-    db.select().from(schoolIt3).where(inArray5(schoolIt3.schoolId, ids)),
-    db.select().from(teachers3).where(inArray5(teachers3.schoolId, ids)),
-    db.select().from(students3).where(inArray5(students3.schoolId, ids)),
-    db.select().from(parents3).where(inArray5(parents3.schoolId, ids)),
-    db.select().from(subjects3).where(inArray5(subjects3.schoolId, ids)),
-    db.select({ id: marks3.id, schoolId: marks3.schoolId }).from(marks3).where(inArray5(marks3.schoolId, ids))
+    db.select().from(headteachers3).where((0, import_drizzle_orm13.inArray)(headteachers3.schoolId, ids)),
+    db.select().from(schoolIt3).where((0, import_drizzle_orm13.inArray)(schoolIt3.schoolId, ids)),
+    db.select().from(teachers3).where((0, import_drizzle_orm13.inArray)(teachers3.schoolId, ids)),
+    db.select().from(students3).where((0, import_drizzle_orm13.inArray)(students3.schoolId, ids)),
+    db.select().from(parents3).where((0, import_drizzle_orm13.inArray)(parents3.schoolId, ids)),
+    db.select().from(subjects3).where((0, import_drizzle_orm13.inArray)(subjects3.schoolId, ids)),
+    db.select({ id: marks3.id, schoolId: marks3.schoolId }).from(marks3).where((0, import_drizzle_orm13.inArray)(marks3.schoolId, ids))
   ]);
   return schoolRows.map((s) => {
     const hts = allHt.filter((h) => h.schoolId === s.id);
@@ -12678,7 +12689,7 @@ districtAdminRouter.get("/dashboard", requireAuth, async (req, res) => {
     const [districtSchools, debsList, recentLogs] = await Promise.all([
       getDistrictSchools(ctx.district, true),
       db.select().from(debsOfficers3).where(ciLike(debsOfficers3.district, ctx.district)),
-      db.select().from(adminAuditLogs3).where(eq11(adminAuditLogs3.scopeDistrict, ctx.district)).orderBy(desc5(adminAuditLogs3.createdAt)).limit(15)
+      db.select().from(adminAuditLogs3).where((0, import_drizzle_orm13.eq)(adminAuditLogs3.scopeDistrict, ctx.district)).orderBy((0, import_drizzle_orm13.desc)(adminAuditLogs3.createdAt)).limit(15)
     ]);
     const liveIds = districtSchools.map((s) => s.id);
     const [
@@ -12692,25 +12703,25 @@ districtAdminRouter.get("/dashboard", requireAuth, async (req, res) => {
       [{ value: tResets }],
       [{ value: pResets }]
     ] = liveIds.length ? await Promise.all([
-      db.select({ value: count3() }).from(teachers3).where(inArray5(teachers3.schoolId, liveIds)),
-      db.select({ value: count3() }).from(students3).where(inArray5(students3.schoolId, liveIds)),
-      db.select({ value: count3() }).from(parents3).where(inArray5(parents3.schoolId, liveIds)),
-      db.select({ value: count3() }).from(headteachers3).where(inArray5(headteachers3.schoolId, liveIds)),
-      db.select({ value: count3() }).from(schoolIt3).where(inArray5(schoolIt3.schoolId, liveIds)),
-      db.select({ value: count3() }).from(headteachers3).where(
-        and7(
-          inArray5(headteachers3.schoolId, liveIds),
-          or3(eq11(headteachers3.requiresReset, 1), eq11(headteachers3.mustChangePassword, 1))
+      db.select({ value: (0, import_drizzle_orm13.count)() }).from(teachers3).where((0, import_drizzle_orm13.inArray)(teachers3.schoolId, liveIds)),
+      db.select({ value: (0, import_drizzle_orm13.count)() }).from(students3).where((0, import_drizzle_orm13.inArray)(students3.schoolId, liveIds)),
+      db.select({ value: (0, import_drizzle_orm13.count)() }).from(parents3).where((0, import_drizzle_orm13.inArray)(parents3.schoolId, liveIds)),
+      db.select({ value: (0, import_drizzle_orm13.count)() }).from(headteachers3).where((0, import_drizzle_orm13.inArray)(headteachers3.schoolId, liveIds)),
+      db.select({ value: (0, import_drizzle_orm13.count)() }).from(schoolIt3).where((0, import_drizzle_orm13.inArray)(schoolIt3.schoolId, liveIds)),
+      db.select({ value: (0, import_drizzle_orm13.count)() }).from(headteachers3).where(
+        (0, import_drizzle_orm13.and)(
+          (0, import_drizzle_orm13.inArray)(headteachers3.schoolId, liveIds),
+          (0, import_drizzle_orm13.or)((0, import_drizzle_orm13.eq)(headteachers3.requiresReset, 1), (0, import_drizzle_orm13.eq)(headteachers3.mustChangePassword, 1))
         )
       ),
-      db.select({ value: count3() }).from(schoolIt3).where(
-        and7(
-          inArray5(schoolIt3.schoolId, liveIds),
-          or3(eq11(schoolIt3.requiresReset, 1), eq11(schoolIt3.forcePasswordChange, 1))
+      db.select({ value: (0, import_drizzle_orm13.count)() }).from(schoolIt3).where(
+        (0, import_drizzle_orm13.and)(
+          (0, import_drizzle_orm13.inArray)(schoolIt3.schoolId, liveIds),
+          (0, import_drizzle_orm13.or)((0, import_drizzle_orm13.eq)(schoolIt3.requiresReset, 1), (0, import_drizzle_orm13.eq)(schoolIt3.forcePasswordChange, 1))
         )
       ),
-      db.select({ value: count3() }).from(teachers3).where(and7(inArray5(teachers3.schoolId, liveIds), eq11(teachers3.requiresReset, 1))),
-      db.select({ value: count3() }).from(parents3).where(and7(inArray5(parents3.schoolId, liveIds), eq11(parents3.requiresReset, 1)))
+      db.select({ value: (0, import_drizzle_orm13.count)() }).from(teachers3).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.inArray)(teachers3.schoolId, liveIds), (0, import_drizzle_orm13.eq)(teachers3.requiresReset, 1))),
+      db.select({ value: (0, import_drizzle_orm13.count)() }).from(parents3).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.inArray)(parents3.schoolId, liveIds), (0, import_drizzle_orm13.eq)(parents3.requiresReset, 1)))
     ]) : [
       [{ value: 0 }],
       [{ value: 0 }],
@@ -12760,15 +12771,15 @@ districtAdminRouter.get("/schools", requireAuth, async (req, res) => {
   if (!ctx) return;
   try {
     const [plans, districtSchools] = await Promise.all([
-      db.select().from(pricingPlans3).where(eq11(pricingPlans3.isActive, 1)).orderBy(asc5(pricingPlans3.sortOrder)),
+      db.select().from(pricingPlans3).where((0, import_drizzle_orm13.eq)(pricingPlans3.isActive, 1)).orderBy((0, import_drizzle_orm13.asc)(pricingPlans3.sortOrder)),
       getDistrictSchools(ctx.district, true)
     ]);
     const ids = districtSchools.map((s) => s.id);
     const [allHt, allIt, allTeachers, allStudents] = ids.length ? await Promise.all([
-      db.select({ id: headteachers3.id, schoolId: headteachers3.schoolId }).from(headteachers3).where(inArray5(headteachers3.schoolId, ids)),
-      db.select({ id: schoolIt3.id, schoolId: schoolIt3.schoolId }).from(schoolIt3).where(inArray5(schoolIt3.schoolId, ids)),
-      db.select({ id: teachers3.id, schoolId: teachers3.schoolId }).from(teachers3).where(inArray5(teachers3.schoolId, ids)),
-      db.select({ id: students3.id, schoolId: students3.schoolId }).from(students3).where(inArray5(students3.schoolId, ids))
+      db.select({ id: headteachers3.id, schoolId: headteachers3.schoolId }).from(headteachers3).where((0, import_drizzle_orm13.inArray)(headteachers3.schoolId, ids)),
+      db.select({ id: schoolIt3.id, schoolId: schoolIt3.schoolId }).from(schoolIt3).where((0, import_drizzle_orm13.inArray)(schoolIt3.schoolId, ids)),
+      db.select({ id: teachers3.id, schoolId: teachers3.schoolId }).from(teachers3).where((0, import_drizzle_orm13.inArray)(teachers3.schoolId, ids)),
+      db.select({ id: students3.id, schoolId: students3.schoolId }).from(students3).where((0, import_drizzle_orm13.inArray)(students3.schoolId, ids))
     ]) : [[], [], [], []];
     const planMap = new Map(plans.map((p) => [p.id, p]));
     res.json({
@@ -12803,14 +12814,14 @@ districtAdminRouter.post("/schools", requireAuth, async (req, res) => {
     if (!["primary", "secondary", "both", "combined"].includes(schoolLevel)) {
       return res.status(400).json({ error: "Invalid school level." });
     }
-    const [dupCode] = await db.select({ id: schools3.id, schoolName: schools3.schoolName, district: schools3.district }).from(schools3).where(and7(eq11(schools3.isDeleted, 0), sql5`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`)).limit(1);
+    const [dupCode] = await db.select({ id: schools3.id, schoolName: schools3.schoolName, district: schools3.district }).from(schools3).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(schools3.isDeleted, 0), import_drizzle_orm13.sql`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`)).limit(1);
     if (dupCode) {
       return res.status(409).json({
         error: `School Center Code "${schoolCode}" is already registered to ${dupCode.schoolName} (${dupCode.district || "Unknown District"}).`
       });
     }
     if (pricingPlanId) {
-      const [plan] = await db.select({ id: pricingPlans3.id }).from(pricingPlans3).where(and7(eq11(pricingPlans3.id, pricingPlanId), eq11(pricingPlans3.isActive, 1))).limit(1);
+      const [plan] = await db.select({ id: pricingPlans3.id }).from(pricingPlans3).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(pricingPlans3.id, pricingPlanId), (0, import_drizzle_orm13.eq)(pricingPlans3.isActive, 1))).limit(1);
       if (!plan) {
         return res.status(400).json({ error: "Selected pricing plan is not active." });
       }
@@ -12862,10 +12873,10 @@ districtAdminRouter.put("/schools/:id", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Invalid school level." });
     }
     const [dupCode] = await db.select({ id: schools3.id, schoolName: schools3.schoolName, district: schools3.district }).from(schools3).where(
-      and7(
-        eq11(schools3.isDeleted, 0),
-        ne2(schools3.id, id),
-        sql5`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`
+      (0, import_drizzle_orm13.and)(
+        (0, import_drizzle_orm13.eq)(schools3.isDeleted, 0),
+        (0, import_drizzle_orm13.ne)(schools3.id, id),
+        import_drizzle_orm13.sql`LOWER(${schools3.schoolCode}) = LOWER(${schoolCode})`
       )
     ).limit(1);
     if (dupCode) {
@@ -12886,7 +12897,7 @@ districtAdminRouter.put("/schools/:id", requireAuth, async (req, res) => {
         complianceStatus: ["compliant", "warning", "non_compliant"].includes(complianceStatus) ? complianceStatus : existing.complianceStatus,
         complianceNotes
       },
-      eq11(schools3.id, id)
+      (0, import_drizzle_orm13.eq)(schools3.id, id)
     );
     await logDistrictAdminAction(
       ctx,
@@ -12922,7 +12933,7 @@ districtAdminRouter.post("/schools/:id/suspend", requireAuth, async (req, res) =
         complianceStatus: "non_compliant",
         complianceNotes: reason
       },
-      eq11(schools3.id, id)
+      (0, import_drizzle_orm13.eq)(schools3.id, id)
     );
     await revokeSchoolSessions2(id);
     await logDistrictAdminAction(ctx, "Suspend School", "school", id, updated.schoolName, reason);
@@ -12951,7 +12962,7 @@ districtAdminRouter.post("/schools/:id/activate", requireAuth, async (req, res) 
         complianceStatus: "compliant",
         complianceNotes: `Cleared by ${ctx.district} District System Admin`
       },
-      eq11(schools3.id, id)
+      (0, import_drizzle_orm13.eq)(schools3.id, id)
     );
     await logDistrictAdminAction(
       ctx,
@@ -12998,7 +13009,7 @@ districtAdminRouter.post("/compliance/run", requireAuth, async (req, res) => {
         complianceStatus: c.recommendedStatus,
         complianceNotes: notes,
         lastCheckedAt: now
-      }).where(eq11(schools3.id, c.schoolId));
+      }).where((0, import_drizzle_orm13.eq)(schools3.id, c.schoolId));
     }
     await logDistrictAdminAction(
       ctx,
@@ -13020,13 +13031,13 @@ districtAdminRouter.get("/leadership", requireAuth, async (req, res) => {
   try {
     const [districtSchools, debsList] = await Promise.all([
       getDistrictSchools(ctx.district, true),
-      db.select().from(debsOfficers3).where(ciLike(debsOfficers3.district, ctx.district)).orderBy(asc5(debsOfficers3.fullName))
+      db.select().from(debsOfficers3).where(ciLike(debsOfficers3.district, ctx.district)).orderBy((0, import_drizzle_orm13.asc)(debsOfficers3.fullName))
     ]);
     const schoolMap = new Map(districtSchools.map((s) => [s.id, s.schoolName]));
     const liveIds = districtSchools.map((s) => s.id);
     const [htRows, itRows] = liveIds.length ? await Promise.all([
-      db.select().from(headteachers3).where(inArray5(headteachers3.schoolId, liveIds)).orderBy(asc5(headteachers3.fullName)),
-      db.select().from(schoolIt3).where(inArray5(schoolIt3.schoolId, liveIds)).orderBy(asc5(schoolIt3.fullName))
+      db.select().from(headteachers3).where((0, import_drizzle_orm13.inArray)(headteachers3.schoolId, liveIds)).orderBy((0, import_drizzle_orm13.asc)(headteachers3.fullName)),
+      db.select().from(schoolIt3).where((0, import_drizzle_orm13.inArray)(schoolIt3.schoolId, liveIds)).orderBy((0, import_drizzle_orm13.asc)(schoolIt3.fullName))
     ]) : [[], []];
     res.json({
       district: ctx.district,
@@ -13089,7 +13100,7 @@ districtAdminRouter.post("/debs-officers", requireAuth, async (req, res) => {
     if (dupDebs) {
       return res.status(409).json({ error: "A DEBS officer with this email already exists." });
     }
-    const passwordHash = await bcrypt5.hash(password, 10);
+    const passwordHash = await import_bcryptjs5.default.hash(password, 10);
     const [created] = await insertReturning(db, debsOfficers3, {
       fullName,
       email,
@@ -13121,7 +13132,7 @@ districtAdminRouter.put("/debs-officers/:id", requireAuth, async (req, res) => {
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid DEBS officer ID." });
-    const [existing] = await db.select().from(debsOfficers3).where(and7(eq11(debsOfficers3.id, id), ciLike(debsOfficers3.district, ctx.district))).limit(1);
+    const [existing] = await db.select().from(debsOfficers3).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(debsOfficers3.id, id), ciLike(debsOfficers3.district, ctx.district))).limit(1);
     if (!existing) {
       return res.status(404).json({ error: "DEBS officer not found in your assigned district." });
     }
@@ -13138,7 +13149,7 @@ districtAdminRouter.put("/debs-officers/:id", requireAuth, async (req, res) => {
     if (password && password.length < 6) {
       return res.status(400).json({ error: "New password must be at least 6 characters." });
     }
-    const [dupDebs] = await db.select({ id: debsOfficers3.id }).from(debsOfficers3).where(and7(ciLike(debsOfficers3.email, email), ne2(debsOfficers3.id, id))).limit(1);
+    const [dupDebs] = await db.select({ id: debsOfficers3.id }).from(debsOfficers3).where((0, import_drizzle_orm13.and)(ciLike(debsOfficers3.email, email), (0, import_drizzle_orm13.ne)(debsOfficers3.id, id))).limit(1);
     if (dupDebs) {
       return res.status(409).json({ error: "Another DEBS officer with this email already exists." });
     }
@@ -13152,8 +13163,8 @@ districtAdminRouter.put("/debs-officers/:id", requireAuth, async (req, res) => {
       isActive,
       requiresReset
     };
-    if (password) updateSet.passwordHash = await bcrypt5.hash(password, 10);
-    const [updated] = await updateReturning(db, debsOfficers3, updateSet, eq11(debsOfficers3.id, id));
+    if (password) updateSet.passwordHash = await import_bcryptjs5.default.hash(password, 10);
+    const [updated] = await updateReturning(db, debsOfficers3, updateSet, (0, import_drizzle_orm13.eq)(debsOfficers3.id, id));
     if (isActive === 0) {
       await revokeEntitySessions2("debs", id);
     }
@@ -13179,12 +13190,12 @@ districtAdminRouter.post(
     try {
       const id = parsePositiveInt(req.params.id);
       if (!id) return res.status(400).json({ error: "Invalid DEBS officer ID." });
-      const hash = await bcrypt5.hash("123456", 10);
+      const hash = await import_bcryptjs5.default.hash("123456", 10);
       const [updated] = await updateReturning(
         db,
         debsOfficers3,
         { passwordHash: hash, requiresReset: 1 },
-        and7(eq11(debsOfficers3.id, id), ciLike(debsOfficers3.district, ctx.district))
+        (0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(debsOfficers3.id, id), ciLike(debsOfficers3.district, ctx.district))
       );
       if (!updated) {
         return res.status(404).json({ error: "DEBS officer not found in your assigned district." });
@@ -13202,12 +13213,12 @@ districtAdminRouter.delete("/debs-officers/:id", requireAuth, async (req, res) =
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid DEBS officer ID." });
-    const [existing] = await db.select().from(debsOfficers3).where(and7(eq11(debsOfficers3.id, id), ciLike(debsOfficers3.district, ctx.district))).limit(1);
+    const [existing] = await db.select().from(debsOfficers3).where((0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(debsOfficers3.id, id), ciLike(debsOfficers3.district, ctx.district))).limit(1);
     if (!existing) {
       return res.status(404).json({ error: "DEBS officer not found in your assigned district." });
     }
     await revokeEntitySessions2("debs", id);
-    await db.delete(debsOfficers3).where(eq11(debsOfficers3.id, id));
+    await db.delete(debsOfficers3).where((0, import_drizzle_orm13.eq)(debsOfficers3.id, id));
     await logDistrictAdminAction(ctx, "Delete DEBS Officer", "debs", id, existing.fullName, null);
     res.json({ success: true });
   } catch (err) {
@@ -13233,15 +13244,15 @@ districtAdminRouter.post("/headteachers", requireAuth, async (req, res) => {
       return res.status(404).json({ error: "Selected school is not in your assigned district." });
     }
     const [dup] = await db.select({ id: headteachers3.id }).from(headteachers3).where(
-      and7(
-        eq11(headteachers3.schoolId, schoolId),
-        email ? or3(eq11(headteachers3.phoneNumber, phoneNumber), ciLike(headteachers3.email, email)) : eq11(headteachers3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm13.and)(
+        (0, import_drizzle_orm13.eq)(headteachers3.schoolId, schoolId),
+        email ? (0, import_drizzle_orm13.or)((0, import_drizzle_orm13.eq)(headteachers3.phoneNumber, phoneNumber), ciLike(headteachers3.email, email)) : (0, import_drizzle_orm13.eq)(headteachers3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
       return res.status(409).json({ error: "A headteacher with this phone number or email already exists at this school." });
     }
-    const hash = await bcrypt5.hash(password, 10);
+    const hash = await import_bcryptjs5.default.hash(password, 10);
     const [created] = await insertReturning(db, headteachers3, {
       schoolId,
       fullName,
@@ -13271,7 +13282,7 @@ districtAdminRouter.put("/headteachers/:id", requireAuth, async (req, res) => {
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid headteacher ID." });
-    const [existing] = await db.select().from(headteachers3).where(eq11(headteachers3.id, id)).limit(1);
+    const [existing] = await db.select().from(headteachers3).where((0, import_drizzle_orm13.eq)(headteachers3.id, id)).limit(1);
     if (!existing) return res.status(404).json({ error: "Headteacher not found." });
     const existingSchool = await verifySchoolInDistrict(existing.schoolId, ctx.district);
     if (!existingSchool) {
@@ -13295,10 +13306,10 @@ districtAdminRouter.put("/headteachers/:id", requireAuth, async (req, res) => {
       return res.status(404).json({ error: "Selected school is not in your assigned district." });
     }
     const [dup] = await db.select({ id: headteachers3.id }).from(headteachers3).where(
-      and7(
-        eq11(headteachers3.schoolId, schoolId),
-        ne2(headteachers3.id, id),
-        email ? or3(eq11(headteachers3.phoneNumber, phoneNumber), ciLike(headteachers3.email, email)) : eq11(headteachers3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm13.and)(
+        (0, import_drizzle_orm13.eq)(headteachers3.schoolId, schoolId),
+        (0, import_drizzle_orm13.ne)(headteachers3.id, id),
+        email ? (0, import_drizzle_orm13.or)((0, import_drizzle_orm13.eq)(headteachers3.phoneNumber, phoneNumber), ciLike(headteachers3.email, email)) : (0, import_drizzle_orm13.eq)(headteachers3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
@@ -13313,12 +13324,12 @@ districtAdminRouter.put("/headteachers/:id", requireAuth, async (req, res) => {
       phoneNumber,
       gender
     };
-    if (password) updateSet.passwordHash = await bcrypt5.hash(password, 10);
+    if (password) updateSet.passwordHash = await import_bcryptjs5.default.hash(password, 10);
     if (requiresReset !== void 0) {
       updateSet.requiresReset = requiresReset;
       updateSet.mustChangePassword = requiresReset;
     }
-    const [updated] = await updateReturning(db, headteachers3, updateSet, eq11(headteachers3.id, id));
+    const [updated] = await updateReturning(db, headteachers3, updateSet, (0, import_drizzle_orm13.eq)(headteachers3.id, id));
     if (existing.schoolId !== schoolId) {
       await revokeEntitySessions2("headteacher", id);
     }
@@ -13344,14 +13355,14 @@ districtAdminRouter.post(
     try {
       const id = parsePositiveInt(req.params.id);
       if (!id) return res.status(400).json({ error: "Invalid headteacher ID." });
-      const [existing] = await db.select().from(headteachers3).where(eq11(headteachers3.id, id)).limit(1);
+      const [existing] = await db.select().from(headteachers3).where((0, import_drizzle_orm13.eq)(headteachers3.id, id)).limit(1);
       if (!existing) return res.status(404).json({ error: "Headteacher not found." });
       const existingSchool = await verifySchoolInDistrict(existing.schoolId, ctx.district);
       if (!existingSchool) {
         return res.status(403).json({ error: "This headteacher belongs to another district." });
       }
-      const hash = await bcrypt5.hash("123456", 10);
-      await db.update(headteachers3).set({ passwordHash: hash, requiresReset: 1, mustChangePassword: 1 }).where(eq11(headteachers3.id, id));
+      const hash = await import_bcryptjs5.default.hash("123456", 10);
+      await db.update(headteachers3).set({ passwordHash: hash, requiresReset: 1, mustChangePassword: 1 }).where((0, import_drizzle_orm13.eq)(headteachers3.id, id));
       await logDistrictAdminAction(
         ctx,
         "Reset Headteacher Password",
@@ -13372,14 +13383,14 @@ districtAdminRouter.delete("/headteachers/:id", requireAuth, async (req, res) =>
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid headteacher ID." });
-    const [existing] = await db.select().from(headteachers3).where(eq11(headteachers3.id, id)).limit(1);
+    const [existing] = await db.select().from(headteachers3).where((0, import_drizzle_orm13.eq)(headteachers3.id, id)).limit(1);
     if (!existing) return res.status(404).json({ error: "Headteacher not found." });
     const existingSchool = await verifySchoolInDistrict(existing.schoolId, ctx.district);
     if (!existingSchool) {
       return res.status(403).json({ error: "This headteacher belongs to another district." });
     }
     await revokeEntitySessions2("headteacher", id);
-    await db.delete(headteachers3).where(eq11(headteachers3.id, id));
+    await db.delete(headteachers3).where((0, import_drizzle_orm13.eq)(headteachers3.id, id));
     await logDistrictAdminAction(
       ctx,
       "Delete Headteacher",
@@ -13413,15 +13424,15 @@ districtAdminRouter.post("/school-it", requireAuth, async (req, res) => {
       return res.status(404).json({ error: "Selected school is not in your assigned district." });
     }
     const [dup] = await db.select({ id: schoolIt3.id }).from(schoolIt3).where(
-      and7(
-        eq11(schoolIt3.schoolId, schoolId),
-        email ? or3(eq11(schoolIt3.phoneNumber, phoneNumber), ciLike(schoolIt3.email, email)) : eq11(schoolIt3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm13.and)(
+        (0, import_drizzle_orm13.eq)(schoolIt3.schoolId, schoolId),
+        email ? (0, import_drizzle_orm13.or)((0, import_drizzle_orm13.eq)(schoolIt3.phoneNumber, phoneNumber), ciLike(schoolIt3.email, email)) : (0, import_drizzle_orm13.eq)(schoolIt3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
       return res.status(409).json({ error: "A School IT Officer with this phone number or email already exists at this school." });
     }
-    const hash = await bcrypt5.hash(password, 10);
+    const hash = await import_bcryptjs5.default.hash(password, 10);
     const [created] = await insertReturning(db, schoolIt3, {
       schoolId,
       fullName,
@@ -13452,7 +13463,7 @@ districtAdminRouter.put("/school-it/:id", requireAuth, async (req, res) => {
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid School IT Officer ID." });
-    const [existing] = await db.select().from(schoolIt3).where(eq11(schoolIt3.id, id)).limit(1);
+    const [existing] = await db.select().from(schoolIt3).where((0, import_drizzle_orm13.eq)(schoolIt3.id, id)).limit(1);
     if (!existing) return res.status(404).json({ error: "School IT Officer not found." });
     const existingSchool = await verifySchoolInDistrict(existing.schoolId, ctx.district);
     if (!existingSchool) {
@@ -13477,10 +13488,10 @@ districtAdminRouter.put("/school-it/:id", requireAuth, async (req, res) => {
       return res.status(404).json({ error: "Selected school is not in your assigned district." });
     }
     const [dup] = await db.select({ id: schoolIt3.id }).from(schoolIt3).where(
-      and7(
-        eq11(schoolIt3.schoolId, schoolId),
-        ne2(schoolIt3.id, id),
-        email ? or3(eq11(schoolIt3.phoneNumber, phoneNumber), ciLike(schoolIt3.email, email)) : eq11(schoolIt3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm13.and)(
+        (0, import_drizzle_orm13.eq)(schoolIt3.schoolId, schoolId),
+        (0, import_drizzle_orm13.ne)(schoolIt3.id, id),
+        email ? (0, import_drizzle_orm13.or)((0, import_drizzle_orm13.eq)(schoolIt3.phoneNumber, phoneNumber), ciLike(schoolIt3.email, email)) : (0, import_drizzle_orm13.eq)(schoolIt3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
@@ -13496,12 +13507,12 @@ districtAdminRouter.put("/school-it/:id", requireAuth, async (req, res) => {
       gender
     };
     if (roleType !== void 0) updateSet.roleType = roleType;
-    if (password) updateSet.passwordHash = await bcrypt5.hash(password, 10);
+    if (password) updateSet.passwordHash = await import_bcryptjs5.default.hash(password, 10);
     if (forcePasswordChange !== void 0) {
       updateSet.forcePasswordChange = forcePasswordChange;
       updateSet.requiresReset = forcePasswordChange;
     }
-    const [updated] = await updateReturning(db, schoolIt3, updateSet, eq11(schoolIt3.id, id));
+    const [updated] = await updateReturning(db, schoolIt3, updateSet, (0, import_drizzle_orm13.eq)(schoolIt3.id, id));
     if (existing.schoolId !== schoolId) {
       await revokeEntitySessions2("school_it", id);
     }
@@ -13527,14 +13538,14 @@ districtAdminRouter.post(
     try {
       const id = parsePositiveInt(req.params.id);
       if (!id) return res.status(400).json({ error: "Invalid School IT Officer ID." });
-      const [existing] = await db.select().from(schoolIt3).where(eq11(schoolIt3.id, id)).limit(1);
+      const [existing] = await db.select().from(schoolIt3).where((0, import_drizzle_orm13.eq)(schoolIt3.id, id)).limit(1);
       if (!existing) return res.status(404).json({ error: "School IT Officer not found." });
       const existingSchool = await verifySchoolInDistrict(existing.schoolId, ctx.district);
       if (!existingSchool) {
         return res.status(403).json({ error: "This School IT Officer belongs to another district." });
       }
-      const hash = await bcrypt5.hash("123456", 10);
-      await db.update(schoolIt3).set({ passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 }).where(eq11(schoolIt3.id, id));
+      const hash = await import_bcryptjs5.default.hash("123456", 10);
+      await db.update(schoolIt3).set({ passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 }).where((0, import_drizzle_orm13.eq)(schoolIt3.id, id));
       await logDistrictAdminAction(
         ctx,
         "Reset School IT Password",
@@ -13555,14 +13566,14 @@ districtAdminRouter.delete("/school-it/:id", requireAuth, async (req, res) => {
   try {
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid School IT Officer ID." });
-    const [existing] = await db.select().from(schoolIt3).where(eq11(schoolIt3.id, id)).limit(1);
+    const [existing] = await db.select().from(schoolIt3).where((0, import_drizzle_orm13.eq)(schoolIt3.id, id)).limit(1);
     if (!existing) return res.status(404).json({ error: "School IT Officer not found." });
     const existingSchool = await verifySchoolInDistrict(existing.schoolId, ctx.district);
     if (!existingSchool) {
       return res.status(403).json({ error: "This School IT Officer belongs to another district." });
     }
     await revokeEntitySessions2("school_it", id);
-    await db.delete(schoolIt3).where(eq11(schoolIt3.id, id));
+    await db.delete(schoolIt3).where((0, import_drizzle_orm13.eq)(schoolIt3.id, id));
     await logDistrictAdminAction(
       ctx,
       "Delete School IT Officer",
@@ -13584,13 +13595,13 @@ districtAdminRouter.get("/directory", requireAuth, async (req, res) => {
     const schoolMap = new Map(districtSchools.map((s) => [s.id, s.schoolName]));
     const liveIds = districtSchools.map((s) => s.id);
     const [allTeachers, allStudents, allParents, allHt, allIt, debsList, logs] = await Promise.all([
-      liveIds.length ? db.select().from(teachers3).where(inArray5(teachers3.schoolId, liveIds)).orderBy(asc5(teachers3.fullName)) : Promise.resolve([]),
-      liveIds.length ? db.select().from(students3).where(inArray5(students3.schoolId, liveIds)).orderBy(asc5(students3.fullName)) : Promise.resolve([]),
-      liveIds.length ? db.select().from(parents3).where(inArray5(parents3.schoolId, liveIds)).orderBy(asc5(parents3.fullName)) : Promise.resolve([]),
-      liveIds.length ? db.select().from(headteachers3).where(inArray5(headteachers3.schoolId, liveIds)).orderBy(asc5(headteachers3.fullName)) : Promise.resolve([]),
-      liveIds.length ? db.select().from(schoolIt3).where(inArray5(schoolIt3.schoolId, liveIds)).orderBy(asc5(schoolIt3.fullName)) : Promise.resolve([]),
+      liveIds.length ? db.select().from(teachers3).where((0, import_drizzle_orm13.inArray)(teachers3.schoolId, liveIds)).orderBy((0, import_drizzle_orm13.asc)(teachers3.fullName)) : Promise.resolve([]),
+      liveIds.length ? db.select().from(students3).where((0, import_drizzle_orm13.inArray)(students3.schoolId, liveIds)).orderBy((0, import_drizzle_orm13.asc)(students3.fullName)) : Promise.resolve([]),
+      liveIds.length ? db.select().from(parents3).where((0, import_drizzle_orm13.inArray)(parents3.schoolId, liveIds)).orderBy((0, import_drizzle_orm13.asc)(parents3.fullName)) : Promise.resolve([]),
+      liveIds.length ? db.select().from(headteachers3).where((0, import_drizzle_orm13.inArray)(headteachers3.schoolId, liveIds)).orderBy((0, import_drizzle_orm13.asc)(headteachers3.fullName)) : Promise.resolve([]),
+      liveIds.length ? db.select().from(schoolIt3).where((0, import_drizzle_orm13.inArray)(schoolIt3.schoolId, liveIds)).orderBy((0, import_drizzle_orm13.asc)(schoolIt3.fullName)) : Promise.resolve([]),
       db.select().from(debsOfficers3).where(ciLike(debsOfficers3.district, ctx.district)),
-      db.select().from(adminAuditLogs3).where(eq11(adminAuditLogs3.scopeDistrict, ctx.district)).orderBy(desc5(adminAuditLogs3.createdAt)).limit(100)
+      db.select().from(adminAuditLogs3).where((0, import_drizzle_orm13.eq)(adminAuditLogs3.scopeDistrict, ctx.district)).orderBy((0, import_drizzle_orm13.desc)(adminAuditLogs3.createdAt)).limit(100)
     ]);
     const pendingResets = [
       ...debsList.filter((d) => d.requiresReset === 1).map((d) => ({
@@ -13680,44 +13691,44 @@ districtAdminRouter.post(
       if (!id) return res.status(400).json({ error: "Invalid user ID." });
       const districtSchools = await getDistrictSchools(ctx.district, true);
       const schoolIds = new Set(districtSchools.map((s) => s.id));
-      const hash = await bcrypt5.hash("123456", 10);
+      const hash = await import_bcryptjs5.default.hash("123456", 10);
       let targetName = `User #${id}`;
       if (role === "debs") {
         const [u] = await updateReturning(
           db,
           debsOfficers3,
           { passwordHash: hash, requiresReset: 1 },
-          and7(eq11(debsOfficers3.id, id), ciLike(debsOfficers3.district, ctx.district))
+          (0, import_drizzle_orm13.and)((0, import_drizzle_orm13.eq)(debsOfficers3.id, id), ciLike(debsOfficers3.district, ctx.district))
         );
         if (!u) return res.status(404).json({ error: "DEBS officer not found in your district." });
         targetName = u.fullName;
       } else if (role === "headteacher") {
-        const [existing] = await db.select().from(headteachers3).where(eq11(headteachers3.id, id)).limit(1);
+        const [existing] = await db.select().from(headteachers3).where((0, import_drizzle_orm13.eq)(headteachers3.id, id)).limit(1);
         if (!existing || !schoolIds.has(existing.schoolId)) {
           return res.status(404).json({ error: "Headteacher not found in your district." });
         }
-        await db.update(headteachers3).set({ passwordHash: hash, requiresReset: 1, mustChangePassword: 1 }).where(eq11(headteachers3.id, id));
+        await db.update(headteachers3).set({ passwordHash: hash, requiresReset: 1, mustChangePassword: 1 }).where((0, import_drizzle_orm13.eq)(headteachers3.id, id));
         targetName = existing.fullName;
       } else if (role === "school_it") {
-        const [existing] = await db.select().from(schoolIt3).where(eq11(schoolIt3.id, id)).limit(1);
+        const [existing] = await db.select().from(schoolIt3).where((0, import_drizzle_orm13.eq)(schoolIt3.id, id)).limit(1);
         if (!existing || !schoolIds.has(existing.schoolId)) {
           return res.status(404).json({ error: "School IT Officer not found in your district." });
         }
-        await db.update(schoolIt3).set({ passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 }).where(eq11(schoolIt3.id, id));
+        await db.update(schoolIt3).set({ passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 }).where((0, import_drizzle_orm13.eq)(schoolIt3.id, id));
         targetName = existing.fullName;
       } else if (role === "teacher") {
-        const [existing] = await db.select().from(teachers3).where(eq11(teachers3.id, id)).limit(1);
+        const [existing] = await db.select().from(teachers3).where((0, import_drizzle_orm13.eq)(teachers3.id, id)).limit(1);
         if (!existing || !schoolIds.has(existing.schoolId)) {
           return res.status(404).json({ error: "Teacher not found in your district." });
         }
-        await db.update(teachers3).set({ passwordHash: hash, requiresReset: 1 }).where(eq11(teachers3.id, id));
+        await db.update(teachers3).set({ passwordHash: hash, requiresReset: 1 }).where((0, import_drizzle_orm13.eq)(teachers3.id, id));
         targetName = existing.fullName;
       } else if (role === "parent") {
-        const [existing] = await db.select().from(parents3).where(eq11(parents3.id, id)).limit(1);
+        const [existing] = await db.select().from(parents3).where((0, import_drizzle_orm13.eq)(parents3.id, id)).limit(1);
         if (!existing || !schoolIds.has(existing.schoolId)) {
           return res.status(404).json({ error: "Parent not found in your district." });
         }
-        await db.update(parents3).set({ passwordHash: hash, requiresReset: 1 }).where(eq11(parents3.id, id));
+        await db.update(parents3).set({ passwordHash: hash, requiresReset: 1 }).where((0, import_drizzle_orm13.eq)(parents3.id, id));
         targetName = existing.fullName;
       } else {
         return res.status(400).json({ error: "Unsupported role for district password reset." });
@@ -13747,28 +13758,28 @@ districtAdminRouter.delete("/users/:role/:id", requireAuth, async (req, res) => 
     const schoolIds = new Set(districtSchools.map((s) => s.id));
     let targetName = `User #${id}`;
     if (role === "teacher") {
-      const [existing] = await db.select().from(teachers3).where(eq11(teachers3.id, id)).limit(1);
+      const [existing] = await db.select().from(teachers3).where((0, import_drizzle_orm13.eq)(teachers3.id, id)).limit(1);
       if (!existing || !schoolIds.has(existing.schoolId)) {
         return res.status(404).json({ error: "Teacher not found in your district." });
       }
       await revokeEntitySessions2("teacher", id);
-      await db.delete(teachers3).where(eq11(teachers3.id, id));
+      await db.delete(teachers3).where((0, import_drizzle_orm13.eq)(teachers3.id, id));
       targetName = existing.fullName;
     } else if (role === "parent") {
-      const [existing] = await db.select().from(parents3).where(eq11(parents3.id, id)).limit(1);
+      const [existing] = await db.select().from(parents3).where((0, import_drizzle_orm13.eq)(parents3.id, id)).limit(1);
       if (!existing || !schoolIds.has(existing.schoolId)) {
         return res.status(404).json({ error: "Parent not found in your district." });
       }
       await revokeEntitySessions2("parent", id);
-      await db.delete(parents3).where(eq11(parents3.id, id));
+      await db.delete(parents3).where((0, import_drizzle_orm13.eq)(parents3.id, id));
       targetName = existing.fullName;
     } else if (role === "student") {
-      const [existing] = await db.select().from(students3).where(eq11(students3.id, id)).limit(1);
+      const [existing] = await db.select().from(students3).where((0, import_drizzle_orm13.eq)(students3.id, id)).limit(1);
       if (!existing || !schoolIds.has(existing.schoolId)) {
         return res.status(404).json({ error: "Student not found in your district." });
       }
       await revokeEntitySessions2("student", id);
-      await db.delete(students3).where(eq11(students3.id, id));
+      await db.delete(students3).where((0, import_drizzle_orm13.eq)(students3.id, id));
       targetName = existing.fullName;
     } else {
       return res.status(400).json({ error: "Unsupported user role for removal." });
@@ -13803,12 +13814,12 @@ districtAdminRouter.get("/analytics/comparison", requireAuth, async (req, res) =
 });
 
 // src/routes/headteacherRoutes.ts
-import bcrypt6 from "bcryptjs";
-import { and as and9, asc as asc7, count as count4, desc as desc6, eq as eq13, inArray as inArray7, or as or4 } from "drizzle-orm";
-import { Router as Router5 } from "express";
+var import_bcryptjs6 = __toESM(require("bcryptjs"), 1);
+var import_drizzle_orm15 = require("drizzle-orm");
+var import_express5 = require("express");
 
 // src/services/reportService.ts
-import { and as and8, asc as asc6, eq as eq12, inArray as inArray6, sql as sql6 } from "drizzle-orm";
+var import_drizzle_orm14 = require("drizzle-orm");
 function formatTeacherShort(fullName) {
   const parts = fullName.trim().split(/\s+/);
   if (!parts[0]) return "";
@@ -13850,25 +13861,25 @@ function computeBestSix(subjectResults) {
 async function buildClassAcademicData(schoolId, academicYear, term, gradeLevel, className) {
   const isAllClasses = !className || className.toUpperCase() === "ALL";
   const [[school], classConfigs, gradeCfgRows] = await Promise.all([
-    db.select().from(schools3).where(eq12(schools3.id, schoolId)).limit(1),
+    db.select().from(schools3).where((0, import_drizzle_orm14.eq)(schools3.id, schoolId)).limit(1),
     !isAllClasses ? db.select().from(classCurriculumConfigs3).where(
-      and8(
-        eq12(classCurriculumConfigs3.schoolId, schoolId),
-        sql6`LOWER(${classCurriculumConfigs3.gradeLevel}) = LOWER(${gradeLevel})`,
-        sql6`LOWER(${classCurriculumConfigs3.className}) = LOWER(${className})`
+      (0, import_drizzle_orm14.and)(
+        (0, import_drizzle_orm14.eq)(classCurriculumConfigs3.schoolId, schoolId),
+        import_drizzle_orm14.sql`LOWER(${classCurriculumConfigs3.gradeLevel}) = LOWER(${gradeLevel})`,
+        import_drizzle_orm14.sql`LOWER(${classCurriculumConfigs3.className}) = LOWER(${className})`
       )
     ).limit(1) : Promise.resolve([]),
-    db.select().from(gradeLevels3).where(and8(eq12(gradeLevels3.schoolId, schoolId), sql6`LOWER(${gradeLevels3.gradeName}) = LOWER(${gradeLevel})`)).limit(1)
+    db.select().from(gradeLevels3).where((0, import_drizzle_orm14.and)((0, import_drizzle_orm14.eq)(gradeLevels3.schoolId, schoolId), import_drizzle_orm14.sql`LOWER(${gradeLevels3.gradeName}) = LOWER(${gradeLevel})`)).limit(1)
   ]);
   const activeClassCfg = classConfigs[0] ?? null;
   const activeGradeCfg = gradeCfgRows[0] ?? null;
   const enrConditions = [
-    eq12(studentEnrollments3.schoolId, schoolId),
-    eq12(studentEnrollments3.academicYear, academicYear),
-    eq12(studentEnrollments3.gradeLevel, gradeLevel)
+    (0, import_drizzle_orm14.eq)(studentEnrollments3.schoolId, schoolId),
+    (0, import_drizzle_orm14.eq)(studentEnrollments3.academicYear, academicYear),
+    (0, import_drizzle_orm14.eq)(studentEnrollments3.gradeLevel, gradeLevel)
   ];
   if (!isAllClasses) {
-    enrConditions.push(eq12(studentEnrollments3.className, className));
+    enrConditions.push((0, import_drizzle_orm14.eq)(studentEnrollments3.className, className));
   }
   const enrRows = await db.select({
     enrollmentId: studentEnrollments3.id,
@@ -13882,25 +13893,25 @@ async function buildClassAcademicData(schoolId, academicYear, term, gradeLevel, 
     academicYear: studentEnrollments3.academicYear,
     enrollmentCurriculum: studentEnrollments3.curriculumType,
     enrollmentPathway: studentEnrollments3.cbcPathway
-  }).from(studentEnrollments3).innerJoin(students3, eq12(studentEnrollments3.studentId, students3.id)).where(and8(...enrConditions)).orderBy(asc6(students3.fullName));
+  }).from(studentEnrollments3).innerJoin(students3, (0, import_drizzle_orm14.eq)(studentEnrollments3.studentId, students3.id)).where((0, import_drizzle_orm14.and)(...enrConditions)).orderBy((0, import_drizzle_orm14.asc)(students3.fullName));
   const assignConditions = [
-    eq12(teacherAssignments3.schoolId, schoolId),
-    eq12(teacherAssignments3.gradeLevel, gradeLevel)
+    (0, import_drizzle_orm14.eq)(teacherAssignments3.schoolId, schoolId),
+    (0, import_drizzle_orm14.eq)(teacherAssignments3.gradeLevel, gradeLevel)
   ];
   if (!isAllClasses) {
-    assignConditions.push(eq12(teacherAssignments3.className, className));
+    assignConditions.push((0, import_drizzle_orm14.eq)(teacherAssignments3.className, className));
   }
   const assignRows = await db.select({
     subjectId: subjects3.id,
     subjectName: subjects3.subjectName,
     shortName: subjects3.shortName,
     teacherName: teachers3.fullName
-  }).from(teacherAssignments3).innerJoin(subjects3, eq12(teacherAssignments3.subjectId, subjects3.id)).leftJoin(teachers3, eq12(teacherAssignments3.teacherId, teachers3.id)).where(and8(...assignConditions));
+  }).from(teacherAssignments3).innerJoin(subjects3, (0, import_drizzle_orm14.eq)(teacherAssignments3.subjectId, subjects3.id)).leftJoin(teachers3, (0, import_drizzle_orm14.eq)(teacherAssignments3.teacherId, teachers3.id)).where((0, import_drizzle_orm14.and)(...assignConditions));
   let fallbackSubjects = assignRows.length > 0 ? assignRows : (await db.select({
     subjectId: subjects3.id,
     subjectName: subjects3.subjectName,
     shortName: subjects3.shortName
-  }).from(subjects3).where(eq12(subjects3.schoolId, schoolId))).map((s) => ({ ...s, teacherName: null }));
+  }).from(subjects3).where((0, import_drizzle_orm14.eq)(subjects3.schoolId, schoolId))).map((s) => ({ ...s, teacherName: null }));
   if (assignRows.length === 0 && activeClassCfg?.selectedSubjectsJson) {
     try {
       const configuredNames = JSON.parse(activeClassCfg.selectedSubjectsJson);
@@ -13918,15 +13929,15 @@ async function buildClassAcademicData(schoolId, academicYear, term, gradeLevel, 
     new Map(fallbackSubjects.map((s) => [s.subjectId, s])).values()
   ).sort((a, b) => a.subjectName.localeCompare(b.subjectName));
   const markRows = enrRows.length > 0 && uniqueSubjects.length > 0 ? await db.select().from(marks3).where(
-    and8(
-      eq12(marks3.schoolId, schoolId),
-      eq12(marks3.academicYear, academicYear),
-      eq12(marks3.term, term),
-      inArray6(
+    (0, import_drizzle_orm14.and)(
+      (0, import_drizzle_orm14.eq)(marks3.schoolId, schoolId),
+      (0, import_drizzle_orm14.eq)(marks3.academicYear, academicYear),
+      (0, import_drizzle_orm14.eq)(marks3.term, term),
+      (0, import_drizzle_orm14.inArray)(
         marks3.enrollmentId,
         enrRows.map((e) => e.enrollmentId)
       ),
-      inArray6(
+      (0, import_drizzle_orm14.inArray)(
         marks3.subjectId,
         uniqueSubjects.map((s) => s.subjectId)
       )
@@ -14021,19 +14032,19 @@ async function buildClassAcademicData(schoolId, academicYear, term, gradeLevel, 
     enrollmentId: studentEnrollments3.id,
     studentId: studentEnrollments3.studentId
   }).from(studentEnrollments3).where(
-    and8(
-      eq12(studentEnrollments3.schoolId, schoolId),
-      eq12(studentEnrollments3.academicYear, academicYear),
-      eq12(studentEnrollments3.gradeLevel, gradeLevel)
+    (0, import_drizzle_orm14.and)(
+      (0, import_drizzle_orm14.eq)(studentEnrollments3.schoolId, schoolId),
+      (0, import_drizzle_orm14.eq)(studentEnrollments3.academicYear, academicYear),
+      (0, import_drizzle_orm14.eq)(studentEnrollments3.gradeLevel, gradeLevel)
     )
   );
   if (gradeEnrRows.length > 0 && uniqueSubjects.length > 0) {
     const gradeMarks = await db.select().from(marks3).where(
-      and8(
-        eq12(marks3.schoolId, schoolId),
-        eq12(marks3.academicYear, academicYear),
-        eq12(marks3.term, term),
-        inArray6(
+      (0, import_drizzle_orm14.and)(
+        (0, import_drizzle_orm14.eq)(marks3.schoolId, schoolId),
+        (0, import_drizzle_orm14.eq)(marks3.academicYear, academicYear),
+        (0, import_drizzle_orm14.eq)(marks3.term, term),
+        (0, import_drizzle_orm14.inArray)(
           marks3.enrollmentId,
           gradeEnrRows.map((e) => e.enrollmentId)
         )
@@ -14079,30 +14090,30 @@ async function buildClassPerformanceAnalysis(params) {
   const { schoolId, academicYear, term, gradeLevel, className, assessmentType } = params;
   const scheme = getItAnalysisScheme(gradeLevel);
   const [schoolRows, enrRows, schoolSubjects] = await Promise.all([
-    db.select().from(schools3).where(eq12(schools3.id, schoolId)).limit(1),
+    db.select().from(schools3).where((0, import_drizzle_orm14.eq)(schools3.id, schoolId)).limit(1),
     db.select({
       enrollmentId: studentEnrollments3.id,
       className: studentEnrollments3.className,
       gender: students3.gender
-    }).from(studentEnrollments3).innerJoin(students3, eq12(studentEnrollments3.studentId, students3.id)).where(
-      and8(
-        eq12(studentEnrollments3.schoolId, schoolId),
-        eq12(studentEnrollments3.academicYear, academicYear),
-        eq12(studentEnrollments3.gradeLevel, gradeLevel)
+    }).from(studentEnrollments3).innerJoin(students3, (0, import_drizzle_orm14.eq)(studentEnrollments3.studentId, students3.id)).where(
+      (0, import_drizzle_orm14.and)(
+        (0, import_drizzle_orm14.eq)(studentEnrollments3.schoolId, schoolId),
+        (0, import_drizzle_orm14.eq)(studentEnrollments3.academicYear, academicYear),
+        (0, import_drizzle_orm14.eq)(studentEnrollments3.gradeLevel, gradeLevel)
       )
     ),
-    db.select().from(subjects3).where(eq12(subjects3.schoolId, schoolId))
+    db.select().from(subjects3).where((0, import_drizzle_orm14.eq)(subjects3.schoolId, schoolId))
   ]);
   const school = schoolRows[0] ?? null;
   const targetClasses = className ? [className] : Array.from(new Set(enrRows.map((e) => e.className))).sort();
   const subMap = new Map(schoolSubjects.map((s) => [s.id, s]));
   const markConditions = [
-    eq12(marks3.schoolId, schoolId),
-    eq12(marks3.academicYear, academicYear),
-    eq12(marks3.assessmentType, assessmentType)
+    (0, import_drizzle_orm14.eq)(marks3.schoolId, schoolId),
+    (0, import_drizzle_orm14.eq)(marks3.academicYear, academicYear),
+    (0, import_drizzle_orm14.eq)(marks3.assessmentType, assessmentType)
   ];
-  if (term) markConditions.push(eq12(marks3.term, term));
-  const markRows = await db.select().from(marks3).where(and8(...markConditions));
+  if (term) markConditions.push((0, import_drizzle_orm14.eq)(marks3.term, term));
+  const markRows = await db.select().from(marks3).where((0, import_drizzle_orm14.and)(...markConditions));
   const classTables = [];
   const chartTotals = {};
   let grandSat = 0;
@@ -14206,18 +14217,18 @@ async function buildClassPerformanceAnalysis(params) {
 }
 
 // src/routes/headteacherRoutes.ts
-var headteacherRouter = Router5();
+var headteacherRouter = (0, import_express5.Router)();
 headteacherRouter.get("/dashboard", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "headteacher")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const [school] = await db.select().from(schools3).where(eq13(schools3.id, schoolId)).limit(1);
-    const plan = school?.pricingPlanId ? (await db.select().from(pricingPlans3).where(eq13(pricingPlans3.id, school.pricingPlanId)).limit(1))[0] ?? null : null;
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm15.eq)(schools3.id, schoolId)).limit(1);
+    const plan = school?.pricingPlanId ? (await db.select().from(pricingPlans3).where((0, import_drizzle_orm15.eq)(pricingPlans3.id, school.pricingPlanId)).limit(1))[0] ?? null : null;
     const [payments, submissions, periodsInfo, openFollowups] = await Promise.all([
-      db.select().from(schoolPayments3).where(eq13(schoolPayments3.schoolId, schoolId)).orderBy(desc6(schoolPayments3.id)),
-      db.select().from(schoolPaymentSubmissions3).where(eq13(schoolPaymentSubmissions3.schoolId, schoolId)).orderBy(desc6(schoolPaymentSubmissions3.submittedAt)),
+      db.select().from(schoolPayments3).where((0, import_drizzle_orm15.eq)(schoolPayments3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.desc)(schoolPayments3.id)),
+      db.select().from(schoolPaymentSubmissions3).where((0, import_drizzle_orm15.eq)(schoolPaymentSubmissions3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.desc)(schoolPaymentSubmissions3.submittedAt)),
       getSchoolAcademicPeriods(schoolId),
-      db.select().from(debsFollowups3).where(and9(eq13(debsFollowups3.schoolId, schoolId))).orderBy(desc6(debsFollowups3.createdAt))
+      db.select().from(debsFollowups3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(debsFollowups3.schoolId, schoolId))).orderBy((0, import_drizzle_orm15.desc)(debsFollowups3.createdAt))
     ]);
     const [
       [{ value: studentCount }],
@@ -14226,13 +14237,13 @@ headteacherRouter.get("/dashboard", requireAuth, async (req, res) => {
       [{ value: itCount }],
       [{ value: parentCount }]
     ] = await Promise.all([
-      db.select({ value: count4() }).from(students3).where(eq13(students3.schoolId, schoolId)),
-      db.select({ value: count4() }).from(teachers3).where(eq13(teachers3.schoolId, schoolId)),
-      db.select({ value: count4() }).from(subjects3).where(eq13(subjects3.schoolId, schoolId)),
-      db.select({ value: count4() }).from(schoolIt3).where(eq13(schoolIt3.schoolId, schoolId)),
-      db.select({ value: count4() }).from(parents3).where(eq13(parents3.schoolId, schoolId))
+      db.select({ value: (0, import_drizzle_orm15.count)() }).from(students3).where((0, import_drizzle_orm15.eq)(students3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm15.count)() }).from(teachers3).where((0, import_drizzle_orm15.eq)(teachers3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm15.count)() }).from(subjects3).where((0, import_drizzle_orm15.eq)(subjects3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm15.count)() }).from(schoolIt3).where((0, import_drizzle_orm15.eq)(schoolIt3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm15.count)() }).from(parents3).where((0, import_drizzle_orm15.eq)(parents3.schoolId, schoolId))
     ]);
-    const enrollments = await db.select().from(studentEnrollments3).where(eq13(studentEnrollments3.schoolId, schoolId));
+    const enrollments = await db.select().from(studentEnrollments3).where((0, import_drizzle_orm15.eq)(studentEnrollments3.schoolId, schoolId));
     const uniqueClasses = new Set(enrollments.map((e) => `${e.gradeLevel}|${e.className}`));
     const totalDue = 0;
     const totalPaid = 0;
@@ -14287,7 +14298,7 @@ headteacherRouter.post("/payment-submissions", requireAuth, async (req, res) => 
   if (!requireRole(req, res, "headteacher")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const [school] = await db.select({ isDemo: schools3.isDemo }).from(schools3).where(eq13(schools3.id, schoolId)).limit(1);
+    const [school] = await db.select({ isDemo: schools3.isDemo }).from(schools3).where((0, import_drizzle_orm15.eq)(schools3.id, schoolId)).limit(1);
     if (school?.isDemo === 1) {
       return res.status(403).json({
         error: "This is a Demo version. To activate and license a full school account, please contact the Super Admin (admin@edulincore.com \xB7 0977323918)."
@@ -14535,21 +14546,21 @@ headteacherRouter.get("/operations/overview", requireAuth, async (req, res) => {
       markRows,
       followupRows
     ] = await Promise.all([
-      db.select().from(teachers3).where(eq13(teachers3.schoolId, schoolId)).orderBy(asc7(teachers3.fullName)),
-      db.select().from(schoolIt3).where(eq13(schoolIt3.schoolId, schoolId)).orderBy(asc7(schoolIt3.fullName)),
-      db.select().from(teacherAssignments3).where(eq13(teacherAssignments3.schoolId, schoolId)),
-      db.select().from(subjects3).where(eq13(subjects3.schoolId, schoolId)).orderBy(asc7(subjects3.subjectName)),
-      db.select().from(gradeLevels3).where(eq13(gradeLevels3.schoolId, schoolId)).orderBy(asc7(gradeLevels3.gradeName)),
-      db.select().from(classNames3).where(eq13(classNames3.schoolId, schoolId)).orderBy(asc7(classNames3.className)),
-      db.select().from(studentEnrollments3).where(and9(eq13(studentEnrollments3.schoolId, schoolId), eq13(studentEnrollments3.academicYear, academicYear))),
+      db.select().from(teachers3).where((0, import_drizzle_orm15.eq)(teachers3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.asc)(teachers3.fullName)),
+      db.select().from(schoolIt3).where((0, import_drizzle_orm15.eq)(schoolIt3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.asc)(schoolIt3.fullName)),
+      db.select().from(teacherAssignments3).where((0, import_drizzle_orm15.eq)(teacherAssignments3.schoolId, schoolId)),
+      db.select().from(subjects3).where((0, import_drizzle_orm15.eq)(subjects3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.asc)(subjects3.subjectName)),
+      db.select().from(gradeLevels3).where((0, import_drizzle_orm15.eq)(gradeLevels3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.asc)(gradeLevels3.gradeName)),
+      db.select().from(classNames3).where((0, import_drizzle_orm15.eq)(classNames3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.asc)(classNames3.className)),
+      db.select().from(studentEnrollments3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(studentEnrollments3.schoolId, schoolId), (0, import_drizzle_orm15.eq)(studentEnrollments3.academicYear, academicYear))),
       db.select().from(marks3).where(
-        and9(
-          eq13(marks3.schoolId, schoolId),
-          eq13(marks3.academicYear, academicYear),
-          eq13(marks3.term, term)
+        (0, import_drizzle_orm15.and)(
+          (0, import_drizzle_orm15.eq)(marks3.schoolId, schoolId),
+          (0, import_drizzle_orm15.eq)(marks3.academicYear, academicYear),
+          (0, import_drizzle_orm15.eq)(marks3.term, term)
         )
       ),
-      db.select().from(debsFollowups3).where(eq13(debsFollowups3.schoolId, schoolId)).orderBy(desc6(debsFollowups3.createdAt))
+      db.select().from(debsFollowups3).where((0, import_drizzle_orm15.eq)(debsFollowups3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.desc)(debsFollowups3.createdAt))
     ]);
     gradeRows.sort((a, b) => compareZambianGrades(a.gradeName, b.gradeName));
     const tMap = new Map(teacherRows.map((t) => [t.id, t]));
@@ -14581,7 +14592,7 @@ headteacherRouter.get("/operations/overview", requireAuth, async (req, res) => {
         endOfTermCount: byTest["End of Term Test"] ?? 0
       };
     });
-    const [schoolRow] = await db.select({ schoolLevel: schools3.schoolLevel }).from(schools3).where(eq13(schools3.id, schoolId)).limit(1);
+    const [schoolRow] = await db.select({ schoolLevel: schools3.schoolLevel }).from(schools3).where((0, import_drizzle_orm15.eq)(schools3.id, schoolId)).limit(1);
     res.json({
       academicYear,
       term,
@@ -14648,15 +14659,15 @@ headteacherRouter.post("/operations/teachers", requireAuth, async (req, res) => 
       return res.status(400).json({ error: "Full name and phone number are required." });
     }
     const [dup] = await db.select({ id: teachers3.id }).from(teachers3).where(
-      and9(
-        eq13(teachers3.schoolId, schoolId),
-        email ? or4(eq13(teachers3.phoneNumber, phoneNumber), ciLike(teachers3.email, email)) : eq13(teachers3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm15.and)(
+        (0, import_drizzle_orm15.eq)(teachers3.schoolId, schoolId),
+        email ? (0, import_drizzle_orm15.or)((0, import_drizzle_orm15.eq)(teachers3.phoneNumber, phoneNumber), ciLike(teachers3.email, email)) : (0, import_drizzle_orm15.eq)(teachers3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
       return res.status(409).json({ error: "A teacher with this phone number or email already exists in your school." });
     }
-    const passwordHash = await bcrypt6.hash("123456", 10);
+    const passwordHash = await import_bcryptjs6.default.hash("123456", 10);
     const [created] = await insertReturning(db, teachers3, {
       schoolId,
       fullName,
@@ -14686,7 +14697,7 @@ headteacherRouter.post("/operations/assignments", requireAuth, async (req, res) 
     if (!teacherId || !subjectId || !gradeLevel || !className) {
       return res.status(400).json({ error: "Teacher, subject, grade level, and class are required." });
     }
-    const [teacher] = await db.select().from(teachers3).where(and9(eq13(teachers3.id, teacherId), eq13(teachers3.schoolId, schoolId))).limit(1);
+    const [teacher] = await db.select().from(teachers3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(teachers3.id, teacherId), (0, import_drizzle_orm15.eq)(teachers3.schoolId, schoolId))).limit(1);
     if (!teacher) {
       return res.status(404).json({ error: "Selected teacher was not found in this school." });
     }
@@ -14695,12 +14706,12 @@ headteacherRouter.post("/operations/assignments", requireAuth, async (req, res) 
       return res.status(400).json({ error: sectionError });
     }
     const [dup] = await db.select().from(teacherAssignments3).where(
-      and9(
-        eq13(teacherAssignments3.schoolId, schoolId),
-        eq13(teacherAssignments3.teacherId, teacherId),
-        eq13(teacherAssignments3.subjectId, subjectId),
-        eq13(teacherAssignments3.gradeLevel, gradeLevel),
-        eq13(teacherAssignments3.className, className)
+      (0, import_drizzle_orm15.and)(
+        (0, import_drizzle_orm15.eq)(teacherAssignments3.schoolId, schoolId),
+        (0, import_drizzle_orm15.eq)(teacherAssignments3.teacherId, teacherId),
+        (0, import_drizzle_orm15.eq)(teacherAssignments3.subjectId, subjectId),
+        (0, import_drizzle_orm15.eq)(teacherAssignments3.gradeLevel, gradeLevel),
+        (0, import_drizzle_orm15.eq)(teacherAssignments3.className, className)
       )
     ).limit(1);
     if (dup) {
@@ -14749,10 +14760,10 @@ headteacherRouter.patch("/operations/school-it/:id/status", requireAuth, async (
     const schoolId = req.dbUser.linkedSchoolId;
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Valid School IT ID is required." });
-    const [target] = await db.select().from(schoolIt3).where(and9(eq13(schoolIt3.id, id), eq13(schoolIt3.schoolId, schoolId))).limit(1);
+    const [target] = await db.select().from(schoolIt3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(schoolIt3.id, id), (0, import_drizzle_orm15.eq)(schoolIt3.schoolId, schoolId))).limit(1);
     if (!target) return res.status(404).json({ error: "School IT Officer not found in your school." });
     const nextActive = target.isActive === 1 ? 0 : 1;
-    await db.update(schoolIt3).set({ isActive: nextActive }).where(and9(eq13(schoolIt3.id, id), eq13(schoolIt3.schoolId, schoolId)));
+    await db.update(schoolIt3).set({ isActive: nextActive }).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(schoolIt3.id, id), (0, import_drizzle_orm15.eq)(schoolIt3.schoolId, schoolId)));
     if (nextActive === 0) {
       await revokeSchoolItSession(id);
     }
@@ -14774,7 +14785,7 @@ headteacherRouter.delete("/operations/assignments/:id", requireAuth, async (req,
     const [deleted] = await deleteReturning(
       db,
       teacherAssignments3,
-      and9(eq13(teacherAssignments3.id, id), eq13(teacherAssignments3.schoolId, schoolId))
+      (0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(teacherAssignments3.id, id), (0, import_drizzle_orm15.eq)(teacherAssignments3.schoolId, schoolId))
     );
     if (!deleted) return res.status(404).json({ error: "Subject allocation not found." });
     res.json({ success: true });
@@ -14789,13 +14800,13 @@ headteacherRouter.post("/operations/users/:role/:id/reset-password", requireAuth
     const role = String(req.params.role);
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Valid user ID is required." });
-    const hash = await bcrypt6.hash("123456", 10);
+    const hash = await import_bcryptjs6.default.hash("123456", 10);
     if (role === "teacher") {
       const [u] = await updateReturning(
         db,
         teachers3,
         { passwordHash: hash, requiresReset: 1 },
-        and9(eq13(teachers3.id, id), eq13(teachers3.schoolId, schoolId))
+        (0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(teachers3.id, id), (0, import_drizzle_orm15.eq)(teachers3.schoolId, schoolId))
       );
       if (!u) return res.status(404).json({ error: "Teacher not found in your school." });
       return res.json({ success: true, message: `Reset ${u.fullName}'s password to 123456.` });
@@ -14805,7 +14816,7 @@ headteacherRouter.post("/operations/users/:role/:id/reset-password", requireAuth
         db,
         schoolIt3,
         { passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 },
-        and9(eq13(schoolIt3.id, id), eq13(schoolIt3.schoolId, schoolId))
+        (0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(schoolIt3.id, id), (0, import_drizzle_orm15.eq)(schoolIt3.schoolId, schoolId))
       );
       if (!u) return res.status(404).json({ error: "School IT Officer not found in your school." });
       return res.json({ success: true, message: `Reset ${u.fullName}'s password to 123456.` });
@@ -14815,7 +14826,7 @@ headteacherRouter.post("/operations/users/:role/:id/reset-password", requireAuth
         db,
         parents3,
         { passwordHash: hash, requiresReset: 1 },
-        and9(eq13(parents3.id, id), eq13(parents3.schoolId, schoolId))
+        (0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(parents3.id, id), (0, import_drizzle_orm15.eq)(parents3.schoolId, schoolId))
       );
       if (!u) return res.status(404).json({ error: "Parent not found in your school." });
       return res.json({ success: true, message: `Reset ${u.fullName}'s password to 123456.` });
@@ -14833,12 +14844,12 @@ headteacherRouter.get("/operations/students", requireAuth, async (req, res) => {
     const academicYear = String(req.query.academicYear ?? "").trim();
     const previewYear = String(req.query.previewYear ?? "").trim() || academicYear || String((/* @__PURE__ */ new Date()).getFullYear());
     const [studentRows, enrollmentRows, gradeRows, classRows, parentLinkRows, parentRows, nextSystemId] = await Promise.all([
-      db.select().from(students3).where(eq13(students3.schoolId, schoolId)).orderBy(asc7(students3.fullName)),
-      db.select().from(studentEnrollments3).where(eq13(studentEnrollments3.schoolId, schoolId)).orderBy(desc6(studentEnrollments3.id)),
-      db.select().from(gradeLevels3).where(eq13(gradeLevels3.schoolId, schoolId)).orderBy(asc7(gradeLevels3.gradeName)),
-      db.select().from(classNames3).where(eq13(classNames3.schoolId, schoolId)).orderBy(asc7(classNames3.className)),
-      db.select().from(parentStudents3).where(eq13(parentStudents3.schoolId, schoolId)),
-      db.select().from(parents3).where(eq13(parents3.schoolId, schoolId)),
+      db.select().from(students3).where((0, import_drizzle_orm15.eq)(students3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.asc)(students3.fullName)),
+      db.select().from(studentEnrollments3).where((0, import_drizzle_orm15.eq)(studentEnrollments3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.desc)(studentEnrollments3.id)),
+      db.select().from(gradeLevels3).where((0, import_drizzle_orm15.eq)(gradeLevels3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.asc)(gradeLevels3.gradeName)),
+      db.select().from(classNames3).where((0, import_drizzle_orm15.eq)(classNames3.schoolId, schoolId)).orderBy((0, import_drizzle_orm15.asc)(classNames3.className)),
+      db.select().from(parentStudents3).where((0, import_drizzle_orm15.eq)(parentStudents3.schoolId, schoolId)),
+      db.select().from(parents3).where((0, import_drizzle_orm15.eq)(parents3.schoolId, schoolId)),
       previewNextStudentSystemIdForSchool(schoolId, previewYear)
     ]);
     const parentMap = new Map(parentRows.map((p) => [p.id, p]));
@@ -14892,14 +14903,14 @@ headteacherRouter.get("/operations/students/:id", requireAuth, async (req, res) 
     const schoolId = req.dbUser.linkedSchoolId;
     const studentId = parsePositiveInt(req.params.id);
     if (!studentId) return res.status(400).json({ error: "Valid student ID is required." });
-    const [student] = await db.select().from(students3).where(and9(eq13(students3.id, studentId), eq13(students3.schoolId, schoolId))).limit(1);
+    const [student] = await db.select().from(students3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(students3.id, studentId), (0, import_drizzle_orm15.eq)(students3.schoolId, schoolId))).limit(1);
     if (!student) return res.status(404).json({ error: "Student not found in your school." });
     const [enrollmentRows, parentLinks, parentRows, markRows, subjectRows] = await Promise.all([
-      db.select().from(studentEnrollments3).where(and9(eq13(studentEnrollments3.studentId, studentId), eq13(studentEnrollments3.schoolId, schoolId))).orderBy(desc6(studentEnrollments3.academicYear), desc6(studentEnrollments3.id)),
-      db.select().from(parentStudents3).where(and9(eq13(parentStudents3.studentId, studentId), eq13(parentStudents3.schoolId, schoolId))),
-      db.select().from(parents3).where(eq13(parents3.schoolId, schoolId)),
-      db.select().from(marks3).where(and9(eq13(marks3.studentId, studentId), eq13(marks3.schoolId, schoolId))),
-      db.select().from(subjects3).where(eq13(subjects3.schoolId, schoolId))
+      db.select().from(studentEnrollments3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(studentEnrollments3.studentId, studentId), (0, import_drizzle_orm15.eq)(studentEnrollments3.schoolId, schoolId))).orderBy((0, import_drizzle_orm15.desc)(studentEnrollments3.academicYear), (0, import_drizzle_orm15.desc)(studentEnrollments3.id)),
+      db.select().from(parentStudents3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(parentStudents3.studentId, studentId), (0, import_drizzle_orm15.eq)(parentStudents3.schoolId, schoolId))),
+      db.select().from(parents3).where((0, import_drizzle_orm15.eq)(parents3.schoolId, schoolId)),
+      db.select().from(marks3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(marks3.studentId, studentId), (0, import_drizzle_orm15.eq)(marks3.schoolId, schoolId))),
+      db.select().from(subjects3).where((0, import_drizzle_orm15.eq)(subjects3.schoolId, schoolId))
     ]);
     const parentMap = new Map(parentRows.map((p) => [p.id, p]));
     const subMap = new Map(subjectRows.map((s) => [s.id, s]));
@@ -14994,23 +15005,23 @@ headteacherRouter.post("/operations/students/promote", requireAuth, async (req, 
     if (studentIds.length === 0 || status !== "Graduated" && (!nextGrade || !nextClass || !nextYear)) {
       return res.status(400).json({ error: "Select students, target academic year, and destination grade/class." });
     }
-    const validStudents = await db.select({ id: students3.id }).from(students3).where(and9(eq13(students3.schoolId, schoolId), inArray7(students3.id, studentIds)));
+    const validStudents = await db.select({ id: students3.id }).from(students3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(students3.schoolId, schoolId), (0, import_drizzle_orm15.inArray)(students3.id, studentIds)));
     if (validStudents.length === 0) {
       return res.status(404).json({ error: "No matching students found in your school." });
     }
     let processed = 0;
     for (const s of validStudents) {
-      const [latest] = await db.select().from(studentEnrollments3).where(and9(eq13(studentEnrollments3.studentId, s.id), eq13(studentEnrollments3.schoolId, schoolId))).orderBy(desc6(studentEnrollments3.id)).limit(1);
+      const [latest] = await db.select().from(studentEnrollments3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(studentEnrollments3.studentId, s.id), (0, import_drizzle_orm15.eq)(studentEnrollments3.schoolId, schoolId))).orderBy((0, import_drizzle_orm15.desc)(studentEnrollments3.id)).limit(1);
       if (latest) {
-        await db.update(studentEnrollments3).set({ promotionStatus: status }).where(eq13(studentEnrollments3.id, latest.id));
+        await db.update(studentEnrollments3).set({ promotionStatus: status }).where((0, import_drizzle_orm15.eq)(studentEnrollments3.id, latest.id));
       }
-      await db.update(students3).set({ status: status === "Graduated" ? "graduated" : "active" }).where(and9(eq13(students3.id, s.id), eq13(students3.schoolId, schoolId)));
+      await db.update(students3).set({ status: status === "Graduated" ? "graduated" : "active" }).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(students3.id, s.id), (0, import_drizzle_orm15.eq)(students3.schoolId, schoolId)));
       if (status !== "Graduated") {
         const [dup] = await db.select().from(studentEnrollments3).where(
-          and9(
-            eq13(studentEnrollments3.studentId, s.id),
-            eq13(studentEnrollments3.academicYear, nextYear),
-            eq13(studentEnrollments3.schoolId, schoolId)
+          (0, import_drizzle_orm15.and)(
+            (0, import_drizzle_orm15.eq)(studentEnrollments3.studentId, s.id),
+            (0, import_drizzle_orm15.eq)(studentEnrollments3.academicYear, nextYear),
+            (0, import_drizzle_orm15.eq)(studentEnrollments3.schoolId, schoolId)
           )
         ).limit(1);
         if (!dup) {
@@ -15039,7 +15050,7 @@ headteacherRouter.post("/operations/setup/subjects", requireAuth, async (req, re
     const subjectName = String(req.body?.subjectName ?? "").trim();
     const shortName = String(req.body?.shortName ?? "").trim().toUpperCase() || subjectName.slice(0, 4).toUpperCase();
     if (!subjectName) return res.status(400).json({ error: "Subject name is required." });
-    const [dup] = await db.select().from(subjects3).where(and9(eq13(subjects3.schoolId, schoolId), ciLike(subjects3.subjectName, subjectName))).limit(1);
+    const [dup] = await db.select().from(subjects3).where((0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(subjects3.schoolId, schoolId), ciLike(subjects3.subjectName, subjectName))).limit(1);
     if (dup) return res.status(409).json({ error: `Subject '${subjectName}' already exists.` });
     const [created] = await insertReturning(db, subjects3, {
       schoolId,
@@ -15065,7 +15076,7 @@ headteacherRouter.post("/operations/debs-followups/:id/respond", requireAuth, as
       db,
       debsFollowups3,
       { schoolResponse, status: "acknowledged" },
-      and9(eq13(debsFollowups3.id, id), eq13(debsFollowups3.schoolId, schoolId))
+      (0, import_drizzle_orm15.and)((0, import_drizzle_orm15.eq)(debsFollowups3.id, id), (0, import_drizzle_orm15.eq)(debsFollowups3.schoolId, schoolId))
     );
     if (!updated) return res.status(404).json({ error: "Follow-up notice not found." });
     res.json({ followup: updated });
@@ -15077,7 +15088,7 @@ headteacherRouter.get("/analytics/comparison", requireAuth, async (req, res) => 
   if (!requireRole(req, res, "headteacher")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const [school] = await db.select().from(schools3).where(eq13(schools3.id, schoolId)).limit(1);
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm15.eq)(schools3.id, schoolId)).limit(1);
     const comparison = await buildResultComparisonAnalysis({
       scopeLabel: school?.schoolName || "School Cohort",
       schoolIds: [schoolId],
@@ -15092,18 +15103,18 @@ headteacherRouter.get("/analytics/comparison", requireAuth, async (req, res) => 
 });
 
 // src/routes/itRoutes.ts
-import bcrypt7 from "bcryptjs";
-import { and as and10, asc as asc8, count as count5, desc as desc7, eq as eq14, or as or5, sql as sql7 } from "drizzle-orm";
-import { Router as Router6 } from "express";
-var itRouter = Router6();
+var import_bcryptjs7 = __toESM(require("bcryptjs"), 1);
+var import_drizzle_orm16 = require("drizzle-orm");
+var import_express6 = require("express");
+var itRouter = (0, import_express6.Router)();
 itRouter.get("/dashboard", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "school_it")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const [school] = await db.select().from(schools3).where(eq14(schools3.id, schoolId)).limit(1);
-    const plan = school?.pricingPlanId ? (await db.select().from(pricingPlans3).where(eq14(pricingPlans3.id, school.pricingPlanId)).limit(1))[0] ?? null : null;
-    const payments = await db.select().from(schoolPayments3).where(eq14(schoolPayments3.schoolId, schoolId)).orderBy(desc7(schoolPayments3.id));
-    const submissions = await db.select().from(schoolPaymentSubmissions3).where(eq14(schoolPaymentSubmissions3.schoolId, schoolId)).orderBy(desc7(schoolPaymentSubmissions3.submittedAt));
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm16.eq)(schools3.id, schoolId)).limit(1);
+    const plan = school?.pricingPlanId ? (await db.select().from(pricingPlans3).where((0, import_drizzle_orm16.eq)(pricingPlans3.id, school.pricingPlanId)).limit(1))[0] ?? null : null;
+    const payments = await db.select().from(schoolPayments3).where((0, import_drizzle_orm16.eq)(schoolPayments3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.desc)(schoolPayments3.id));
+    const submissions = await db.select().from(schoolPaymentSubmissions3).where((0, import_drizzle_orm16.eq)(schoolPaymentSubmissions3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.desc)(schoolPaymentSubmissions3.submittedAt));
     const [
       [{ value: gradesCount }],
       [{ value: classesCount }],
@@ -15115,19 +15126,19 @@ itRouter.get("/dashboard", requireAuth, async (req, res) => {
       [{ value: assistantsCount }],
       [currentOfficer]
     ] = await Promise.all([
-      db.select({ value: count5() }).from(gradeLevels3).where(eq14(gradeLevels3.schoolId, schoolId)),
-      db.select({ value: count5() }).from(classNames3).where(eq14(classNames3.schoolId, schoolId)),
-      db.select({ value: count5() }).from(subjects3).where(eq14(subjects3.schoolId, schoolId)),
-      db.select({ value: count5() }).from(teachers3).where(eq14(teachers3.schoolId, schoolId)),
-      db.select({ value: count5() }).from(students3).where(eq14(students3.schoolId, schoolId)),
-      db.select({ value: count5() }).from(parents3).where(eq14(parents3.schoolId, schoolId)),
-      db.select({ value: count5() }).from(teacherAssignments3).where(eq14(teacherAssignments3.schoolId, schoolId)),
-      db.select({ value: count5() }).from(schoolIt3).where(and10(eq14(schoolIt3.schoolId, schoolId), eq14(schoolIt3.roleType, "assistant"))),
+      db.select({ value: (0, import_drizzle_orm16.count)() }).from(gradeLevels3).where((0, import_drizzle_orm16.eq)(gradeLevels3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm16.count)() }).from(classNames3).where((0, import_drizzle_orm16.eq)(classNames3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm16.count)() }).from(subjects3).where((0, import_drizzle_orm16.eq)(subjects3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm16.count)() }).from(teachers3).where((0, import_drizzle_orm16.eq)(teachers3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm16.count)() }).from(students3).where((0, import_drizzle_orm16.eq)(students3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm16.count)() }).from(parents3).where((0, import_drizzle_orm16.eq)(parents3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm16.count)() }).from(teacherAssignments3).where((0, import_drizzle_orm16.eq)(teacherAssignments3.schoolId, schoolId)),
+      db.select({ value: (0, import_drizzle_orm16.count)() }).from(schoolIt3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId), (0, import_drizzle_orm16.eq)(schoolIt3.roleType, "assistant"))),
       req.dbUser?.linkedEntityId ? db.select({
         id: schoolIt3.id,
         fullName: schoolIt3.fullName,
         roleType: schoolIt3.roleType
-      }).from(schoolIt3).where(and10(eq14(schoolIt3.id, req.dbUser.linkedEntityId), eq14(schoolIt3.schoolId, schoolId))).limit(1) : Promise.resolve([void 0])
+      }).from(schoolIt3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(schoolIt3.id, req.dbUser.linkedEntityId), (0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId))).limit(1) : Promise.resolve([void 0])
     ]);
     res.json({
       school,
@@ -15160,7 +15171,7 @@ itRouter.post("/payment-submissions", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "school_it")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const [school] = await db.select({ isDemo: schools3.isDemo }).from(schools3).where(eq14(schools3.id, schoolId)).limit(1);
+    const [school] = await db.select({ isDemo: schools3.isDemo }).from(schools3).where((0, import_drizzle_orm16.eq)(schools3.id, schoolId)).limit(1);
     if (school?.isDemo === 1) {
       return res.status(403).json({
         error: "Demo school accounts cannot submit billing payment proofs. Contact the Super Admin for activation."
@@ -15194,7 +15205,7 @@ itRouter.get("/setup/grades", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "school_it")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const rows = await db.select().from(gradeLevels3).where(eq14(gradeLevels3.schoolId, schoolId));
+    const rows = await db.select().from(gradeLevels3).where((0, import_drizzle_orm16.eq)(gradeLevels3.schoolId, schoolId));
     rows.sort((a, b) => compareZambianGrades(a.gradeName, b.gradeName));
     res.json({ grades: rows });
   } catch (err) {
@@ -15210,7 +15221,7 @@ itRouter.post("/setup/grades", requireAuth, async (req, res) => {
     const curriculumType = rawCurriculum === "OBC" || rawCurriculum === "CBC" ? rawCurriculum : inferDefaultCurriculumForGrade(gradeName);
     const educationStage = String(req.body?.educationStage ?? "").trim() || inferEducationStage(gradeName, curriculumType);
     if (!gradeName) return res.status(400).json({ error: "Grade name is required." });
-    const [existing] = await db.select().from(gradeLevels3).where(and10(eq14(gradeLevels3.schoolId, schoolId), ciLike(gradeLevels3.gradeName, gradeName))).limit(1);
+    const [existing] = await db.select().from(gradeLevels3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(gradeLevels3.schoolId, schoolId), ciLike(gradeLevels3.gradeName, gradeName))).limit(1);
     if (existing) return res.status(409).json({ error: `Grade level '${gradeName}' already exists.` });
     const [created] = await insertReturning(db, gradeLevels3, {
       schoolId,
@@ -15218,7 +15229,7 @@ itRouter.post("/setup/grades", requireAuth, async (req, res) => {
       curriculumType,
       educationStage
     });
-    await db.update(schools3).set({ gradeSetupDone: 1 }).where(eq14(schools3.id, schoolId));
+    await db.update(schools3).set({ gradeSetupDone: 1 }).where((0, import_drizzle_orm16.eq)(schools3.id, schoolId));
     res.status(201).json({ grade: created });
   } catch (err) {
     sendServerError(res, "Add grade failed:", err);
@@ -15242,7 +15253,7 @@ itRouter.put("/setup/grades/:id", requireAuth, async (req, res) => {
       db,
       gradeLevels3,
       updates,
-      and10(eq14(gradeLevels3.id, id), eq14(gradeLevels3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(gradeLevels3.id, id), (0, import_drizzle_orm16.eq)(gradeLevels3.schoolId, schoolId))
     );
     if (!updated) return res.status(404).json({ error: "Grade level not found." });
     res.json({ grade: updated });
@@ -15259,7 +15270,7 @@ itRouter.delete("/setup/grades/:id", requireAuth, async (req, res) => {
     const [deleted] = await deleteReturning(
       db,
       gradeLevels3,
-      and10(eq14(gradeLevels3.id, id), eq14(gradeLevels3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(gradeLevels3.id, id), (0, import_drizzle_orm16.eq)(gradeLevels3.schoolId, schoolId))
     );
     if (!deleted) return res.status(404).json({ error: "Grade level not found." });
     res.json({ success: true });
@@ -15271,7 +15282,7 @@ itRouter.get("/setup/classes", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "school_it")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const rows = await db.select().from(classNames3).where(eq14(classNames3.schoolId, schoolId)).orderBy(asc8(classNames3.className));
+    const rows = await db.select().from(classNames3).where((0, import_drizzle_orm16.eq)(classNames3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(classNames3.className));
     res.json({ classes: rows });
   } catch (err) {
     sendServerError(res, "Fetch classes failed:", err);
@@ -15283,7 +15294,7 @@ itRouter.post("/setup/classes", requireAuth, async (req, res) => {
     const schoolId = req.dbUser.linkedSchoolId;
     const className = String(req.body?.className ?? "").trim();
     if (!className) return res.status(400).json({ error: "Class name is required." });
-    const [existing] = await db.select().from(classNames3).where(and10(eq14(classNames3.schoolId, schoolId), ciLike(classNames3.className, className))).limit(1);
+    const [existing] = await db.select().from(classNames3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(classNames3.schoolId, schoolId), ciLike(classNames3.className, className))).limit(1);
     if (existing) return res.status(409).json({ error: `Class '${className}' already exists.` });
     const [created] = await insertReturning(db, classNames3, { schoolId, className });
     res.status(201).json({ classItem: created });
@@ -15303,7 +15314,7 @@ itRouter.put("/setup/classes/:id", requireAuth, async (req, res) => {
       db,
       classNames3,
       { className },
-      and10(eq14(classNames3.id, id), eq14(classNames3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(classNames3.id, id), (0, import_drizzle_orm16.eq)(classNames3.schoolId, schoolId))
     );
     if (!updated) return res.status(404).json({ error: "Class not found." });
     res.json({ classItem: updated });
@@ -15320,7 +15331,7 @@ itRouter.delete("/setup/classes/:id", requireAuth, async (req, res) => {
     const [deleted] = await deleteReturning(
       db,
       classNames3,
-      and10(eq14(classNames3.id, id), eq14(classNames3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(classNames3.id, id), (0, import_drizzle_orm16.eq)(classNames3.schoolId, schoolId))
     );
     if (!deleted) return res.status(404).json({ error: "Class not found." });
     res.json({ success: true });
@@ -15332,7 +15343,7 @@ itRouter.get("/setup/subjects", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "school_it")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const rows = await db.select().from(subjects3).where(eq14(subjects3.schoolId, schoolId)).orderBy(asc8(subjects3.subjectName));
+    const rows = await db.select().from(subjects3).where((0, import_drizzle_orm16.eq)(subjects3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(subjects3.subjectName));
     res.json({ subjects: rows });
   } catch (err) {
     sendServerError(res, "Fetch subjects failed:", err);
@@ -15349,7 +15360,7 @@ itRouter.post("/setup/subjects", requireAuth, async (req, res) => {
     const category = String(req.body?.category ?? "").trim() || null;
     const levelBand = String(req.body?.levelBand ?? "").trim() || null;
     if (!subjectName) return res.status(400).json({ error: "Subject name is required." });
-    const [existing] = await db.select().from(subjects3).where(and10(eq14(subjects3.schoolId, schoolId), ciLike(subjects3.subjectName, subjectName))).limit(1);
+    const [existing] = await db.select().from(subjects3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(subjects3.schoolId, schoolId), ciLike(subjects3.subjectName, subjectName))).limit(1);
     if (existing) return res.status(409).json({ error: `Subject '${subjectName}' already exists.` });
     const [created] = await insertReturning(db, subjects3, {
       schoolId,
@@ -15386,7 +15397,7 @@ itRouter.put("/setup/subjects/:id", requireAuth, async (req, res) => {
       db,
       subjects3,
       updates,
-      and10(eq14(subjects3.id, id), eq14(subjects3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(subjects3.id, id), (0, import_drizzle_orm16.eq)(subjects3.schoolId, schoolId))
     );
     if (!updated) return res.status(404).json({ error: "Subject not found." });
     res.json({ subject: updated });
@@ -15403,7 +15414,7 @@ itRouter.delete("/setup/subjects/:id", requireAuth, async (req, res) => {
     const [deleted] = await deleteReturning(
       db,
       subjects3,
-      and10(eq14(subjects3.id, id), eq14(subjects3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(subjects3.id, id), (0, import_drizzle_orm16.eq)(subjects3.schoolId, schoolId))
     );
     if (!deleted) return res.status(404).json({ error: "Subject not found." });
     res.json({ success: true });
@@ -15415,7 +15426,7 @@ itRouter.get("/setup/class-curricula", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "school_it")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const rows = await db.select().from(classCurriculumConfigs3).where(eq14(classCurriculumConfigs3.schoolId, schoolId));
+    const rows = await db.select().from(classCurriculumConfigs3).where((0, import_drizzle_orm16.eq)(classCurriculumConfigs3.schoolId, schoolId));
     rows.sort(
       (a, b) => compareZambianGrades(a.gradeLevel, b.gradeLevel) || a.className.localeCompare(b.className)
     );
@@ -15439,7 +15450,7 @@ itRouter.post("/setup/class-curricula", requireAuth, async (req, res) => {
     if (!gradeLevel || !className) {
       return res.status(400).json({ error: "Grade level and class name are required." });
     }
-    const [existingGrade] = await db.select({ id: gradeLevels3.id }).from(gradeLevels3).where(and10(eq14(gradeLevels3.schoolId, schoolId), ciLike(gradeLevels3.gradeName, gradeLevel))).limit(1);
+    const [existingGrade] = await db.select({ id: gradeLevels3.id }).from(gradeLevels3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(gradeLevels3.schoolId, schoolId), ciLike(gradeLevels3.gradeName, gradeLevel))).limit(1);
     if (!existingGrade) {
       await db.insert(gradeLevels3).values({
         schoolId,
@@ -15448,15 +15459,15 @@ itRouter.post("/setup/class-curricula", requireAuth, async (req, res) => {
         educationStage
       });
     }
-    const [existingClass] = await db.select({ id: classNames3.id }).from(classNames3).where(and10(eq14(classNames3.schoolId, schoolId), ciLike(classNames3.className, className))).limit(1);
+    const [existingClass] = await db.select({ id: classNames3.id }).from(classNames3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(classNames3.schoolId, schoolId), ciLike(classNames3.className, className))).limit(1);
     if (!existingClass) {
       await db.insert(classNames3).values({ schoolId, className });
     }
     const [existingCfg] = await db.select().from(classCurriculumConfigs3).where(
-      and10(
-        eq14(classCurriculumConfigs3.schoolId, schoolId),
-        sql7`LOWER(${classCurriculumConfigs3.gradeLevel}) = LOWER(${gradeLevel})`,
-        sql7`LOWER(${classCurriculumConfigs3.className}) = LOWER(${className})`
+      (0, import_drizzle_orm16.and)(
+        (0, import_drizzle_orm16.eq)(classCurriculumConfigs3.schoolId, schoolId),
+        import_drizzle_orm16.sql`LOWER(${classCurriculumConfigs3.gradeLevel}) = LOWER(${gradeLevel})`,
+        import_drizzle_orm16.sql`LOWER(${classCurriculumConfigs3.className}) = LOWER(${className})`
       )
     ).limit(1);
     let saved;
@@ -15473,7 +15484,7 @@ itRouter.post("/setup/class-curricula", requireAuth, async (req, res) => {
           selectedSubjectsJson,
           updatedAt: /* @__PURE__ */ new Date()
         },
-        eq14(classCurriculumConfigs3.id, existingCfg.id)
+        (0, import_drizzle_orm16.eq)(classCurriculumConfigs3.id, existingCfg.id)
       );
       saved = updated;
     } else {
@@ -15491,7 +15502,7 @@ itRouter.post("/setup/class-curricula", requireAuth, async (req, res) => {
     const pathwayObj = cbcPathway ? CBC_CAREER_PATHWAYS.find(
       (p) => p.id === cbcPathway || p.name.toLowerCase() === cbcPathway.toLowerCase()
     ) : void 0;
-    const existingSubs = await db.select().from(subjects3).where(eq14(subjects3.schoolId, schoolId));
+    const existingSubs = await db.select().from(subjects3).where((0, import_drizzle_orm16.eq)(subjects3.schoolId, schoolId));
     const existingNames = new Set(existingSubs.map((s) => s.subjectName.trim().toLowerCase()));
     const subsToCreate = [];
     if (pathwayObj) {
@@ -15541,13 +15552,13 @@ itRouter.post("/setup/class-curricula", requireAuth, async (req, res) => {
       await db.insert(subjects3).values(subsToCreate);
     }
     await db.update(studentEnrollments3).set({ curriculumType, cbcPathway }).where(
-      and10(
-        eq14(studentEnrollments3.schoolId, schoolId),
+      (0, import_drizzle_orm16.and)(
+        (0, import_drizzle_orm16.eq)(studentEnrollments3.schoolId, schoolId),
         ciLike(studentEnrollments3.gradeLevel, gradeLevel),
         ciLike(studentEnrollments3.className, className)
       )
     );
-    await db.update(schools3).set({ gradeSetupDone: 1 }).where(eq14(schools3.id, schoolId));
+    await db.update(schools3).set({ gradeSetupDone: 1 }).where((0, import_drizzle_orm16.eq)(schools3.id, schoolId));
     res.status(201).json({
       config: saved,
       subjectsAddedCount: subsToCreate.length,
@@ -15566,7 +15577,7 @@ itRouter.delete("/setup/class-curricula/:id", requireAuth, async (req, res) => {
     const [deleted] = await deleteReturning(
       db,
       classCurriculumConfigs3,
-      and10(eq14(classCurriculumConfigs3.id, id), eq14(classCurriculumConfigs3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(classCurriculumConfigs3.id, id), (0, import_drizzle_orm16.eq)(classCurriculumConfigs3.schoolId, schoolId))
     );
     if (!deleted) return res.status(404).json({ error: "Configuration not found." });
     res.json({ success: true });
@@ -15586,9 +15597,9 @@ itRouter.post("/setup/apply-zambian-preset", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Unknown Zambian curriculum preset selected." });
     }
     const [existingGrades, existingSubjects, existingClasses] = await Promise.all([
-      db.select().from(gradeLevels3).where(eq14(gradeLevels3.schoolId, schoolId)),
-      db.select().from(subjects3).where(eq14(subjects3.schoolId, schoolId)),
-      db.select().from(classNames3).where(eq14(classNames3.schoolId, schoolId))
+      db.select().from(gradeLevels3).where((0, import_drizzle_orm16.eq)(gradeLevels3.schoolId, schoolId)),
+      db.select().from(subjects3).where((0, import_drizzle_orm16.eq)(subjects3.schoolId, schoolId)),
+      db.select().from(classNames3).where((0, import_drizzle_orm16.eq)(classNames3.schoolId, schoolId))
     ]);
     const gradeSet = new Set(existingGrades.map((g) => g.gradeName.trim().toLowerCase()));
     const gradesAdded = [];
@@ -15636,10 +15647,10 @@ itRouter.post("/setup/apply-zambian-preset", requireAuth, async (req, res) => {
     }
     for (const gName of pack.grades) {
       const [existingCfg] = await db.select({ id: classCurriculumConfigs3.id }).from(classCurriculumConfigs3).where(
-        and10(
-          eq14(classCurriculumConfigs3.schoolId, schoolId),
-          sql7`LOWER(${classCurriculumConfigs3.gradeLevel}) = LOWER(${gName})`,
-          sql7`LOWER(${classCurriculumConfigs3.className}) = LOWER(${defaultClassName})`
+        (0, import_drizzle_orm16.and)(
+          (0, import_drizzle_orm16.eq)(classCurriculumConfigs3.schoolId, schoolId),
+          import_drizzle_orm16.sql`LOWER(${classCurriculumConfigs3.gradeLevel}) = LOWER(${gName})`,
+          import_drizzle_orm16.sql`LOWER(${classCurriculumConfigs3.className}) = LOWER(${defaultClassName})`
         )
       ).limit(1);
       if (!existingCfg) {
@@ -15654,7 +15665,7 @@ itRouter.post("/setup/apply-zambian-preset", requireAuth, async (req, res) => {
         });
       }
     }
-    await db.update(schools3).set({ gradeSetupDone: 1 }).where(eq14(schools3.id, schoolId));
+    await db.update(schools3).set({ gradeSetupDone: 1 }).where((0, import_drizzle_orm16.eq)(schools3.id, schoolId));
     res.json({
       success: true,
       presetId: pack.id,
@@ -15671,9 +15682,9 @@ itRouter.get("/teachers", requireAuth, async (req, res) => {
   try {
     const schoolId = req.dbUser.linkedSchoolId;
     const [teacherRows, assignmentRows, subjectRows] = await Promise.all([
-      db.select().from(teachers3).where(eq14(teachers3.schoolId, schoolId)).orderBy(asc8(teachers3.fullName)),
-      db.select().from(teacherAssignments3).where(eq14(teacherAssignments3.schoolId, schoolId)),
-      db.select().from(subjects3).where(eq14(subjects3.schoolId, schoolId))
+      db.select().from(teachers3).where((0, import_drizzle_orm16.eq)(teachers3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(teachers3.fullName)),
+      db.select().from(teacherAssignments3).where((0, import_drizzle_orm16.eq)(teacherAssignments3.schoolId, schoolId)),
+      db.select().from(subjects3).where((0, import_drizzle_orm16.eq)(subjects3.schoolId, schoolId))
     ]);
     const subMap = new Map(subjectRows.map((s) => [s.id, s]));
     const enriched = teacherRows.map((t) => {
@@ -15714,15 +15725,15 @@ itRouter.post("/teachers", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Full name, phone number, and gender are required." });
     }
     const [dup] = await db.select({ id: teachers3.id }).from(teachers3).where(
-      and10(
-        eq14(teachers3.schoolId, schoolId),
-        email ? or5(eq14(teachers3.phoneNumber, phoneNumber), ciLike(teachers3.email, email)) : eq14(teachers3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm16.and)(
+        (0, import_drizzle_orm16.eq)(teachers3.schoolId, schoolId),
+        email ? (0, import_drizzle_orm16.or)((0, import_drizzle_orm16.eq)(teachers3.phoneNumber, phoneNumber), ciLike(teachers3.email, email)) : (0, import_drizzle_orm16.eq)(teachers3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dup) {
       return res.status(409).json({ error: "A teacher with this phone number or email already exists in this school." });
     }
-    const passwordHash = await bcrypt7.hash("123456", 10);
+    const passwordHash = await import_bcryptjs7.default.hash("123456", 10);
     const [created] = await insertReturning(db, teachers3, {
       schoolId,
       fullName,
@@ -15767,13 +15778,13 @@ itRouter.put("/teachers/:id", requireAuth, async (req, res) => {
       level
     };
     if (newPassword.trim()) {
-      updateData.passwordHash = await bcrypt7.hash(newPassword.trim(), 10);
+      updateData.passwordHash = await import_bcryptjs7.default.hash(newPassword.trim(), 10);
     }
     const [updated] = await updateReturning(
       db,
       teachers3,
       updateData,
-      and10(eq14(teachers3.id, id), eq14(teachers3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(teachers3.id, id), (0, import_drizzle_orm16.eq)(teachers3.schoolId, schoolId))
     );
     if (!updated) return res.status(404).json({ error: "Teacher not found in this school." });
     res.json({ teacher: updated });
@@ -15790,7 +15801,7 @@ itRouter.delete("/teachers/:id", requireAuth, async (req, res) => {
     const [deleted] = await deleteReturning(
       db,
       teachers3,
-      and10(eq14(teachers3.id, id), eq14(teachers3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(teachers3.id, id), (0, import_drizzle_orm16.eq)(teachers3.schoolId, schoolId))
     );
     if (!deleted) return res.status(404).json({ error: "Teacher not found in this school." });
     res.json({ success: true });
@@ -15803,12 +15814,12 @@ itRouter.get("/assignments", requireAuth, async (req, res) => {
   try {
     const schoolId = req.dbUser.linkedSchoolId;
     const [[school], teacherRows, gradeRows, classRows, subjectRows, assignRows] = await Promise.all([
-      db.select({ schoolLevel: schools3.schoolLevel }).from(schools3).where(eq14(schools3.id, schoolId)).limit(1),
-      db.select().from(teachers3).where(eq14(teachers3.schoolId, schoolId)).orderBy(asc8(teachers3.fullName)),
-      db.select().from(gradeLevels3).where(eq14(gradeLevels3.schoolId, schoolId)).orderBy(asc8(gradeLevels3.gradeName)),
-      db.select().from(classNames3).where(eq14(classNames3.schoolId, schoolId)).orderBy(asc8(classNames3.className)),
-      db.select().from(subjects3).where(eq14(subjects3.schoolId, schoolId)).orderBy(asc8(subjects3.subjectName)),
-      db.select().from(teacherAssignments3).where(eq14(teacherAssignments3.schoolId, schoolId)).orderBy(desc7(teacherAssignments3.createdAt))
+      db.select({ schoolLevel: schools3.schoolLevel }).from(schools3).where((0, import_drizzle_orm16.eq)(schools3.id, schoolId)).limit(1),
+      db.select().from(teachers3).where((0, import_drizzle_orm16.eq)(teachers3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(teachers3.fullName)),
+      db.select().from(gradeLevels3).where((0, import_drizzle_orm16.eq)(gradeLevels3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(gradeLevels3.gradeName)),
+      db.select().from(classNames3).where((0, import_drizzle_orm16.eq)(classNames3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(classNames3.className)),
+      db.select().from(subjects3).where((0, import_drizzle_orm16.eq)(subjects3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(subjects3.subjectName)),
+      db.select().from(teacherAssignments3).where((0, import_drizzle_orm16.eq)(teacherAssignments3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.desc)(teacherAssignments3.createdAt))
     ]);
     const tMap = new Map(teacherRows.map((t) => [t.id, t]));
     const sMap = new Map(subjectRows.map((s) => [s.id, s.subjectName]));
@@ -15843,7 +15854,7 @@ itRouter.post("/assignments", requireAuth, async (req, res) => {
     if (!teacherId || !subjectId || !gradeLevel || !className) {
       return res.status(400).json({ error: "Teacher, subject, grade level, and class are required." });
     }
-    const [teacher] = await db.select().from(teachers3).where(and10(eq14(teachers3.id, teacherId), eq14(teachers3.schoolId, schoolId))).limit(1);
+    const [teacher] = await db.select().from(teachers3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(teachers3.id, teacherId), (0, import_drizzle_orm16.eq)(teachers3.schoolId, schoolId))).limit(1);
     if (!teacher) {
       return res.status(404).json({ error: "Selected teacher was not found in this school." });
     }
@@ -15852,12 +15863,12 @@ itRouter.post("/assignments", requireAuth, async (req, res) => {
       return res.status(400).json({ error: sectionError });
     }
     const [existing] = await db.select().from(teacherAssignments3).where(
-      and10(
-        eq14(teacherAssignments3.schoolId, schoolId),
-        eq14(teacherAssignments3.teacherId, teacherId),
-        eq14(teacherAssignments3.subjectId, subjectId),
-        eq14(teacherAssignments3.gradeLevel, gradeLevel),
-        eq14(teacherAssignments3.className, className)
+      (0, import_drizzle_orm16.and)(
+        (0, import_drizzle_orm16.eq)(teacherAssignments3.schoolId, schoolId),
+        (0, import_drizzle_orm16.eq)(teacherAssignments3.teacherId, teacherId),
+        (0, import_drizzle_orm16.eq)(teacherAssignments3.subjectId, subjectId),
+        (0, import_drizzle_orm16.eq)(teacherAssignments3.gradeLevel, gradeLevel),
+        (0, import_drizzle_orm16.eq)(teacherAssignments3.className, className)
       )
     ).limit(1);
     if (existing) {
@@ -15881,11 +15892,11 @@ itRouter.delete("/assignments/:id", requireAuth, async (req, res) => {
     const schoolId = req.dbUser.linkedSchoolId;
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Invalid assignment ID." });
-    const [existing] = await db.select().from(teacherAssignments3).where(and10(eq14(teacherAssignments3.id, id), eq14(teacherAssignments3.schoolId, schoolId))).limit(1);
+    const [existing] = await db.select().from(teacherAssignments3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(teacherAssignments3.id, id), (0, import_drizzle_orm16.eq)(teacherAssignments3.schoolId, schoolId))).limit(1);
     if (!existing) {
       return res.status(404).json({ error: "Subject assignment not found." });
     }
-    await db.delete(teacherAssignments3).where(and10(eq14(teacherAssignments3.id, id), eq14(teacherAssignments3.schoolId, schoolId)));
+    await db.delete(teacherAssignments3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(teacherAssignments3.id, id), (0, import_drizzle_orm16.eq)(teacherAssignments3.schoolId, schoolId)));
     res.json({ success: true });
   } catch (err) {
     sendServerError(res, "Delete assignment failed:", err);
@@ -15898,10 +15909,10 @@ itRouter.get("/students", requireAuth, async (req, res) => {
     const previewYear = String(req.query.academicYear ?? "").trim() || String((/* @__PURE__ */ new Date()).getFullYear());
     await ensureSchoolStudentsHaveSystemIds(schoolId);
     const [studentRows, enrollmentRows, gradeRows, classRows, nextSystemId] = await Promise.all([
-      db.select().from(students3).where(eq14(students3.schoolId, schoolId)).orderBy(asc8(students3.fullName)),
-      db.select().from(studentEnrollments3).where(eq14(studentEnrollments3.schoolId, schoolId)).orderBy(desc7(studentEnrollments3.id)),
-      db.select().from(gradeLevels3).where(eq14(gradeLevels3.schoolId, schoolId)).orderBy(asc8(gradeLevels3.gradeName)),
-      db.select().from(classNames3).where(eq14(classNames3.schoolId, schoolId)).orderBy(asc8(classNames3.className)),
+      db.select().from(students3).where((0, import_drizzle_orm16.eq)(students3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(students3.fullName)),
+      db.select().from(studentEnrollments3).where((0, import_drizzle_orm16.eq)(studentEnrollments3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.desc)(studentEnrollments3.id)),
+      db.select().from(gradeLevels3).where((0, import_drizzle_orm16.eq)(gradeLevels3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(gradeLevels3.gradeName)),
+      db.select().from(classNames3).where((0, import_drizzle_orm16.eq)(classNames3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(classNames3.className)),
       previewNextStudentSystemIdForSchool(schoolId, previewYear)
     ]);
     const latestEnrollmentMap = /* @__PURE__ */ new Map();
@@ -15992,21 +16003,21 @@ itRouter.put("/students/:id", requireAuth, async (req, res) => {
       db,
       students3,
       { fullName, gender, dob },
-      and10(eq14(students3.id, studentId), eq14(students3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(students3.id, studentId), (0, import_drizzle_orm16.eq)(students3.schoolId, schoolId))
     );
     if (!updatedStudent) {
       return res.status(404).json({ error: "Student not found in this school." });
     }
     if (gradeLevel && className && academicYear) {
       const [existingEnr] = await db.select().from(studentEnrollments3).where(
-        and10(
-          eq14(studentEnrollments3.studentId, studentId),
-          eq14(studentEnrollments3.academicYear, academicYear),
-          eq14(studentEnrollments3.schoolId, schoolId)
+        (0, import_drizzle_orm16.and)(
+          (0, import_drizzle_orm16.eq)(studentEnrollments3.studentId, studentId),
+          (0, import_drizzle_orm16.eq)(studentEnrollments3.academicYear, academicYear),
+          (0, import_drizzle_orm16.eq)(studentEnrollments3.schoolId, schoolId)
         )
       ).limit(1);
       if (existingEnr) {
-        await db.update(studentEnrollments3).set({ gradeLevel, className }).where(eq14(studentEnrollments3.id, existingEnr.id));
+        await db.update(studentEnrollments3).set({ gradeLevel, className }).where((0, import_drizzle_orm16.eq)(studentEnrollments3.id, existingEnr.id));
       } else {
         await db.insert(studentEnrollments3).values({
           studentId,
@@ -16036,21 +16047,21 @@ itRouter.post("/students/:id/promote", requireAuth, async (req, res) => {
     if (status !== "Graduated" && (!nextGrade || !nextClass || !nextYear)) {
       return res.status(400).json({ error: "Target grade, class, and academic year are required." });
     }
-    const [studentRecord] = await db.select({ id: students3.id }).from(students3).where(and10(eq14(students3.id, studentId), eq14(students3.schoolId, schoolId))).limit(1);
+    const [studentRecord] = await db.select({ id: students3.id }).from(students3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(students3.id, studentId), (0, import_drizzle_orm16.eq)(students3.schoolId, schoolId))).limit(1);
     if (!studentRecord) {
       return res.status(404).json({ error: "Student not found in this school." });
     }
-    const [latest] = await db.select().from(studentEnrollments3).where(and10(eq14(studentEnrollments3.studentId, studentId), eq14(studentEnrollments3.schoolId, schoolId))).orderBy(desc7(studentEnrollments3.id)).limit(1);
+    const [latest] = await db.select().from(studentEnrollments3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(studentEnrollments3.studentId, studentId), (0, import_drizzle_orm16.eq)(studentEnrollments3.schoolId, schoolId))).orderBy((0, import_drizzle_orm16.desc)(studentEnrollments3.id)).limit(1);
     if (latest) {
-      await db.update(studentEnrollments3).set({ promotionStatus: status }).where(eq14(studentEnrollments3.id, latest.id));
+      await db.update(studentEnrollments3).set({ promotionStatus: status }).where((0, import_drizzle_orm16.eq)(studentEnrollments3.id, latest.id));
     }
-    await db.update(students3).set({ status: status === "Graduated" ? "graduated" : "active" }).where(and10(eq14(students3.id, studentId), eq14(students3.schoolId, schoolId)));
+    await db.update(students3).set({ status: status === "Graduated" ? "graduated" : "active" }).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(students3.id, studentId), (0, import_drizzle_orm16.eq)(students3.schoolId, schoolId)));
     if (status !== "Graduated") {
       const [dup] = await db.select().from(studentEnrollments3).where(
-        and10(
-          eq14(studentEnrollments3.studentId, studentId),
-          eq14(studentEnrollments3.academicYear, nextYear),
-          eq14(studentEnrollments3.schoolId, schoolId)
+        (0, import_drizzle_orm16.and)(
+          (0, import_drizzle_orm16.eq)(studentEnrollments3.studentId, studentId),
+          (0, import_drizzle_orm16.eq)(studentEnrollments3.academicYear, nextYear),
+          (0, import_drizzle_orm16.eq)(studentEnrollments3.schoolId, schoolId)
         )
       ).limit(1);
       if (!dup) {
@@ -16079,7 +16090,7 @@ itRouter.delete("/students/:id", requireAuth, async (req, res) => {
     const [deleted] = await deleteReturning(
       db,
       students3,
-      and10(eq14(students3.id, studentId), eq14(students3.schoolId, schoolId))
+      (0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(students3.id, studentId), (0, import_drizzle_orm16.eq)(students3.schoolId, schoolId))
     );
     if (!deleted) return res.status(404).json({ error: "Student not found in this school." });
     res.json({ success: true });
@@ -16092,9 +16103,9 @@ itRouter.get("/parents", requireAuth, async (req, res) => {
   try {
     const schoolId = req.dbUser.linkedSchoolId;
     const [parentRows, linkRows, studentRows] = await Promise.all([
-      db.select().from(parents3).where(eq14(parents3.schoolId, schoolId)).orderBy(asc8(parents3.fullName)),
-      db.select().from(parentStudents3).where(eq14(parentStudents3.schoolId, schoolId)),
-      db.select().from(students3).where(eq14(students3.schoolId, schoolId)).orderBy(asc8(students3.fullName))
+      db.select().from(parents3).where((0, import_drizzle_orm16.eq)(parents3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(parents3.fullName)),
+      db.select().from(parentStudents3).where((0, import_drizzle_orm16.eq)(parentStudents3.schoolId, schoolId)),
+      db.select().from(students3).where((0, import_drizzle_orm16.eq)(students3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(students3.fullName))
     ]);
     const studentMap = new Map(
       studentRows.map((s) => [s.id, { ...s, fullName: toUpperName(s.fullName) }])
@@ -16127,21 +16138,21 @@ itRouter.post("/parents", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Parent full name and phone number are required." });
     }
     const [dupParent] = await db.select({ id: parents3.id }).from(parents3).where(
-      and10(
-        eq14(parents3.schoolId, schoolId),
-        email ? or5(eq14(parents3.phoneNumber, phoneNumber), ciLike(parents3.email, email)) : eq14(parents3.phoneNumber, phoneNumber)
+      (0, import_drizzle_orm16.and)(
+        (0, import_drizzle_orm16.eq)(parents3.schoolId, schoolId),
+        email ? (0, import_drizzle_orm16.or)((0, import_drizzle_orm16.eq)(parents3.phoneNumber, phoneNumber), ciLike(parents3.email, email)) : (0, import_drizzle_orm16.eq)(parents3.phoneNumber, phoneNumber)
       )
     ).limit(1);
     if (dupParent) {
       return res.status(409).json({ error: "A parent/guardian with this phone number or email already exists." });
     }
     if (studentId > 0) {
-      const [validChild] = await db.select({ id: students3.id }).from(students3).where(and10(eq14(students3.id, studentId), eq14(students3.schoolId, schoolId))).limit(1);
+      const [validChild] = await db.select({ id: students3.id }).from(students3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(students3.id, studentId), (0, import_drizzle_orm16.eq)(students3.schoolId, schoolId))).limit(1);
       if (!validChild) {
         return res.status(404).json({ error: "Selected student was not found in this school." });
       }
     }
-    const passwordHash = await bcrypt7.hash("123456", 10);
+    const passwordHash = await import_bcryptjs7.default.hash("123456", 10);
     const [created] = await insertReturning(db, parents3, {
       schoolId,
       fullName,
@@ -16171,10 +16182,10 @@ itRouter.post("/parents/:id/link-student", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Valid parent and student IDs are required." });
     }
     const [existing] = await db.select().from(parentStudents3).where(
-      and10(
-        eq14(parentStudents3.schoolId, schoolId),
-        eq14(parentStudents3.parentId, parentId),
-        eq14(parentStudents3.studentId, studentId)
+      (0, import_drizzle_orm16.and)(
+        (0, import_drizzle_orm16.eq)(parentStudents3.schoolId, schoolId),
+        (0, import_drizzle_orm16.eq)(parentStudents3.parentId, parentId),
+        (0, import_drizzle_orm16.eq)(parentStudents3.studentId, studentId)
       )
     ).limit(1);
     if (!existing) {
@@ -16189,7 +16200,7 @@ itRouter.get("/reports/filters", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "school_it")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const enrRows = await db.select().from(studentEnrollments3).where(eq14(studentEnrollments3.schoolId, schoolId));
+    const enrRows = await db.select().from(studentEnrollments3).where((0, import_drizzle_orm16.eq)(studentEnrollments3.schoolId, schoolId));
     const filteredEnr = enrRows.filter((e) => e.gradeLevel.trim() !== "77");
     const years = Array.from(new Set(filteredEnr.map((e) => e.academicYear))).sort(
       (a, b) => b.localeCompare(a)
@@ -16271,7 +16282,7 @@ itRouter.get("/reports/analysis", requireAuth, async (req, res) => {
 });
 async function getCallerSchoolItRole(schoolId, entityId) {
   if (!entityId) return "assistant";
-  const [row] = await db.select({ roleType: schoolIt3.roleType }).from(schoolIt3).where(and10(eq14(schoolIt3.id, entityId), eq14(schoolIt3.schoolId, schoolId))).limit(1);
+  const [row] = await db.select({ roleType: schoolIt3.roleType }).from(schoolIt3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(schoolIt3.id, entityId), (0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId))).limit(1);
   return row?.roleType === "assistant" ? "assistant" : "primary";
 }
 itRouter.get("/assistants", requireAuth, async (req, res) => {
@@ -16291,7 +16302,7 @@ itRouter.get("/assistants", requireAuth, async (req, res) => {
       requiresReset: schoolIt3.requiresReset,
       forcePasswordChange: schoolIt3.forcePasswordChange,
       createdAt: schoolIt3.createdAt
-    }).from(schoolIt3).where(eq14(schoolIt3.schoolId, schoolId)).orderBy(asc8(schoolIt3.roleType), asc8(schoolIt3.fullName));
+    }).from(schoolIt3).where((0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId)).orderBy((0, import_drizzle_orm16.asc)(schoolIt3.roleType), (0, import_drizzle_orm16.asc)(schoolIt3.fullName));
     const me = rows.find((r) => r.id === currentOfficerId);
     res.json({
       currentOfficerId,
@@ -16351,13 +16362,13 @@ itRouter.patch("/assistants/:id/status", requireAuth, async (req, res) => {
     if (id === req.dbUser?.linkedEntityId) {
       return res.status(400).json({ error: "You cannot deactivate your own active account." });
     }
-    const [target] = await db.select().from(schoolIt3).where(and10(eq14(schoolIt3.id, id), eq14(schoolIt3.schoolId, schoolId))).limit(1);
+    const [target] = await db.select().from(schoolIt3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(schoolIt3.id, id), (0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId))).limit(1);
     if (!target) return res.status(404).json({ error: "Assistant IT account not found." });
     if (target.roleType !== "assistant") {
       return res.status(403).json({ error: "Only Assistant IT accounts can be toggled here." });
     }
     const nextActive = target.isActive === 1 ? 0 : 1;
-    await db.update(schoolIt3).set({ isActive: nextActive }).where(and10(eq14(schoolIt3.id, id), eq14(schoolIt3.schoolId, schoolId)));
+    await db.update(schoolIt3).set({ isActive: nextActive }).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(schoolIt3.id, id), (0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId)));
     if (nextActive === 0) {
       await revokeSchoolItSession(id);
     }
@@ -16382,12 +16393,12 @@ itRouter.post("/assistants/:id/reset-password", requireAuth, async (req, res) =>
     }
     const id = parsePositiveInt(req.params.id);
     if (!id) return res.status(400).json({ error: "Valid officer ID is required." });
-    const [target] = await db.select().from(schoolIt3).where(and10(eq14(schoolIt3.id, id), eq14(schoolIt3.schoolId, schoolId))).limit(1);
+    const [target] = await db.select().from(schoolIt3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(schoolIt3.id, id), (0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId))).limit(1);
     if (!target || target.roleType !== "assistant") {
       return res.status(404).json({ error: "Assistant IT account not found in your school." });
     }
-    const hash = await bcrypt7.hash("123456", 10);
-    await db.update(schoolIt3).set({ passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 }).where(and10(eq14(schoolIt3.id, id), eq14(schoolIt3.schoolId, schoolId)));
+    const hash = await import_bcryptjs7.default.hash("123456", 10);
+    await db.update(schoolIt3).set({ passwordHash: hash, requiresReset: 1, forcePasswordChange: 1 }).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(schoolIt3.id, id), (0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId)));
     res.json({ success: true, message: `Reset ${target.fullName}'s password to 123456.` });
   } catch (err) {
     sendServerError(res, "Reset Assistant IT password failed:", err);
@@ -16408,12 +16419,12 @@ itRouter.delete("/assistants/:id", requireAuth, async (req, res) => {
     if (id === req.dbUser?.linkedEntityId) {
       return res.status(400).json({ error: "You cannot delete your own active account." });
     }
-    const [target] = await db.select().from(schoolIt3).where(and10(eq14(schoolIt3.id, id), eq14(schoolIt3.schoolId, schoolId))).limit(1);
+    const [target] = await db.select().from(schoolIt3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(schoolIt3.id, id), (0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId))).limit(1);
     if (!target || target.roleType !== "assistant") {
       return res.status(404).json({ error: "Assistant IT account not found in your school." });
     }
     await revokeSchoolItSession(id);
-    await db.delete(schoolIt3).where(and10(eq14(schoolIt3.id, id), eq14(schoolIt3.schoolId, schoolId)));
+    await db.delete(schoolIt3).where((0, import_drizzle_orm16.and)((0, import_drizzle_orm16.eq)(schoolIt3.id, id), (0, import_drizzle_orm16.eq)(schoolIt3.schoolId, schoolId)));
     res.json({ success: true, message: `Removed Assistant IT ${target.fullName}.` });
   } catch (err) {
     sendServerError(res, "Delete Assistant School IT failed:", err);
@@ -16423,7 +16434,7 @@ itRouter.get("/reports/analytics/comparison", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "school_it")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
-    const [school] = await db.select().from(schools3).where(eq14(schools3.id, schoolId)).limit(1);
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm16.eq)(schools3.id, schoolId)).limit(1);
     const comparison = await buildResultComparisonAnalysis({
       scopeLabel: school?.schoolName || "School Cohort",
       schoolIds: [schoolId],
@@ -16438,21 +16449,21 @@ itRouter.get("/reports/analytics/comparison", requireAuth, async (req, res) => {
 });
 
 // src/routes/parentRoutes.ts
-import { and as and11, desc as desc8, eq as eq15, inArray as inArray8 } from "drizzle-orm";
-import { Router as Router7 } from "express";
-var parentRouter = Router7();
+var import_drizzle_orm17 = require("drizzle-orm");
+var import_express7 = require("express");
+var parentRouter = (0, import_express7.Router)();
 parentRouter.get("/dashboard", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "parent")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
     const parentId = req.dbUser.linkedEntityId;
-    const [parent] = await db.select().from(parents3).where(and11(eq15(parents3.id, parentId), eq15(parents3.schoolId, schoolId))).limit(1);
+    const [parent] = await db.select().from(parents3).where((0, import_drizzle_orm17.and)((0, import_drizzle_orm17.eq)(parents3.id, parentId), (0, import_drizzle_orm17.eq)(parents3.schoolId, schoolId))).limit(1);
     if (!parent) return res.status(404).json({ error: "Parent profile not found." });
-    const [school] = await db.select().from(schools3).where(eq15(schools3.id, schoolId)).limit(1);
-    const links = await db.select().from(parentStudents3).where(and11(eq15(parentStudents3.parentId, parentId), eq15(parentStudents3.schoolId, schoolId)));
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm17.eq)(schools3.id, schoolId)).limit(1);
+    const links = await db.select().from(parentStudents3).where((0, import_drizzle_orm17.and)((0, import_drizzle_orm17.eq)(parentStudents3.parentId, parentId), (0, import_drizzle_orm17.eq)(parentStudents3.schoolId, schoolId)));
     const childIds = links.map((l) => l.studentId);
-    const childrenRows = childIds.length > 0 ? await db.select().from(students3).where(inArray8(students3.id, childIds)) : [];
-    const enrollments = childIds.length > 0 ? await db.select().from(studentEnrollments3).where(inArray8(studentEnrollments3.studentId, childIds)).orderBy(desc8(studentEnrollments3.academicYear)) : [];
+    const childrenRows = childIds.length > 0 ? await db.select().from(students3).where((0, import_drizzle_orm17.inArray)(students3.id, childIds)) : [];
+    const enrollments = childIds.length > 0 ? await db.select().from(studentEnrollments3).where((0, import_drizzle_orm17.inArray)(studentEnrollments3.studentId, childIds)).orderBy((0, import_drizzle_orm17.desc)(studentEnrollments3.academicYear)) : [];
     const requestedStudentId = Number(req.query.studentId || 0);
     const selectedStudentId = childrenRows.some((c) => c.id === requestedStudentId) ? requestedStudentId : childrenRows[0]?.id ?? 0;
     const selectedTerm = String(req.query.term ?? "Term 1").trim();
@@ -16520,8 +16531,8 @@ parentRouter.post("/link-child", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Student ID number is required." });
     }
     const [student] = await db.select().from(students3).where(
-      and11(
-        eq15(students3.schoolId, schoolId),
+      (0, import_drizzle_orm17.and)(
+        (0, import_drizzle_orm17.eq)(students3.schoolId, schoolId),
         ciLike(students3.studentIdNumber, studentIdNumber)
       )
     ).limit(1);
@@ -16529,10 +16540,10 @@ parentRouter.post("/link-child", requireAuth, async (req, res) => {
       return res.status(404).json({ error: "No student found with that ID number in your school." });
     }
     const [existing] = await db.select().from(parentStudents3).where(
-      and11(
-        eq15(parentStudents3.schoolId, schoolId),
-        eq15(parentStudents3.parentId, parentId),
-        eq15(parentStudents3.studentId, student.id)
+      (0, import_drizzle_orm17.and)(
+        (0, import_drizzle_orm17.eq)(parentStudents3.schoolId, schoolId),
+        (0, import_drizzle_orm17.eq)(parentStudents3.parentId, parentId),
+        (0, import_drizzle_orm17.eq)(parentStudents3.studentId, student.id)
       )
     ).limit(1);
     if (!existing) {
@@ -16554,17 +16565,17 @@ parentRouter.get("/analytics/comparison", requireAuth, async (req, res) => {
   try {
     const schoolId = req.dbUser.linkedSchoolId;
     const parentId = req.dbUser.linkedEntityId;
-    const links = await db.select().from(parentStudents3).where(and11(eq15(parentStudents3.parentId, parentId), eq15(parentStudents3.schoolId, schoolId)));
+    const links = await db.select().from(parentStudents3).where((0, import_drizzle_orm17.and)((0, import_drizzle_orm17.eq)(parentStudents3.parentId, parentId), (0, import_drizzle_orm17.eq)(parentStudents3.schoolId, schoolId)));
     const childIds = links.map((l) => l.studentId);
     const requestedChildId = parsePositiveInt(req.query.studentId);
     const selectedStudentId = requestedChildId && childIds.includes(requestedChildId) ? requestedChildId : childIds[0] ?? null;
-    const [school] = await db.select().from(schools3).where(eq15(schools3.id, schoolId)).limit(1);
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm17.eq)(schools3.id, schoolId)).limit(1);
     const childEnr = selectedStudentId ? await db.select().from(studentEnrollments3).where(
-      and11(
-        eq15(studentEnrollments3.studentId, selectedStudentId),
-        eq15(studentEnrollments3.schoolId, schoolId)
+      (0, import_drizzle_orm17.and)(
+        (0, import_drizzle_orm17.eq)(studentEnrollments3.studentId, selectedStudentId),
+        (0, import_drizzle_orm17.eq)(studentEnrollments3.schoolId, schoolId)
       )
-    ).orderBy(desc8(studentEnrollments3.academicYear)) : [];
+    ).orderBy((0, import_drizzle_orm17.desc)(studentEnrollments3.academicYear)) : [];
     const academicYear = String(req.query.academicYear ?? "").trim() || childEnr[0]?.academicYear || void 0;
     const gradeLevel = String(req.query.gradeLevel ?? "").trim() || childEnr[0]?.gradeLevel || void 0;
     const assessmentType = String(req.query.assessmentType ?? "Consolidated").trim();
@@ -16583,22 +16594,22 @@ parentRouter.get("/analytics/comparison", requireAuth, async (req, res) => {
 });
 
 // src/routes/peoRoutes.ts
-import { and as and12, asc as asc9, desc as desc9, eq as eq16, inArray as inArray9 } from "drizzle-orm";
-import { Router as Router8 } from "express";
-var peoRouter = Router8();
+var import_drizzle_orm18 = require("drizzle-orm");
+var import_express8 = require("express");
+var peoRouter = (0, import_express8.Router)();
 var r12 = roundToOneDecimal;
 async function resolvePeoScope(req) {
   const officerId = req.dbUser?.linkedEntityId;
   if (!officerId) return null;
-  const [officer] = await db.select().from(peoOfficers3).where(and12(eq16(peoOfficers3.id, officerId), eq16(peoOfficers3.isActive, 1))).limit(1);
+  const [officer] = await db.select().from(peoOfficers3).where((0, import_drizzle_orm18.and)((0, import_drizzle_orm18.eq)(peoOfficers3.id, officerId), (0, import_drizzle_orm18.eq)(peoOfficers3.isActive, 1))).limit(1);
   if (!officer) return null;
   const effectiveProvince = officer.province.trim();
   if (!effectiveProvince || effectiveProvince.toLowerCase() === "all provinces") {
     return null;
   }
   const [allSchools, allDebs] = await Promise.all([
-    db.select().from(schools3).where(and12(eq16(schools3.isDeleted, 0), eq16(schools3.isDemo, officer.isDemo))).orderBy(asc9(schools3.schoolName)),
-    db.select().from(debsOfficers3).where(and12(eq16(debsOfficers3.isDemo, officer.isDemo), eq16(debsOfficers3.isActive, 1))).orderBy(asc9(debsOfficers3.district))
+    db.select().from(schools3).where((0, import_drizzle_orm18.and)((0, import_drizzle_orm18.eq)(schools3.isDeleted, 0), (0, import_drizzle_orm18.eq)(schools3.isDemo, officer.isDemo))).orderBy((0, import_drizzle_orm18.asc)(schools3.schoolName)),
+    db.select().from(debsOfficers3).where((0, import_drizzle_orm18.and)((0, import_drizzle_orm18.eq)(debsOfficers3.isDemo, officer.isDemo), (0, import_drizzle_orm18.eq)(debsOfficers3.isActive, 1))).orderBy((0, import_drizzle_orm18.asc)(debsOfficers3.district))
   ]);
   const scopedSchools = allSchools.filter(
     (s) => (s.province || "").trim().toLowerCase() === effectiveProvince.toLowerCase()
@@ -16636,11 +16647,11 @@ async function getProvinceFilterOptions(scopedSchools) {
     db.select({
       academicYear: studentEnrollments3.academicYear,
       gradeLevel: studentEnrollments3.gradeLevel
-    }).from(studentEnrollments3).where(inArray9(studentEnrollments3.schoolId, schoolIds)),
+    }).from(studentEnrollments3).where((0, import_drizzle_orm18.inArray)(studentEnrollments3.schoolId, schoolIds)),
     db.select({
       academicYear: marks3.academicYear,
       term: marks3.term
-    }).from(marks3).where(inArray9(marks3.schoolId, schoolIds))
+    }).from(marks3).where((0, import_drizzle_orm18.inArray)(marks3.schoolId, schoolIds))
   ]);
   const years = Array.from(
     /* @__PURE__ */ new Set([...scopedEnr.map((e) => e.academicYear), ...scopedMarks.map((m) => m.academicYear)])
@@ -16785,8 +16796,8 @@ peoRouter.get("/dashboard", requireAuth, async (req, res) => {
     const [filterOptions, schoolMetrics, directives, followups, comparisonPreview] = await Promise.all([
       getProvinceFilterOptions(scope.schools),
       computeProvinceMetrics(activeSchools, academicYear, term, assessmentType),
-      db.select().from(peoDirectives3).where(eq16(peoDirectives3.province, scope.effectiveProvince)).orderBy(desc9(peoDirectives3.createdAt)),
-      scope.schools.length > 0 ? db.select().from(debsFollowups3).where(inArray9(debsFollowups3.schoolId, scope.schools.map((s) => s.id))).orderBy(desc9(debsFollowups3.createdAt)) : Promise.resolve([]),
+      db.select().from(peoDirectives3).where((0, import_drizzle_orm18.eq)(peoDirectives3.province, scope.effectiveProvince)).orderBy((0, import_drizzle_orm18.desc)(peoDirectives3.createdAt)),
+      scope.schools.length > 0 ? db.select().from(debsFollowups3).where((0, import_drizzle_orm18.inArray)(debsFollowups3.schoolId, scope.schools.map((s) => s.id))).orderBy((0, import_drizzle_orm18.desc)(debsFollowups3.createdAt)) : Promise.resolve([]),
       buildResultComparisonAnalysis({
         scopeLabel: `${scope.effectiveProvince} Province`,
         schoolIds: activeSchools.map((s) => s.id),
@@ -17235,8 +17246,8 @@ peoRouter.get("/directives", requireAuth, async (req, res) => {
     const schoolMap = new Map(scope.schools.map((s) => [s.id, s]));
     const schoolIds = scope.schools.map((s) => s.id);
     const [directivesRows, districtFollowups] = await Promise.all([
-      db.select().from(peoDirectives3).where(eq16(peoDirectives3.province, scope.effectiveProvince)).orderBy(desc9(peoDirectives3.createdAt)),
-      schoolIds.length > 0 ? db.select().from(debsFollowups3).where(inArray9(debsFollowups3.schoolId, schoolIds)).orderBy(desc9(debsFollowups3.createdAt)) : Promise.resolve([])
+      db.select().from(peoDirectives3).where((0, import_drizzle_orm18.eq)(peoDirectives3.province, scope.effectiveProvince)).orderBy((0, import_drizzle_orm18.desc)(peoDirectives3.createdAt)),
+      schoolIds.length > 0 ? db.select().from(debsFollowups3).where((0, import_drizzle_orm18.inArray)(debsFollowups3.schoolId, schoolIds)).orderBy((0, import_drizzle_orm18.desc)(debsFollowups3.createdAt)) : Promise.resolve([])
     ]);
     res.json({
       effectiveProvince: scope.effectiveProvince,
@@ -17311,7 +17322,7 @@ peoRouter.patch("/directives/:id", requireAuth, async (req, res) => {
     if (!["issued", "acknowledged", "resolved"].includes(status)) {
       return res.status(400).json({ error: "Invalid directive status." });
     }
-    const [existing] = await db.select().from(peoDirectives3).where(eq16(peoDirectives3.id, id)).limit(1);
+    const [existing] = await db.select().from(peoDirectives3).where((0, import_drizzle_orm18.eq)(peoDirectives3.id, id)).limit(1);
     if (!existing || existing.province.trim().toLowerCase() !== scope.effectiveProvince.toLowerCase()) {
       return res.status(404).json({ error: "Policy directive not found in your province." });
     }
@@ -17323,7 +17334,7 @@ peoRouter.patch("/directives/:id", requireAuth, async (req, res) => {
         ...responseText !== void 0 ? { responseText } : {},
         resolvedAt: status === "resolved" ? /* @__PURE__ */ new Date() : null
       },
-      eq16(peoDirectives3.id, id)
+      (0, import_drizzle_orm18.eq)(peoDirectives3.id, id)
     );
     res.json({ directive: updated });
   } catch (err) {
@@ -17332,12 +17343,12 @@ peoRouter.patch("/directives/:id", requireAuth, async (req, res) => {
 });
 
 // src/routes/publicRoutes.ts
-import { and as and13, asc as asc10, eq as eq17, sql as sql8 } from "drizzle-orm";
-import { Router as Router9 } from "express";
-var publicRouter = Router9();
+var import_drizzle_orm19 = require("drizzle-orm");
+var import_express9 = require("express");
+var publicRouter = (0, import_express9.Router)();
 async function buildLocationsPayload() {
   await ensureSeeded();
-  const rows = await db.select().from(zambiaDistricts3).orderBy(asc10(zambiaDistricts3.province), asc10(zambiaDistricts3.districtName));
+  const rows = await db.select().from(zambiaDistricts3).orderBy((0, import_drizzle_orm19.asc)(zambiaDistricts3.province), (0, import_drizzle_orm19.asc)(zambiaDistricts3.districtName));
   const map = {};
   for (const p of ZAMBIA_PROVINCE_NAMES) {
     map[p] = /* @__PURE__ */ new Set();
@@ -17397,9 +17408,9 @@ publicRouter.post("/locations/districts", requireAuth, async (req, res) => {
     }
     await ensureSeeded();
     const [existing] = await db.select().from(zambiaDistricts3).where(
-      and13(
-        sql8`LOWER(${zambiaDistricts3.province}) = LOWER(${province})`,
-        sql8`LOWER(${zambiaDistricts3.districtName}) = LOWER(${rawDistrict})`
+      (0, import_drizzle_orm19.and)(
+        import_drizzle_orm19.sql`LOWER(${zambiaDistricts3.province}) = LOWER(${province})`,
+        import_drizzle_orm19.sql`LOWER(${zambiaDistricts3.districtName}) = LOWER(${rawDistrict})`
       )
     ).limit(1);
     if (!existing) {
@@ -17433,7 +17444,7 @@ publicRouter.get("/landing", async (_req, res) => {
         district: schools3.district,
         province: schools3.province,
         isSuspended: schools3.isSuspended
-      }).from(schools3).where(and13(eq17(schools3.isDeleted, 0), eq17(schools3.isDemo, 0))).orderBy(asc10(schools3.schoolName)),
+      }).from(schools3).where((0, import_drizzle_orm19.and)((0, import_drizzle_orm19.eq)(schools3.isDeleted, 0), (0, import_drizzle_orm19.eq)(schools3.isDemo, 0))).orderBy((0, import_drizzle_orm19.asc)(schools3.schoolName)),
       db.select({
         id: schools3.id,
         schoolName: schools3.schoolName,
@@ -17442,8 +17453,8 @@ publicRouter.get("/landing", async (_req, res) => {
         district: schools3.district,
         province: schools3.province,
         isSuspended: schools3.isSuspended
-      }).from(schools3).where(and13(eq17(schools3.isDeleted, 0), eq17(schools3.isDemo, 1))).orderBy(asc10(schools3.schoolName)),
-      db.select().from(pricingPlans3).where(eq17(pricingPlans3.isActive, 1)).orderBy(asc10(pricingPlans3.sortOrder))
+      }).from(schools3).where((0, import_drizzle_orm19.and)((0, import_drizzle_orm19.eq)(schools3.isDeleted, 0), (0, import_drizzle_orm19.eq)(schools3.isDemo, 1))).orderBy((0, import_drizzle_orm19.asc)(schools3.schoolName)),
+      db.select().from(pricingPlans3).where((0, import_drizzle_orm19.eq)(pricingPlans3.isActive, 1)).orderBy((0, import_drizzle_orm19.asc)(pricingPlans3.sortOrder))
     ]);
     res.json({
       partnerSchools,
@@ -17507,22 +17518,22 @@ publicRouter.post("/demo-version-request", async (req, res) => {
 });
 
 // src/routes/studentRoutes.ts
-import { and as and14, desc as desc10, eq as eq18 } from "drizzle-orm";
-import { Router as Router10 } from "express";
-var studentRouter = Router10();
+var import_drizzle_orm20 = require("drizzle-orm");
+var import_express10 = require("express");
+var studentRouter = (0, import_express10.Router)();
 studentRouter.get("/dashboard", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "student")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
     const studentId = req.dbUser.linkedEntityId;
-    const [student] = await db.select().from(students3).where(and14(eq18(students3.id, studentId), eq18(students3.schoolId, schoolId))).limit(1);
+    const [student] = await db.select().from(students3).where((0, import_drizzle_orm20.and)((0, import_drizzle_orm20.eq)(students3.id, studentId), (0, import_drizzle_orm20.eq)(students3.schoolId, schoolId))).limit(1);
     if (!student) return res.status(404).json({ error: "Student not found." });
     const enrollments = await db.select().from(studentEnrollments3).where(
-      and14(
-        eq18(studentEnrollments3.studentId, studentId),
-        eq18(studentEnrollments3.schoolId, schoolId)
+      (0, import_drizzle_orm20.and)(
+        (0, import_drizzle_orm20.eq)(studentEnrollments3.studentId, studentId),
+        (0, import_drizzle_orm20.eq)(studentEnrollments3.schoolId, schoolId)
       )
-    ).orderBy(desc10(studentEnrollments3.academicYear));
+    ).orderBy((0, import_drizzle_orm20.desc)(studentEnrollments3.academicYear));
     const hasExplicitYear = typeof req.query.academicYear === "string" && req.query.academicYear.trim() !== "";
     const selectedYear = hasExplicitYear ? String(req.query.academicYear).trim() : enrollments[0]?.academicYear ?? "2026";
     const selectedTerm = String(req.query.term ?? "Term 1");
@@ -17562,8 +17573,8 @@ studentRouter.get("/analytics/comparison", requireAuth, async (req, res) => {
   try {
     const schoolId = req.dbUser.linkedSchoolId;
     const studentId = req.dbUser.linkedEntityId;
-    const [school] = await db.select().from(schools3).where(eq18(schools3.id, schoolId)).limit(1);
-    const enrollments = await db.select().from(studentEnrollments3).where(and14(eq18(studentEnrollments3.studentId, studentId), eq18(studentEnrollments3.schoolId, schoolId))).orderBy(desc10(studentEnrollments3.academicYear));
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm20.eq)(schools3.id, schoolId)).limit(1);
+    const enrollments = await db.select().from(studentEnrollments3).where((0, import_drizzle_orm20.and)((0, import_drizzle_orm20.eq)(studentEnrollments3.studentId, studentId), (0, import_drizzle_orm20.eq)(studentEnrollments3.schoolId, schoolId))).orderBy((0, import_drizzle_orm20.desc)(studentEnrollments3.academicYear));
     const academicYear = String(req.query.academicYear ?? "").trim() || enrollments[0]?.academicYear || void 0;
     const gradeLevel = String(req.query.gradeLevel ?? "").trim() || enrollments[0]?.gradeLevel || void 0;
     const assessmentType = String(req.query.assessmentType ?? "Consolidated").trim();
@@ -17582,17 +17593,17 @@ studentRouter.get("/analytics/comparison", requireAuth, async (req, res) => {
 });
 
 // src/routes/teacherRoutes.ts
-import { and as and15, asc as asc11, eq as eq19, inArray as inArray10, or as or6, sql as sql9 } from "drizzle-orm";
-import { Router as Router11 } from "express";
-var teacherRouter = Router11();
+var import_drizzle_orm21 = require("drizzle-orm");
+var import_express11 = require("express");
+var teacherRouter = (0, import_express11.Router)();
 teacherRouter.get("/dashboard", requireAuth, async (req, res) => {
   if (!requireRole(req, res, "teacher")) return;
   try {
     const schoolId = req.dbUser.linkedSchoolId;
     const teacherId = req.dbUser.linkedEntityId;
     const [[teacher], [school], assignRows, yearRows] = await Promise.all([
-      db.select().from(teachers3).where(and15(eq19(teachers3.id, teacherId), eq19(teachers3.schoolId, schoolId))).limit(1),
-      db.select().from(schools3).where(eq19(schools3.id, schoolId)).limit(1),
+      db.select().from(teachers3).where((0, import_drizzle_orm21.and)((0, import_drizzle_orm21.eq)(teachers3.id, teacherId), (0, import_drizzle_orm21.eq)(teachers3.schoolId, schoolId))).limit(1),
+      db.select().from(schools3).where((0, import_drizzle_orm21.eq)(schools3.id, schoolId)).limit(1),
       db.select({
         id: teacherAssignments3.id,
         gradeLevel: teacherAssignments3.gradeLevel,
@@ -17600,13 +17611,13 @@ teacherRouter.get("/dashboard", requireAuth, async (req, res) => {
         subjectId: subjects3.id,
         subjectName: subjects3.subjectName,
         shortName: subjects3.shortName
-      }).from(teacherAssignments3).innerJoin(subjects3, eq19(teacherAssignments3.subjectId, subjects3.id)).where(
-        and15(
-          eq19(teacherAssignments3.teacherId, teacherId),
-          eq19(teacherAssignments3.schoolId, schoolId)
+      }).from(teacherAssignments3).innerJoin(subjects3, (0, import_drizzle_orm21.eq)(teacherAssignments3.subjectId, subjects3.id)).where(
+        (0, import_drizzle_orm21.and)(
+          (0, import_drizzle_orm21.eq)(teacherAssignments3.teacherId, teacherId),
+          (0, import_drizzle_orm21.eq)(teacherAssignments3.schoolId, schoolId)
         )
-      ).orderBy(asc11(teacherAssignments3.gradeLevel), asc11(teacherAssignments3.className)),
-      db.selectDistinct({ academicYear: studentEnrollments3.academicYear }).from(studentEnrollments3).where(eq19(studentEnrollments3.schoolId, schoolId))
+      ).orderBy((0, import_drizzle_orm21.asc)(teacherAssignments3.gradeLevel), (0, import_drizzle_orm21.asc)(teacherAssignments3.className)),
+      db.selectDistinct({ academicYear: studentEnrollments3.academicYear }).from(studentEnrollments3).where((0, import_drizzle_orm21.eq)(studentEnrollments3.schoolId, schoolId))
     ]);
     const years = yearRows.map((e) => e.academicYear).filter(Boolean).sort((a, b) => b.localeCompare(a));
     let operatingLevel = "primary";
@@ -17647,12 +17658,12 @@ teacherRouter.get("/marks", requireAuth, async (req, res) => {
     await ensureSchoolStudentsHaveSystemIds(schoolId);
     const [[assigned], stuRows, classYearRows] = await Promise.all([
       db.select().from(teacherAssignments3).where(
-        and15(
-          eq19(teacherAssignments3.schoolId, schoolId),
-          eq19(teacherAssignments3.teacherId, teacherId),
-          eq19(teacherAssignments3.gradeLevel, gradeLevel),
-          eq19(teacherAssignments3.className, className),
-          eq19(teacherAssignments3.subjectId, subjectId)
+        (0, import_drizzle_orm21.and)(
+          (0, import_drizzle_orm21.eq)(teacherAssignments3.schoolId, schoolId),
+          (0, import_drizzle_orm21.eq)(teacherAssignments3.teacherId, teacherId),
+          (0, import_drizzle_orm21.eq)(teacherAssignments3.gradeLevel, gradeLevel),
+          (0, import_drizzle_orm21.eq)(teacherAssignments3.className, className),
+          (0, import_drizzle_orm21.eq)(teacherAssignments3.subjectId, subjectId)
         )
       ).limit(1),
       db.select({
@@ -17661,19 +17672,19 @@ teacherRouter.get("/marks", requireAuth, async (req, res) => {
         studentIdNumber: students3.studentIdNumber,
         fullName: students3.fullName,
         gender: students3.gender
-      }).from(studentEnrollments3).innerJoin(students3, eq19(studentEnrollments3.studentId, students3.id)).where(
-        and15(
-          eq19(studentEnrollments3.schoolId, schoolId),
-          eq19(studentEnrollments3.academicYear, academicYear),
-          eq19(studentEnrollments3.gradeLevel, gradeLevel),
-          eq19(studentEnrollments3.className, className)
+      }).from(studentEnrollments3).innerJoin(students3, (0, import_drizzle_orm21.eq)(studentEnrollments3.studentId, students3.id)).where(
+        (0, import_drizzle_orm21.and)(
+          (0, import_drizzle_orm21.eq)(studentEnrollments3.schoolId, schoolId),
+          (0, import_drizzle_orm21.eq)(studentEnrollments3.academicYear, academicYear),
+          (0, import_drizzle_orm21.eq)(studentEnrollments3.gradeLevel, gradeLevel),
+          (0, import_drizzle_orm21.eq)(studentEnrollments3.className, className)
         )
-      ).orderBy(asc11(students3.fullName)),
+      ).orderBy((0, import_drizzle_orm21.asc)(students3.fullName)),
       db.selectDistinct({ academicYear: studentEnrollments3.academicYear }).from(studentEnrollments3).where(
-        and15(
-          eq19(studentEnrollments3.schoolId, schoolId),
-          eq19(studentEnrollments3.gradeLevel, gradeLevel),
-          eq19(studentEnrollments3.className, className)
+        (0, import_drizzle_orm21.and)(
+          (0, import_drizzle_orm21.eq)(studentEnrollments3.schoolId, schoolId),
+          (0, import_drizzle_orm21.eq)(studentEnrollments3.gradeLevel, gradeLevel),
+          (0, import_drizzle_orm21.eq)(studentEnrollments3.className, className)
         )
       )
     ]);
@@ -17682,13 +17693,13 @@ teacherRouter.get("/marks", requireAuth, async (req, res) => {
     }
     const availableYearsForClass = classYearRows.map((r) => r.academicYear).filter(Boolean).sort((a, b) => b.localeCompare(a));
     const existingMarks = stuRows.length > 0 ? await db.select().from(marks3).where(
-      and15(
-        eq19(marks3.schoolId, schoolId),
-        eq19(marks3.subjectId, subjectId),
-        eq19(marks3.term, term),
-        eq19(marks3.academicYear, academicYear),
-        eq19(marks3.assessmentType, assessmentType),
-        inArray10(
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(marks3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(marks3.subjectId, subjectId),
+        (0, import_drizzle_orm21.eq)(marks3.term, term),
+        (0, import_drizzle_orm21.eq)(marks3.academicYear, academicYear),
+        (0, import_drizzle_orm21.eq)(marks3.assessmentType, assessmentType),
+        (0, import_drizzle_orm21.inArray)(
           marks3.enrollmentId,
           stuRows.map((s) => s.enrollmentId)
         )
@@ -17734,20 +17745,20 @@ teacherRouter.get("/students/lookup", requireAuth, async (req, res) => {
       className: studentEnrollments3.className,
       subjectId: subjects3.id,
       subjectName: subjects3.subjectName
-    }).from(teacherAssignments3).innerJoin(subjects3, eq19(teacherAssignments3.subjectId, subjects3.id)).innerJoin(
+    }).from(teacherAssignments3).innerJoin(subjects3, (0, import_drizzle_orm21.eq)(teacherAssignments3.subjectId, subjects3.id)).innerJoin(
       studentEnrollments3,
-      and15(
-        eq19(studentEnrollments3.schoolId, teacherAssignments3.schoolId),
-        sql9`LOWER(${studentEnrollments3.gradeLevel}) = LOWER(${teacherAssignments3.gradeLevel})`,
-        sql9`LOWER(${studentEnrollments3.className}) = LOWER(${teacherAssignments3.className})`
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.schoolId, teacherAssignments3.schoolId),
+        import_drizzle_orm21.sql`LOWER(${studentEnrollments3.gradeLevel}) = LOWER(${teacherAssignments3.gradeLevel})`,
+        import_drizzle_orm21.sql`LOWER(${studentEnrollments3.className}) = LOWER(${teacherAssignments3.className})`
       )
-    ).innerJoin(students3, eq19(studentEnrollments3.studentId, students3.id)).where(
-      and15(
-        eq19(teacherAssignments3.schoolId, schoolId),
-        eq19(teacherAssignments3.teacherId, teacherId),
-        or6(ciLike(students3.studentIdNumber, pattern), ciLike(students3.fullName, pattern))
+    ).innerJoin(students3, (0, import_drizzle_orm21.eq)(studentEnrollments3.studentId, students3.id)).where(
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.teacherId, teacherId),
+        (0, import_drizzle_orm21.or)(ciLike(students3.studentIdNumber, pattern), ciLike(students3.fullName, pattern))
       )
-    ).orderBy(asc11(students3.fullName), asc11(subjects3.subjectName)).limit(60);
+    ).orderBy((0, import_drizzle_orm21.asc)(students3.fullName), (0, import_drizzle_orm21.asc)(subjects3.subjectName)).limit(60);
     const qUpper = q.toUpperCase();
     const sorted = matchedRows.sort((a, b) => {
       const aExactId = a.studentIdNumber.toUpperCase() === qUpper ? 0 : 1;
@@ -17800,26 +17811,26 @@ teacherRouter.post("/marks/batch", requireAuth, async (req, res) => {
     const [[assigned], [teacher], validEnrollments] = await withDbRetry(
       () => Promise.all([
         db.select().from(teacherAssignments3).where(
-          and15(
-            eq19(teacherAssignments3.schoolId, schoolId),
-            eq19(teacherAssignments3.teacherId, teacherId),
-            eq19(teacherAssignments3.gradeLevel, gradeLevel),
-            eq19(teacherAssignments3.className, className),
-            eq19(teacherAssignments3.subjectId, subjectId)
+          (0, import_drizzle_orm21.and)(
+            (0, import_drizzle_orm21.eq)(teacherAssignments3.schoolId, schoolId),
+            (0, import_drizzle_orm21.eq)(teacherAssignments3.teacherId, teacherId),
+            (0, import_drizzle_orm21.eq)(teacherAssignments3.gradeLevel, gradeLevel),
+            (0, import_drizzle_orm21.eq)(teacherAssignments3.className, className),
+            (0, import_drizzle_orm21.eq)(teacherAssignments3.subjectId, subjectId)
           )
         ).limit(1),
-        db.select({ level: teachers3.level }).from(teachers3).where(and15(eq19(teachers3.id, teacherId), eq19(teachers3.schoolId, schoolId))).limit(1),
+        db.select({ level: teachers3.level }).from(teachers3).where((0, import_drizzle_orm21.and)((0, import_drizzle_orm21.eq)(teachers3.id, teacherId), (0, import_drizzle_orm21.eq)(teachers3.schoolId, schoolId))).limit(1),
         db.select({
           enrollmentId: studentEnrollments3.id,
           studentId: students3.id,
           studentIdNumber: students3.studentIdNumber,
           className: studentEnrollments3.className
-        }).from(studentEnrollments3).innerJoin(students3, eq19(studentEnrollments3.studentId, students3.id)).where(
-          and15(
-            eq19(studentEnrollments3.schoolId, schoolId),
-            eq19(studentEnrollments3.academicYear, academicYear),
-            eq19(studentEnrollments3.gradeLevel, gradeLevel),
-            eq19(studentEnrollments3.className, className)
+        }).from(studentEnrollments3).innerJoin(students3, (0, import_drizzle_orm21.eq)(studentEnrollments3.studentId, students3.id)).where(
+          (0, import_drizzle_orm21.and)(
+            (0, import_drizzle_orm21.eq)(studentEnrollments3.schoolId, schoolId),
+            (0, import_drizzle_orm21.eq)(studentEnrollments3.academicYear, academicYear),
+            (0, import_drizzle_orm21.eq)(studentEnrollments3.gradeLevel, gradeLevel),
+            (0, import_drizzle_orm21.eq)(studentEnrollments3.className, className)
           )
         )
       ])
@@ -17885,13 +17896,13 @@ teacherRouter.post("/marks/batch", requireAuth, async (req, res) => {
           for (let i = 0; i < deleteEnrollmentIds.length; i += CHUNK_SIZE) {
             const chunkIds = deleteEnrollmentIds.slice(i, i + CHUNK_SIZE);
             await tx.delete(marks3).where(
-              and15(
-                eq19(marks3.schoolId, schoolId),
-                eq19(marks3.subjectId, subjectId),
-                eq19(marks3.term, term),
-                eq19(marks3.academicYear, academicYear),
-                eq19(marks3.assessmentType, assessmentType),
-                inArray10(marks3.enrollmentId, chunkIds)
+              (0, import_drizzle_orm21.and)(
+                (0, import_drizzle_orm21.eq)(marks3.schoolId, schoolId),
+                (0, import_drizzle_orm21.eq)(marks3.subjectId, subjectId),
+                (0, import_drizzle_orm21.eq)(marks3.term, term),
+                (0, import_drizzle_orm21.eq)(marks3.academicYear, academicYear),
+                (0, import_drizzle_orm21.eq)(marks3.assessmentType, assessmentType),
+                (0, import_drizzle_orm21.inArray)(marks3.enrollmentId, chunkIds)
               )
             );
           }
@@ -17928,36 +17939,36 @@ teacherRouter.delete("/marks/reset", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "All filter fields are required to reset marks." });
     }
     const [assigned] = await db.select().from(teacherAssignments3).where(
-      and15(
-        eq19(teacherAssignments3.schoolId, schoolId),
-        eq19(teacherAssignments3.teacherId, teacherId),
-        eq19(teacherAssignments3.gradeLevel, gradeLevel),
-        eq19(teacherAssignments3.className, className),
-        eq19(teacherAssignments3.subjectId, subjectId)
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.teacherId, teacherId),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.gradeLevel, gradeLevel),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.className, className),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.subjectId, subjectId)
       )
     ).limit(1);
     if (!assigned) {
       return res.status(403).json({ error: "You are not assigned to reset this class or subject." });
     }
     const classEnrollments = await db.select({ id: studentEnrollments3.id }).from(studentEnrollments3).where(
-      and15(
-        eq19(studentEnrollments3.schoolId, schoolId),
-        eq19(studentEnrollments3.academicYear, academicYear),
-        eq19(studentEnrollments3.gradeLevel, gradeLevel),
-        eq19(studentEnrollments3.className, className)
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.academicYear, academicYear),
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.gradeLevel, gradeLevel),
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.className, className)
       )
     );
     if (classEnrollments.length === 0) {
       return res.json({ success: true, deletedCount: 0 });
     }
     await db.delete(marks3).where(
-      and15(
-        eq19(marks3.schoolId, schoolId),
-        eq19(marks3.academicYear, academicYear),
-        eq19(marks3.term, term),
-        eq19(marks3.subjectId, subjectId),
-        eq19(marks3.assessmentType, assessmentType),
-        inArray10(
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(marks3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(marks3.academicYear, academicYear),
+        (0, import_drizzle_orm21.eq)(marks3.term, term),
+        (0, import_drizzle_orm21.eq)(marks3.subjectId, subjectId),
+        (0, import_drizzle_orm21.eq)(marks3.assessmentType, assessmentType),
+        (0, import_drizzle_orm21.inArray)(
           marks3.enrollmentId,
           classEnrollments.map((e) => e.id)
         )
@@ -17980,41 +17991,41 @@ teacherRouter.get("/progress", requireAuth, async (req, res) => {
     const subjectId = Number(req.query.subjectId || 0);
     const assessmentType = String(req.query.assessmentType ?? "Test 1").trim();
     const [assigned] = await db.select().from(teacherAssignments3).where(
-      and15(
-        eq19(teacherAssignments3.schoolId, schoolId),
-        eq19(teacherAssignments3.teacherId, teacherId),
-        eq19(teacherAssignments3.gradeLevel, gradeLevel),
-        eq19(teacherAssignments3.className, className),
-        eq19(teacherAssignments3.subjectId, subjectId)
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.teacherId, teacherId),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.gradeLevel, gradeLevel),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.className, className),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.subjectId, subjectId)
       )
     ).limit(1);
     if (!assigned) {
       return res.status(403).json({ error: "Not assigned to this class/subject." });
     }
-    const [school] = await db.select().from(schools3).where(eq19(schools3.id, schoolId)).limit(1);
-    const [teacher] = await db.select().from(teachers3).where(eq19(teachers3.id, teacherId)).limit(1);
-    const [subject] = await db.select().from(subjects3).where(eq19(subjects3.id, subjectId)).limit(1);
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm21.eq)(schools3.id, schoolId)).limit(1);
+    const [teacher] = await db.select().from(teachers3).where((0, import_drizzle_orm21.eq)(teachers3.id, teacherId)).limit(1);
+    const [subject] = await db.select().from(subjects3).where((0, import_drizzle_orm21.eq)(subjects3.id, subjectId)).limit(1);
     const stuRows = await db.select({
       enrollmentId: studentEnrollments3.id,
       studentId: students3.id,
       studentIdNumber: students3.studentIdNumber,
       fullName: students3.fullName,
       gender: students3.gender
-    }).from(studentEnrollments3).innerJoin(students3, eq19(studentEnrollments3.studentId, students3.id)).where(
-      and15(
-        eq19(studentEnrollments3.schoolId, schoolId),
-        eq19(studentEnrollments3.academicYear, academicYear),
-        eq19(studentEnrollments3.gradeLevel, gradeLevel),
-        eq19(studentEnrollments3.className, className)
+    }).from(studentEnrollments3).innerJoin(students3, (0, import_drizzle_orm21.eq)(studentEnrollments3.studentId, students3.id)).where(
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.academicYear, academicYear),
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.gradeLevel, gradeLevel),
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.className, className)
       )
-    ).orderBy(asc11(students3.fullName));
+    ).orderBy((0, import_drizzle_orm21.asc)(students3.fullName));
     const allMarks = stuRows.length > 0 ? await db.select().from(marks3).where(
-      and15(
-        eq19(marks3.schoolId, schoolId),
-        eq19(marks3.subjectId, subjectId),
-        eq19(marks3.term, term),
-        eq19(marks3.academicYear, academicYear),
-        inArray10(
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(marks3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(marks3.subjectId, subjectId),
+        (0, import_drizzle_orm21.eq)(marks3.term, term),
+        (0, import_drizzle_orm21.eq)(marks3.academicYear, academicYear),
+        (0, import_drizzle_orm21.inArray)(
           marks3.enrollmentId,
           stuRows.map((s) => s.enrollmentId)
         )
@@ -18132,29 +18143,29 @@ teacherRouter.get("/analysis", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Grade level and class stream are required." });
     }
     const scheme = getTeacherAnalysisScheme(gradeLevel);
-    const [school] = await db.select().from(schools3).where(eq19(schools3.id, schoolId)).limit(1);
-    const [teacher] = await db.select().from(teachers3).where(eq19(teachers3.id, teacherId)).limit(1);
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm21.eq)(schools3.id, schoolId)).limit(1);
+    const [teacher] = await db.select().from(teachers3).where((0, import_drizzle_orm21.eq)(teachers3.id, teacherId)).limit(1);
     const assignedSubjects = await db.select({
       subjectId: subjects3.id,
       subjectName: subjects3.subjectName,
       shortName: subjects3.shortName
-    }).from(teacherAssignments3).innerJoin(subjects3, eq19(teacherAssignments3.subjectId, subjects3.id)).where(
-      and15(
-        eq19(teacherAssignments3.schoolId, schoolId),
-        eq19(teacherAssignments3.teacherId, teacherId),
-        eq19(teacherAssignments3.gradeLevel, gradeLevel),
-        eq19(teacherAssignments3.className, className)
+    }).from(teacherAssignments3).innerJoin(subjects3, (0, import_drizzle_orm21.eq)(teacherAssignments3.subjectId, subjects3.id)).where(
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.teacherId, teacherId),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.gradeLevel, gradeLevel),
+        (0, import_drizzle_orm21.eq)(teacherAssignments3.className, className)
       )
-    ).orderBy(asc11(subjects3.subjectName));
+    ).orderBy((0, import_drizzle_orm21.asc)(subjects3.subjectName));
     const classStudents = await db.select({
       enrollmentId: studentEnrollments3.id,
       gender: students3.gender
-    }).from(studentEnrollments3).innerJoin(students3, eq19(studentEnrollments3.studentId, students3.id)).where(
-      and15(
-        eq19(studentEnrollments3.schoolId, schoolId),
-        eq19(studentEnrollments3.academicYear, academicYear),
-        eq19(studentEnrollments3.gradeLevel, gradeLevel),
-        eq19(studentEnrollments3.className, className)
+    }).from(studentEnrollments3).innerJoin(students3, (0, import_drizzle_orm21.eq)(studentEnrollments3.studentId, students3.id)).where(
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.academicYear, academicYear),
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.gradeLevel, gradeLevel),
+        (0, import_drizzle_orm21.eq)(studentEnrollments3.className, className)
       )
     );
     const enrMap = new Map(classStudents.map((s) => [s.enrollmentId, s]));
@@ -18163,13 +18174,13 @@ teacherRouter.get("/analysis", requireAuth, async (req, res) => {
     const subIds = assignedSubjects.map((s) => s.subjectId);
     const enrIds = classStudents.map((s) => s.enrollmentId);
     const markRows = subIds.length > 0 && enrIds.length > 0 ? await db.select().from(marks3).where(
-      and15(
-        eq19(marks3.schoolId, schoolId),
-        eq19(marks3.academicYear, academicYear),
-        eq19(marks3.term, term),
-        eq19(marks3.assessmentType, assessmentType),
-        inArray10(marks3.subjectId, subIds),
-        inArray10(marks3.enrollmentId, enrIds)
+      (0, import_drizzle_orm21.and)(
+        (0, import_drizzle_orm21.eq)(marks3.schoolId, schoolId),
+        (0, import_drizzle_orm21.eq)(marks3.academicYear, academicYear),
+        (0, import_drizzle_orm21.eq)(marks3.term, term),
+        (0, import_drizzle_orm21.eq)(marks3.assessmentType, assessmentType),
+        (0, import_drizzle_orm21.inArray)(marks3.subjectId, subIds),
+        (0, import_drizzle_orm21.inArray)(marks3.enrollmentId, enrIds)
       )
     ) : [];
     const rows = assignedSubjects.map((sub) => {
@@ -18242,7 +18253,7 @@ teacherRouter.get("/analytics/comparison", requireAuth, async (req, res) => {
   try {
     const schoolId = req.dbUser.linkedSchoolId;
     const teacherId = req.dbUser.linkedEntityId;
-    const [school] = await db.select().from(schools3).where(eq19(schools3.id, schoolId)).limit(1);
+    const [school] = await db.select().from(schools3).where((0, import_drizzle_orm21.eq)(schools3.id, schoolId)).limit(1);
     const comparison = await buildResultComparisonAnalysis({
       scopeLabel: `${school?.schoolName || "School"} \xB7 My Assigned Classes`,
       schoolIds: [schoolId],
@@ -18258,11 +18269,11 @@ teacherRouter.get("/analytics/comparison", requireAuth, async (req, res) => {
 });
 
 // src/app.ts
-dotenv.config();
+import_dotenv.default.config();
 function createApiApp() {
-  const app = express();
+  const app = (0, import_express12.default)();
   app.set("trust proxy", 1);
-  app.use(express.json({ limit: "2mb" }));
+  app.use(import_express12.default.json({ limit: "2mb" }));
   app.get("/api", (_req, res) => {
     res.json({ status: "ok", service: "edulincore", dialect: DB_DIALECT });
   });
@@ -18297,8 +18308,8 @@ function createApiApp() {
     }
   });
   app.get("/edulincore-deploy-bundle.zip", (_req, res) => {
-    const zipPath = path2.resolve(process.cwd(), "downloads", "edulincore-deploy-bundle.zip");
-    if (!fs2.existsSync(zipPath)) {
+    const zipPath = import_path2.default.resolve(process.cwd(), "downloads", "edulincore-deploy-bundle.zip");
+    if (!import_fs2.default.existsSync(zipPath)) {
       return res.status(404).json({ error: "Deployment bundle not generated yet." });
     }
     return res.download(zipPath, "edulincore-deploy-bundle.zip");
@@ -18390,6 +18401,3 @@ function handler(req, res) {
     }
   });
 }
-export {
-  handler as default
-};
